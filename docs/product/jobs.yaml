@@ -91,6 +91,7 @@ jobs:
     opportunity_score: 9
     validated_by: "flagzen discover: opportunity-tree.md O6 (deprioritized: build after core adoption); project-brief.md statistics module goal"
     status: identified
+    feature: flagzen-hooks
 
   - id: JOB-008
     statement: "When I deploy 12-factor apps, I want to source feature flags from environment variables with zero configuration for the default convention, so I can toggle features without an external flag management service."
@@ -162,7 +163,25 @@ jobs:
     status: validated
     feature: flagzen
 
+  - id: JOB-014
+    statement: "When I operate flag-dependent services in production, I want dispatch events (feature resolved, variant selected, fallback triggered) emitted through a hook SPI to my existing metrics and logging stack, so I can see flag behavior in the tools I already run without provider-specific instrumentation."
+    level: operational
+    type: functional
+    outcomes:
+      - "Zero provider-specific instrumentation to observe flag dispatch"
+      - "Near-zero dispatch overhead when no hooks are registered"
+      - "A failing hook never breaks or alters dispatch"
+    validated_by: "docs/project-brief.md extensibility goal ('Hooks (metrics, structured logging, ...)') listed separately from the statistics module; platform-engineer persona goals; ADR-004 per-call proxy resolution makes per-dispatch events architecturally natural. No scored discovery opportunity exists for this job (closest is O6, which scores the JOB-007 hygiene job); score omitted rather than invented."
+    status: identified
+    feature: flagzen-hooks
+
 changelog:
+  - date: "2026-07-03"
+    feature: "flagzen-hooks"
+    change: "Scope decision settled (feature-level, epic-mode declined per ESC-5): set feature: flagzen-hooks on JOB-007 and JOB-014. Both jobs are delivered by the single M8 feature; journey docs/product/journeys/flag-observability.yaml added."
+  - date: "2026-07-03"
+    feature: "flagzen-hooks"
+    change: "Appended JOB-014 (production flag-dispatch observability via hook SPI) discovered during flagzen-hooks DISCUSS Phase 1 -- the M8 'Hook SPI for dispatch events' capability serves a distinct operator job, not JOB-007's developer hygiene job (project-brief lists hooks under extensibility, separate from the statistics module bullet). JOB-007 is picked up by the same milestone, unchanged. Neither job carries a feature field yet: M8 fired the Elephant Carpaccio scope gate (two independent jobs, cross-cutting runtime+compile-time), and the feature-vs-epic decision is pending -- feature assignment follows that decision. The unused-variant-warnings capability additionally traces to JOB-004 (opportunity-tree S4c)."
   - date: "2026-07-03"
     feature: "ssot-bootstrap"
     change: "Initial SSOT bootstrap -- extracted 13 jobs from the flagzen project-level DISCOVER artifacts (problem-validation, opportunity-tree, lean-canvas, solution-testing) and 8 per-feature DISCUSS artifacts. No jtbd-analysis.md existed; jobs derived per migration-guide fallback. opportunity_score values taken verbatim from opportunity-tree.md scoring table; note the tree diagram there labels O7 as 'Score: 10' while its own scoring table and formula give 11 -- the table value (11) is used for JOB-006. JOB-007 (flag lifecycle/observability, O6) has no feature yet: identified but deliberately deprioritized in discovery."

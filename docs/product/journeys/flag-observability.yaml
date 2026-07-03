@@ -1,0 +1,176 @@
+schema_version: 1
+
+journey:
+  name: "Flag Behavior Visible, Stale Flags Removed Safely"
+  goal: "See flag dispatch behavior in existing tooling and remove accumulated stale flags with confidence instead of grep audits"
+  persona: "Marco Pellegrini -- Senior Java developer, fintech, 15+ flags (java-developer); Mei-Lin Chen -- Platform engineer, shared Kubernetes cluster (platform-engineer)"
+
+  emotional_arc:
+    start: "Blind/Uneasy -- 'Flags accumulate. Nobody knows which are alive. Deleting one is scary.'"
+    middle: "Informed/Engaged -- 'I can see every dispatch. The numbers tell me what is actually used.'"
+    end: "Confident/In control -- 'I deleted legacy-invoice-format without fear. The evidence was right there.'"
+
+steps:
+  - id: 1
+    name: "Register a Dispatch Hook"
+    action: "Register a hook via FlagZen configuration to receive dispatch events"
+    emotional_state:
+      entry: "Blind/Uneasy"
+      exit: "Hopeful (low friction -- one registration line)"
+    design_lever: "Registration follows the existing FlagZen.configure() pattern; <=3 lines, zero provider-specific code"
+    shared_artifacts:
+      - name: "hook_registration_api"
+        source: "FlagZen configuration builder (flagzen-core public API)"
+        displayed_as: "FlagZen.configure(c -> c.hook(myHook))"
+        consumers: ["application code", "README examples", "documentation", "Spring auto-configuration"]
+    failure_modes:
+      - "Hook registered after dispatcher creation -- when do hooks take effect?"
+      - "Null hook registered -- must fail fast at configuration time, not at dispatch time"
+    gherkin: |
+      Scenario: Operator registers a dispatch hook with minimal code
+        Given Mei-Lin Chen has a FlagZen application on her shared cluster
+        When she registers a counting hook via the FlagZen configuration
+        Then registration takes at most 3 lines of code
+        And no provider-specific instrumentation is required
+
+  - id: 2
+    name: "Observe Dispatch Events in Own Tooling"
+    action: "Dispatch events (feature resolved, variant selected, fallback used, unmatched value) flow to the registered hook"
+    emotional_state:
+      entry: "Hopeful"
+      exit: "Informed -- 'I can see which variant serves traffic'"
+    design_lever: "Events carry domain identity (feature key, variant value, outcome kind) so any metrics/logging sink can aggregate"
+    shared_artifacts:
+      - name: "feature_flag_key"
+        source: "@Feature annotation value"
+        displayed_as: '"checkout-flow"'
+        consumers: ["dispatch events", "usage statistics", "dead-flag report", "generated FeatureMetadata"]
+      - name: "variant_value"
+        source: "@Variant annotation value"
+        displayed_as: '"STREAMLINED"'
+        consumers: ["dispatch events", "usage statistics", "hotspot ranking"]
+    integration_checkpoint: |
+      Feature key and variant value in emitted events must be identical to the
+      @Feature/@Variant annotation values -- no normalization, no renaming.
+      A failing hook must never break or alter dispatch.
+    failure_modes:
+      - "Hook throws at dispatch time -- dispatch must complete unaffected, failure surfaced separately"
+      - "Slow hook on the hot path -- overhead budget must be defined (DESIGN input)"
+      - "Fallback/unmatched outcomes invisible -- operator sees only happy-path resolutions"
+    gherkin: |
+      Scenario: Operator sees which variant served a request
+        Given Mei-Lin registered a logging hook
+        And the flag provider returns "STREAMLINED" for "checkout-flow"
+        When the application dispatches CheckoutFlow
+        Then her log sink receives an event naming feature "checkout-flow" and variant "STREAMLINED"
+
+      Scenario: A broken hook never breaks the application
+        Given a registered hook that throws on every event
+        When the application dispatches CheckoutFlow
+        Then the dispatch completes and returns the correct variant
+        And the hook failure is surfaced without interrupting the caller
+
+  - id: 3
+    name: "Query Usage Statistics"
+    action: "Read per-feature, per-variant dispatch counts and last-seen times on demand"
+    emotional_state:
+      entry: "Informed"
+      exit: "Engaged -- 'the numbers are queryable, not buried in logs'"
+    design_lever: "Information for dashboards, not the dashboard (JOB-007 outcome); snapshot is plain data any tool can consume"
+    shared_artifacts:
+      - name: "usage_snapshot"
+        source: "statistics collection hook (flagzen-hooks module)"
+        displayed_as: "per-feature counts, per-variant counts, last-dispatched timestamps, window start"
+        consumers: ["dead-flag report", "hotspot ranking", "team dashboards (external)"]
+    failure_modes:
+      - "Counts drift under concurrent dispatch -- aggregation must be thread-safe"
+      - "Snapshot queried before any dispatch -- must return an empty/zero view, not an error"
+    gherkin: |
+      Scenario: Developer reads flag usage on demand
+        Given Marco's service has dispatched "checkout-flow" 1200 times since startup
+        When he queries the usage snapshot
+        Then he sees per-variant counts for "checkout-flow" and the last-dispatched time
+
+  - id: 4
+    name: "Review Dead-Flag Candidates and Hotspots"
+    action: "Compare compiled feature inventory against observed usage; rank features by dispatch volume"
+    emotional_state:
+      entry: "Engaged"
+      exit: "Decisive -- 'legacy-invoice-format is a removal candidate; checkout-flow is the hotspot'"
+    design_lever: "Generated FeatureMetadata registry supplies the 'what exists' side for free; report states the observation window so candidates are evidence, not verdicts"
+    shared_artifacts:
+      - name: "feature_metadata_registry"
+        source: "generated {Feature}_FlagZenMetadata via ServiceLoader (flagzen-core)"
+        displayed_as: "compiled feature inventory"
+        consumers: ["dead-flag report", "compile-time validation"]
+    failure_modes:
+      - "False positive: seasonal/low-traffic flag reported dead -- window must be explicit in the report"
+      - "Feature compiled into a module not yet loaded -- inventory completeness caveat"
+    gherkin: |
+      Scenario: Dead flag surfaced as a removal candidate
+        Given "legacy-invoice-format" is a compiled @Feature in Marco's service
+        And it has zero observed dispatches since the observation window began
+        When Marco requests the dead-flag report
+        Then "legacy-invoice-format" is listed as a removal candidate
+        And the report states the observation window start time
+
+      Scenario: Hotspots ranked by dispatch volume
+        Given "checkout-flow" has 1200 dispatches and "dark-mode" has 40
+        When Marco requests the hotspot ranking
+        Then "checkout-flow" ranks above "dark-mode" with its dispatch count shown
+
+  - id: 5
+    name: "Catch Unused Variants at Compile Time"
+    action: "Compile the project; the annotation processor warns about enum variants that can never be dispatched"
+    emotional_state:
+      entry: "Decisive"
+      exit: "Trusting -- 'the build tells me before production does'"
+    design_lever: "Extends the validated compile-time safety story (JOB-004); warning, not error -- REQUIRED fallback semantics unchanged"
+    shared_artifacts:
+      - name: "unused_variant_warning_format"
+        source: "annotation processor diagnostics (flagzen-core)"
+        displayed_as: "warning: [flagzen] CheckoutFlow.Variant.PREMIUM has no @Variant implementation"
+        consumers: ["build output", "documentation", "IDE integration"]
+    failure_modes:
+      - "False alarm on intentionally unimplemented value -- suppression story needed (DESIGN input)"
+      - "Warning taxonomy ambiguity: unimplemented enum values vs condition-shadowed variants (DESIGN input)"
+    gherkin: |
+      Scenario: Missing enum implementation warned at compile time
+        Given CheckoutFlow declares Variant enum CLASSIC, STREAMLINED, PREMIUM with NOOP fallback
+        And only CLASSIC and STREAMLINED have @Variant implementations
+        When Marco compiles the project
+        Then compilation succeeds with a warning naming CheckoutFlow.Variant.PREMIUM
+
+  - id: 6
+    name: "Remove a Stale Flag with Confidence"
+    action: "Delete the dead flag's interface, variants, and provider entry, backed by usage evidence"
+    emotional_state:
+      entry: "Trusting"
+      exit: "Confident/In control -- the JOB-007 outcome realized"
+    design_lever: "Polymorphic dispatch already localizes flag code (JOB-001); evidence removes the last barrier -- fear"
+    shared_artifacts: []
+    failure_modes:
+      - "Flag removed while still referenced by provider config -- existing compile-time and E2/E3 runtime errors catch this (developer-integration journey)"
+    gherkin: |
+      Scenario: Stale flag deleted on evidence
+        Given the dead-flag report lists "legacy-invoice-format" with zero dispatches over the full window
+        When Marco deletes the feature interface and its variants
+        Then the project compiles and all tests pass
+        And the next dead-flag report no longer mentions the flag
+
+integration_validation:
+  shared_artifact_consistency:
+    - artifact: "feature_flag_key"
+      must_match_across: [2, 3, 4]
+      failure_message: "Feature key in dispatch events, usage snapshot, and dead-flag report must equal the @Feature annotation value"
+    - artifact: "variant_value"
+      must_match_across: [2, 3, 4]
+      failure_message: "Variant value in events, statistics, and hotspot ranking must equal the @Variant annotation value"
+    - artifact: "usage_snapshot"
+      must_match_across: [3, 4]
+      failure_message: "Dead-flag report and hotspot ranking must derive from the same snapshot the developer can query directly"
+
+changelog:
+  - date: "2026-07-03"
+    feature: "flagzen-hooks"
+    change: "New journey for M8 Hooks and Observability -- covers JOB-014 (dispatch observability) and JOB-007 (stale flag hygiene) with JOB-004 touched at step 5. Dual persona (java-developer + platform-engineer)."
