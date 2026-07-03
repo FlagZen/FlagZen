@@ -1,0 +1,24 @@
+schema_version: 1
+
+persona:
+  name: "Platform Engineer"
+  role: "Platform engineer managing shared infrastructure and flag conventions"
+  description: >
+    Secondary persona from the flagzen-env journey and outcome KPIs. Manages
+    shared Kubernetes clusters and team-specific environment variable
+    conventions. Needs custom env var prefixes, support for multiple naming
+    conventions in one provider, and explicit conflict detection instead of
+    silent last-mapping-wins behavior.
+  goals:
+    - "Use team-specific env var prefixes via parser configuration"
+    - "Resolve flags from multiple env var conventions with one provider instance"
+    - "Detect and handle flag key conflicts at construction time"
+  named_instances:
+    - name: "Mei-Lin Chen"
+      source: "journeys/env-provider-integration.yaml (secondary_persona)"
+      detail: "Platform engineer managing a shared Kubernetes cluster"
+
+changelog:
+  - date: "2026-07-03"
+    feature: "ssot-bootstrap"
+    change: "Extracted platform engineer persona from the flagzen-env journey (secondary_persona) and the 'Platform engineers' rows of flagzen-env outcome-kpis.md."

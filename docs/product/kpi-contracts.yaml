@@ -1,0 +1,576 @@
+schema_version: 1
+
+# Extracted from docs/feature/{id}/discuss/outcome-kpis.md of 8 old-model features.
+# Baselines and targets are verbatim from the sources; where a source table had no
+# baseline (e.g. the flagzen technical-excellence signals), the field is omitted.
+# No source defined alert thresholds, so threshold_alert is omitted throughout.
+
+contracts:
+  # --- flagzen (core library, Releases 1+2) -- adoption/eminence KPIs ---
+  - id: KPI-001
+    feature: flagzen
+    job: JOB-013
+    metric: github_stars
+    baseline: "0 (pre-launch)"
+    target: "100 stars within 6 months of first Maven Central release"
+    measurement_method: "GitHub API star count (shields.io badge, weekly)"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-002
+    feature: flagzen
+    job: JOB-001
+    metric: quick_start_completion_time
+    baseline: "N/A (no library exists yet)"
+    target: "Complete Quick Start (define, implement, resolve, test) within 15 minutes from reading README, without external help"
+    measurement_method: "User feedback, README issue reports, time-to-first-test in example project"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-003
+    feature: flagzen
+    job: JOB-003
+    metric: flagzen_test_adoption
+    baseline: "0"
+    target: "5+ projects using flagzen-test on GitHub within 12 months"
+    measurement_method: "GitHub dependency graph, Maven Central download stats for flagzen-test"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-004
+    feature: flagzen
+    job: JOB-013
+    metric: external_articles
+    baseline: "0"
+    target: "3+ external blog posts or tutorials within 12 months"
+    measurement_method: "Google search, dev.to/DZone/Baeldung monitoring (monthly)"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-005
+    feature: flagzen
+    job: JOB-013
+    metric: conference_talks
+    baseline: "0"
+    target: "1+ accepted FlagZen-related conference talk within 18 months"
+    measurement_method: "Conference program, talk acceptance"
+    type: lagging
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-006
+    feature: flagzen
+    job: JOB-013
+    metric: external_contributors
+    baseline: "0 (solo project)"
+    target: "2+ external contributors within 12 months"
+    measurement_method: "GitHub contributor count, PR history (monthly)"
+    type: lagging
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-007
+    feature: flagzen
+    job: JOB-002
+    metric: production_deployments
+    baseline: "0"
+    target: "3+ production deployments using FlagZen as abstraction layer within 12 months"
+    measurement_method: "GitHub issues, community reports, Maven Central unique IP downloads"
+    type: lagging
+    status: active
+    added: "2026-07-03"
+
+  # --- flagzen -- technical excellence (eminence) signals ---
+  - id: KPI-008
+    feature: flagzen
+    job: JOB-013
+    metric: zero_runtime_reflection
+    target: "100% -- no java.lang.reflect usage in flagzen-core"
+    measurement_method: "Static analysis (grep + ArchUnit test)"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-009
+    feature: flagzen
+    job: JOB-013
+    metric: processor_false_positives
+    target: "Zero false-positive compile errors across all test cases"
+    measurement_method: "Annotation processor test suite (100% pass)"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-010
+    feature: flagzen
+    job: JOB-013
+    metric: generated_proxy_quality
+    target: "Generated code passes Checkstyle/PMD with zero violations"
+    measurement_method: "CI quality gate"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-011
+    feature: flagzen
+    job: JOB-013
+    metric: api_surface_minimalism
+    target: "Core public API: <20 types, <50 methods"
+    measurement_method: "API surface analysis tool"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-012
+    feature: flagzen
+    job: JOB-013
+    metric: core_test_coverage
+    target: ">90% line coverage of core module"
+    measurement_method: "JaCoCo in CI"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-013
+    feature: flagzen
+    job: JOB-013
+    metric: javadoc_completeness
+    target: "Every public type and method has Javadoc"
+    measurement_method: "Javadoc coverage tool"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  # --- flagzen-eval-context ---
+  - id: KPI-014
+    feature: flagzen-eval-context
+    job: JOB-006
+    metric: context_api_ergonomics
+    baseline: "No context API exists"
+    target: "100% of context use cases require zero boilerplate beyond builder + resolve call"
+    measurement_method: "API ergonomics review, example code line count"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-015
+    feature: flagzen-eval-context
+    job: JOB-006
+    metric: provider_backward_compatibility
+    baseline: "FlagProvider has getString(key) only"
+    target: "Zero code changes for existing providers (default method handles compat)"
+    measurement_method: "Compilation test: InMemoryFlagProvider compiles unchanged against M1"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-016
+    feature: flagzen-eval-context
+    job: JOB-006
+    metric: block_scoping_effectiveness
+    baseline: "No block-scoping exists"
+    target: "Eliminates N parameter-passing modifications (N = call depth)"
+    measurement_method: "FlagContext.run() usage in integration examples"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-017
+    feature: flagzen-eval-context
+    job: JOB-006
+    metric: context_accessor_spi_simplicity
+    baseline: "No context extension point exists"
+    target: "One interface + one ServiceLoader file to implement a custom context source"
+    measurement_method: "ContextAccessor implementations in M6 (reactor, mutiny)"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-018
+    feature: flagzen-eval-context
+    job: JOB-006
+    metric: virtual_thread_pinning
+    baseline: "ThreadLocal-only implementation"
+    target: "Zero ThreadLocal pinning events with FlagContext.run() on Java 21+"
+    measurement_method: "JFR analysis of FlagContext code path"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-019
+    feature: flagzen-eval-context
+    job: JOB-006
+    metric: zero_reflection_guarantee
+    baseline: "Zero (M0 baseline)"
+    target: "Zero java.lang.reflect imports in flagzen-core runtime code"
+    measurement_method: "ArchUnit test: noClasses in com.flagzen should access java.lang.reflect"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-020
+    feature: flagzen-eval-context
+    job: JOB-006
+    metric: mutation_kill_rate
+    baseline: "84% (M0 baseline)"
+    target: ">= 80% kill rate on new code"
+    measurement_method: "PITest CI gate"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  # --- flagzen-typed-variants ---
+  - id: KPI-021
+    feature: flagzen-typed-variants
+    job: JOB-009
+    metric: typed_annotation_coverage
+    baseline: "All features are string-typed"
+    target: "100% of typed features use typed annotations (no string encoding)"
+    measurement_method: "Annotation processor processes all 5 FeatureType values correctly"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-022
+    feature: flagzen-typed-variants
+    job: JOB-009
+    metric: type_mismatch_detection
+    baseline: "Zero type validation (runtime failures only)"
+    target: "100% of type mismatches caught at compile time"
+    measurement_method: "Processor emits ERROR diagnostic for every type-inconsistent @Variant"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-023
+    feature: flagzen-typed-variants
+    job: JOB-009
+    metric: typed_accessor_usage
+    baseline: "Manual parsing for every typed flag check"
+    target: "Zero manual getString+parse calls for boolean/int/long/double"
+    measurement_method: "Typed default methods on FlagProvider return correct values"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-024
+    feature: flagzen-typed-variants
+    job: JOB-009
+    metric: boolean_annotation_verbosity
+    baseline: "Only @Variant(booleanValue = ...) available"
+    target: "50% reduction in boolean variant annotation verbosity via @WhenTrue/@WhenFalse"
+    measurement_method: "Processor treats @WhenTrue/@WhenFalse identically to @Variant(booleanValue = ...)"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-025
+    feature: flagzen-typed-variants
+    job: JOB-009
+    metric: backward_compatibility
+    baseline: "Current M0/M1 annotation behavior"
+    target: "Zero breaking changes to existing @Feature/@Variant usage"
+    measurement_method: "All existing tests pass without modification"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-026
+    feature: flagzen-typed-variants
+    job: JOB-009
+    metric: typed_context_parity
+    baseline: "Context not yet integrated with typed dispatch"
+    target: "100% parity between typed and string context resolution"
+    measurement_method: "All context scenarios pass for typed features"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  # --- flagzen-env ---
+  - id: KPI-027
+    feature: flagzen-env
+    job: JOB-008
+    metric: zero_config_resolution
+    baseline: "Must implement custom FlagProvider or use InMemoryFlagProvider"
+    target: "0 lines of configuration for default convention"
+    measurement_method: "Integration test using create() with standard env vars"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-028
+    feature: flagzen-env
+    job: JOB-008
+    metric: flag_key_predictability
+    baseline: "No convention (each project invents its own)"
+    target: "100% predictability for FLAGZEN_SCREAMING_SNAKE convention"
+    measurement_method: "Test coverage of default parse-format pipeline"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-029
+    feature: flagzen-env
+    job: JOB-008
+    metric: registration_boilerplate
+    baseline: "InMemoryFlagProvider requires explicit construction"
+    target: "0 lines of configuration to activate the provider"
+    measurement_method: "ServiceLoader integration test"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-030
+    feature: flagzen-env
+    job: JOB-008
+    metric: runtime_env_access
+    baseline: "Naive implementation calls System.getenv() per read"
+    target: "Zero System.getenv() calls after construction (O(1) resolution, no runtime I/O)"
+    measurement_method: "Unit test verifying no env access post-construction"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-031
+    feature: flagzen-env
+    job: JOB-008
+    metric: custom_prefix_support
+    baseline: "FLAGZEN_ hardcoded, no customization"
+    target: "Any prefix string supported via parser configuration"
+    measurement_method: "Parameterized tests with diverse parser configurations"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-032
+    feature: flagzen-env
+    job: JOB-008
+    metric: parser_convention_coverage
+    baseline: "Only SCREAMING_SNAKE_CASE supported"
+    target: "2 built-in parser types with optional prefix (SCREAMING_SNAKE, camelCase)"
+    measurement_method: "Parameterized tests for each parser variant"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-033
+    feature: flagzen-env
+    job: JOB-008
+    metric: formatter_convention_coverage
+    baseline: "Only one format supported"
+    target: "6 built-in formatters + lambda covers all conventions"
+    measurement_method: "Parameterized tests for each formatter"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-034
+    feature: flagzen-env
+    job: JOB-008
+    metric: multi_convention_resolution
+    baseline: "Must create multiple providers"
+    target: "One provider instance resolves flags from multiple env var conventions"
+    measurement_method: "Integration test with multiple parsers"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-035
+    feature: flagzen-env
+    job: JOB-008
+    metric: conflict_detection
+    baseline: "No conflict detection -- last mapping wins silently"
+    target: "Conflicts caught at construction time, not silently ignored"
+    measurement_method: "Tests for both WARN and ERROR strategies"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-036
+    feature: flagzen-env
+    job: JOB-008
+    metric: conflict_visibility_at_use
+    baseline: "Conflict warning only at startup, easily missed"
+    target: "Warning surfaced on first access of conflicted key"
+    measurement_method: "Test verifying first-access warning and no-repeat"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  # --- flagzen-multi-value-variant ---
+  - id: KPI-037
+    feature: flagzen-multi-value-variant
+    job: JOB-010
+    metric: repeated_annotation_elimination
+    baseline: "Requires N repeated annotations for N values"
+    target: "100% of repeated-for-same-class annotations eliminated via array syntax"
+    measurement_method: "Source code comparison + test suite"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-038
+    feature: flagzen-multi-value-variant
+    job: JOB-010
+    metric: cross_array_duplicate_detection
+    baseline: "Duplicates in single-value annotations caught; cross-array not applicable"
+    target: "100% of duplicates across arrays caught at compile time"
+    measurement_method: "Negative compilation tests"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-039
+    feature: flagzen-multi-value-variant
+    job: JOB-010
+    metric: source_compatibility
+    baseline: "N/A (new feature)"
+    target: "0 source changes required for existing single-value @Variant code"
+    measurement_method: "Existing test suite passes unchanged"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-040
+    feature: flagzen-multi-value-variant
+    job: JOB-010
+    metric: closeto_overlap_detection
+    baseline: "No overlap detection; ambiguous dispatch discovered at runtime"
+    target: "100% of overlapping @CloseTo ranges caught at compile time"
+    measurement_method: "Negative compilation tests"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  # --- flagzen-spring ---
+  - id: KPI-041
+    feature: flagzen-spring
+    job: JOB-005
+    metric: autowired_proxy_injection
+    baseline: "0% (manual wiring required)"
+    target: "100% of @Feature interfaces available as beans without manual FeatureDispatcher setup"
+    measurement_method: "Integration test: all FeatureMetadata on classpath produce injectable beans"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-042
+    feature: flagzen-spring
+    job: JOB-005
+    metric: misconfiguration_diagnostics
+    baseline: "N/A (module does not exist)"
+    target: "100% of misconfig paths produce actionable message"
+    measurement_method: "Error path test coverage for missing provider, missing metadata, duplicate beans"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-043
+    feature: flagzen-spring
+    job: JOB-005
+    metric: test_suite_regression
+    baseline: "Existing flagzen-test suite passes"
+    target: "Zero test regressions after adding the spring module"
+    measurement_method: "CI: flagzen-test suite green after flagzen-spring added to integration project"
+    type: guardrail
+    status: active
+    added: "2026-07-03"
+
+  # --- flagzen-openfeature ---
+  - id: KPI-044
+    feature: flagzen-openfeature
+    job: JOB-011
+    metric: flagprovider_contract_parity
+    baseline: "No OpenFeature adapter exists"
+    target: "100% feature parity with FlagProvider SPI contract (all 10 methods delegating)"
+    measurement_method: "Automated test suite: all FlagProvider methods covered"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-045
+    feature: flagzen-openfeature
+    job: JOB-011
+    metric: native_typed_resolution
+    baseline: "FlagProvider defaults parse from getString"
+    target: "Native typed resolution for boolean, int, long, double (no string round-tripping)"
+    measurement_method: "Unit tests asserting native OpenFeature typed methods called"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-046
+    feature: flagzen-openfeature
+    job: JOB-011
+    metric: context_mapping_completeness
+    baseline: "No context mapping exists"
+    target: "100% of FlagZen EvaluationContext fields mapped to OpenFeature EvaluationContext"
+    measurement_method: "Integration tests with targeting key + attributes"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  # --- flagzen-conditions ---
+  - id: KPI-047
+    feature: flagzen-conditions
+    job: JOB-012
+    metric: single_annotation_rules
+    baseline: "Manual if/else chains outside FlagZen"
+    target: "100% -- one @Condition annotation per variant selection rule"
+    measurement_method: "API usage: @Variant(when = @Condition(...)) line count vs. manual dispatch"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-048
+    feature: flagzen-conditions
+    job: JOB-012
+    metric: invalid_predicate_detection
+    baseline: "Runtime ClassCastException or silent failure"
+    target: "100% of invalid predicate configurations caught at compile time"
+    measurement_method: "Annotation processor error test coverage"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-049
+    feature: flagzen-conditions
+    job: JOB-012
+    metric: deterministic_dispatch
+    baseline: "No predicate dispatch exists"
+    target: "Deterministic -- same flag value always selects same variant"
+    measurement_method: "Unit tests with varied flag value inputs"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-050
+    feature: flagzen-conditions
+    job: JOB-012
+    metric: fallback_consistency
+    baseline: "FallbackStrategy exists for value-based only"
+    target: "Zero new concepts -- same 3 FallbackStrategy values handle 'no match'"
+    measurement_method: "Fallback behavior tests mirror value-based tests"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+  - id: KPI-051
+    feature: flagzen-conditions
+    job: JOB-012
+    metric: predicate_constructor_injection
+    baseline: "No-arg constructor only"
+    target: "Zero workarounds -- constructor injection in predicates works (no service locator patterns)"
+    measurement_method: "Spring integration tests with injected predicates"
+    type: leading
+    status: active
+    added: "2026-07-03"
+
+changelog:
+  - date: "2026-07-03"
+    feature: "ssot-bootstrap"
+    change: "Initial SSOT bootstrap -- extracted 51 KPI contracts from 8 features' outcome-kpis.md files (flagzen 7 adoption/eminence + 6 technical-excellence signals, flagzen-eval-context 7, flagzen-typed-variants 6, flagzen-env 10, flagzen-multi-value-variant 4, flagzen-spring 3, flagzen-openfeature 3, flagzen-conditions 5). flagzen-providers had no discuss/ directory and contributes no KPIs. No source defined threshold_alert values, so the field is omitted rather than invented. The 'type' field (leading/lagging/guardrail) is carried over from the source tables; the six technical-excellence signals had no type column and are classified guardrail per their function."
