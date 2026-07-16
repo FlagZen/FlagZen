@@ -77,8 +77,36 @@ primary; performance (dispatch = map lookup + delegation), reliability
 (compile-time validation + `FallbackStrategy`), and portability are secondary.
 Mutation testing gate: >= 80% kill rate per module (PITest).
 
+## Application Architecture
+
+**Dispatch observability (M8, v1.2.0 -- flagzen-hooks).** `flagzen-core` gains an
+observe-only `DispatchHook` SPI (`com.flagzen.spi`: `DispatchHook`, `DispatchEvent`,
+`DispatchOutcome`, `HookFailureHandler`): every generated proxy's `resolveVariant()`
+exit path notifies a per-dispatcher `DispatchHookNotifier` (internal composite owning
+the hook loop, per-hook `Throwable` isolation with `VirtualMachineError` passthrough,
+and a zero-allocation NOOP singleton for the hook-free fast path -- guarded by a JMH
+baseline gate). Hooks register through the existing
+`FlagZen.dispatcher(c -> c.provider(p).hook(h))` builder (order-preserving, null-hostile,
+immutable after construction); hook plumbing reaches generated code via
+binary-compatible `FeatureMetadata` default methods (`createProxy/4`,
+`metadataVersion()` -- stale v1.1.x-generated classes keep dispatching and are loudly
+diagnosed when hooks are registered). Consumers live in the new zero-external-dep
+`flagzen-hooks` module: `UsageStatisticsCollector` (a `DispatchHook`; `LongAdder`
+counters keyed only by declared `@Variant` values -- memory O(features x variants),
+compile-time bounded) producing an immutable `UsageSnapshot`, from which
+`DeadFlagReport` (vs the `FeatureMetadata` ServiceLoader inventory) and
+`HotspotRanking` derive as pure functions. The annotation processor additionally warns
+(suppressible via `@SuppressWarnings("flagzen:unused-variant")` or
+`-Aflagzen.warn.unusedVariant=off`) about enum variant values with no `@Variant`
+implementation when no `@DefaultVariant` exists and fallback is not REQUIRED --
+REQUIRED keeps its compile ERROR. Decisions: ADR-024..ADR-030; feature detail:
+`docs/feature/flagzen-hooks/feature-delta.md` (DESIGN sections, C4 diagrams).
+
 ## Changelog
 
+- 2026-07-16 (flagzen-hooks): Added `## Application Architecture` -- DispatchHook SPI,
+  DispatchHookNotifier, FeatureMetadata default-method evolution, new `flagzen-hooks`
+  module, unused-variant compile warnings. ADR-024..ADR-030 added to `docs/adrs/`.
 - 2026-07-03 (ssot-bootstrap): Initial brief distilled from
   `docs/feature/flagzen/design/architecture-design.md`. ADRs intentionally NOT
   copied into `docs/product/` -- `docs/adrs/` remains their permanent home per

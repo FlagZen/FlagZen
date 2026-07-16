@@ -195,7 +195,7 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 ### M8: Hooks and Observability — `flagzen-hooks`
 
-**Status: IN PROGRESS** (DISCUSS complete 2026-07-03) | **Release: v1.2.0** | Depends on: M0 | [Artifacts](feature/flagzen-hooks/)
+**Status: IN PROGRESS** (DISCUSS complete 2026-07-03, DESIGN complete 2026-07-16) | **Release: v1.2.0** | Depends on: M0 | [Artifacts](feature/flagzen-hooks/)
 
 - [ ] Hook SPI for dispatch events (metrics, structured logging)
 - [ ] Flag usage statistics collection

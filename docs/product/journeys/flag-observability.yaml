@@ -17,11 +17,11 @@ steps:
     emotional_state:
       entry: "Blind/Uneasy"
       exit: "Hopeful (low friction -- one registration line)"
-    design_lever: "Registration follows the existing FlagZen.configure() pattern; <=3 lines, zero provider-specific code"
+    design_lever: "Registration follows the existing FlagZen.dispatcher() configuration pattern; <=3 lines, zero provider-specific code"
     shared_artifacts:
       - name: "hook_registration_api"
         source: "FlagZen configuration builder (flagzen-core public API)"
-        displayed_as: "FlagZen.configure(c -> c.hook(myHook))"
+        displayed_as: "FlagZen.dispatcher(c -> c.provider(p).hook(myHook))"
         consumers: ["application code", "README examples", "documentation", "Spring auto-configuration"]
     failure_modes:
       - "Hook registered after dispatcher creation -- when do hooks take effect?"
@@ -171,6 +171,9 @@ integration_validation:
       failure_message: "Dead-flag report and hotspot ranking must derive from the same snapshot the developer can query directly"
 
 changelog:
+  - date: "2026-07-16"
+    feature: "flagzen-hooks"
+    change: "DESIGN correction (naming option i): FlagZen.configure() never existed -- registration API is FlagZen.dispatcher(Consumer<FlagZenConfiguration>); displayed_as and step-1 design lever updated. See docs/feature/flagzen-hooks/design/upstream-changes.md."
   - date: "2026-07-03"
     feature: "flagzen-hooks"
     change: "New journey for M8 Hooks and Observability -- covers JOB-014 (dispatch observability) and JOB-007 (stale flag hygiene) with JOB-004 touched at step 5. Dual persona (java-developer + platform-engineer)."

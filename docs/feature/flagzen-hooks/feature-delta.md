@@ -505,3 +505,163 @@ DESIGN-wave inputs (carried from lean-mode expansion notes -- must not be lost):
 3. **Unused-variant warning taxonomy**: v1 scope fixed to unimplemented-enum-values (US-6); decide whether condition-shadowed/unreachable variants join the taxonomy, and the warning-suppression story (red card from Example Mapping)
 4. **Module placement**: hook SPI must live where the generated proxy can reach it with core's zero-dependency constraint intact (SPI in `flagzen-core`, consumers in a new `flagzen-hooks` module is the natural split -- DESIGN decides)
 5. **Statistics memory bounds**: long-running services with many features -- snapshot data structure and growth characteristics (red card)
+
+## Wave: DESIGN / [REF] Design Decisions
+
+Wave completed 2026-07-16 (Morgan, propose mode; all recommendations user-accepted). Full records: ADR-024..ADR-030 in `docs/adrs/`.
+
+| # | Decision | Verdict | One-line rationale |
+| --- | --- | --- | --- |
+| D1 | Event taxonomy | Single immutable `DispatchEvent` (`featureKey`, `outcome`, `variantValue`, `rawFlagValue`) + `DispatchOutcome` enum: `RESOLVED`, `DEFAULT_VARIANT`, `NOOP_FALLBACK`, `UNMATCHED_VALUE`, `FLAG_MISSING` | Maps 1:1 to existing `resolveVariant()` exit paths; smallest surface covering slice-01 + slice-03; `PROVIDER_ERROR` deferred (would alter v1.1.x exception flow) |
+| D2 | Overhead NFR | Gate: hook-free v1.2 vs v1.1.x JMH baseline, no statistically significant regression. Informational: one no-op hook adds <= 50 ns/dispatch (provisional, revisit against baseline). Baseline captured from v1.1.x code BEFORE any hook change | Relative gate is hardware-robust; absolute budget documented but non-gating to avoid CI flakiness |
+| D3 | Warning taxonomy | v1 = unimplemented enum values only; warn iff no `@Variant` impl AND no `@DefaultVariant` AND fallback != REQUIRED. Suppression: `@SuppressWarnings("flagzen:unused-variant")` on the `@Feature` interface + processor option `-Aflagzen.warn.unusedVariant=off`. Condition-shadow detection rejected (undecidable over arbitrary predicates) | Reuses `VariantValidator.hasIncompleteVariantCoverage` logic path with `Diagnostic.Kind.WARNING`; zero new annotation API |
+| D4 | Module placement | SPI (`DispatchHook`, `DispatchEvent`, `DispatchOutcome`, `HookFailureHandler`) in `flagzen-core` `com.flagzen.spi`; consumers in NEW `flagzen-hooks` module (depends only on core) | SPI placement is forced by inward dependency flow (generated proxies + dispatcher reference the notifier); consumer split keeps core a kernel |
+| D5 | Statistics memory | `ConcurrentHashMap` keyed by feature key; per-variant `LongAdder` keyed ONLY by matched `@Variant` values; fixed outcome buckets; `volatile long` last-seen; `InstantSource`-injected window start. Growth O(features x declared variants), compile-time bounded | Unbounded `rawFlagValue` is never a map key -- the cardinality-explosion bug class is non-representable; `LongAdder` gives exact counts under contention |
+| D6 | Wiring + SPI evolution | Generated `resolveVariant()` emits via a proxy-held `DispatchHookNotifier` (core-internal composite: loop, isolation, static NOOP singleton). `FeatureMetadata` evolves via default methods `createProxy/4` + `metadataVersion()` (v1 default, v2 generated); dispatcher diagnoses stale metadata when hooks are registered. Registration: `FlagZenConfiguration.hook(...)`, order-preserving, null-hostile, immutable after construction | Only `resolveVariant()` knows the outcome; default-method evolution keeps pre-built v1.1.x-generated jars binary-compatible in a minor release |
+| D7 | Failure isolation | Notifier catches `Throwable` per hook, rethrows only `VirtualMachineError`; failures go to `HookFailureHandler` (configurable), default logs hook class + exception at WARNING via JDK `System.Logger` (`com.flagzen.hooks`); handler failures swallowed; remaining hooks always run; delivery synchronous and ordered; no timeouts (a library must not own threads) | Satisfies KPI-3 with zero deps; programmatically observable for acceptance tests via custom handler |
+| D8 | Spring seam | `FlagZenAutoConfiguration` injects `ObjectProvider<DispatchHook>` (order = Spring `@Order`) + optional `HookFailureHandler` bean; NO auto-registration of the statistics collector | Minimal honest version of the journey's Spring consumer; auto-activating a memory-holding collector is surprising behavior |
+| D9 | API naming | Keep `FlagZen.dispatcher(...)`; the `FlagZen.configure(...)` named in DISCUSS artifacts does not exist -- corrected in journey/docs (see Changed Assumptions) | No duplicate API surface; KPI-1 (<=3 lines) met with one line |
+
+## Wave: DESIGN / [REF] Component Decomposition
+
+```text
+flagzen-core (EXTEND -- zero new runtime deps, zero reflection)
+  com.flagzen.spi       DispatchHook (observe-only, void)                     [NEW]
+                        DispatchEvent, DispatchOutcome                        [NEW]
+                        HookFailureHandler                                    [NEW]
+                        FeatureMetadata: default createProxy/4,
+                          default metadataVersion()                           [EXTEND]
+  com.flagzen           FlagZenConfiguration.hook(), .hookFailureHandler()    [EXTEND]
+  com.flagzen.internal  DispatchHookNotifier (loop, isolation, NOOP)          [NEW]
+                        DefaultFeatureDispatcher (wire notifier,
+                          stale-metadata diagnostic)                          [EXTEND]
+  com.flagzen.processor ProxyGenerator (notifier field + exit-path emission)  [EXTEND]
+                        MetadataGenerator (createProxy/4 override, version 2) [EXTEND]
+                        VariantValidator + FlagZenProcessor (warning path,
+                          suppression, processor option)                      [EXTEND]
+
+flagzen-hooks (NEW module; depends ONLY on flagzen-core; pure JDK)
+  UsageStatisticsCollector implements DispatchHook  -- bounded-change (own counters only)
+  UsageSnapshot                                     -- immutable value
+  DeadFlagReport, HotspotRanking                    -- pure functions over (snapshot, inventory)
+
+flagzen-spring (EXTEND)     FlagZenAutoConfiguration wires DispatchHook beans
+flagzen-benchmarks (NEW, non-publishable)  JMH dispatch benchmarks; v1.1.x baseline first
+```
+
+Contract shapes: `DispatchHook.onDispatch` observe-only void (unbounded user code -- isolation enforced by notifier, probed by property tests); `DispatchHookNotifier` bounded-change (never alters resolution -- the US-2 property AC is its behavioral proof); collector bounded-change (own state, bounded key universe by construction); reports pure functions; generated-proxy delta fire-and-forget at exit paths (JMH parity gate is the probe).
+
+Architecture enforcement (Java/ArchUnit, existing harness): `flagzen-hooks` depends only on `com.flagzen..`; no `java.lang.reflect` in new core runtime code; `com.flagzen.internal` not referenced from `flagzen-hooks` public API.
+
+## Wave: DESIGN / [REF] Driving Ports (updated)
+
+DISCUSS table carried; names now decided:
+
+| Port | DESIGN resolution |
+| --- | --- |
+| Hook registration | `FlagZen.dispatcher(c -> c.provider(p).hook(h))` -- NOT `configure()` (see Changed Assumptions); `c.hookFailureHandler(f)` for failure capture |
+| Usage snapshot / report query API | `UsageStatisticsCollector.snapshot()` returning `UsageSnapshot`; `DeadFlagReport.from(snapshot, inventory)`; `HotspotRanking.from(snapshot)` (exact internal structure = crafter's) |
+| Compiled feature inventory | `ServiceLoader.load(FeatureMetadata.class)` -- existing registry, reused unchanged |
+| Annotation processor | Existing negative-compilation harness; new WARNING diagnostics + `-Aflagzen.warn.unusedVariant` option |
+
+## Wave: DESIGN / [REF] Driven Ports, Adapters, and Trust Probes
+
+| Driven port (core calls out) | Adapter(s) | Trust probe (how the contract is demonstrated, not assumed) |
+| --- | --- | --- |
+| `DispatchHook` | User hooks; `UsageStatisticsCollector` (flagzen-hooks) | Null rejected at configuration time; isolation property test: any hook combination (throwing/slow/healthy) yields hook-free-identical resolution (KPI-3) |
+| `HookFailureHandler` | User handlers; default `System.Logger` sink | Handler-throwing path swallowed (no recursion) -- covered by dedicated test; acceptance tests observe failures via custom handler |
+| `FeatureMetadata.createProxy/4` | Generated metadata classes (user compile output) | `metadataVersion()` staleness probe: dispatcher detects v1-era generated code when hooks are registered and reports "recompile to receive dispatch events" -- no reflection |
+| Hot-path performance claim | NOOP notifier singleton | JMH gate vs committed v1.1.x baseline (`dev/benchmarks/baseline-v1.1.x.json`) -- empirical, captured before implementation |
+
+External integrations: none new (hooks route to operator-owned sinks through user code; no vendor SDK enters this feature). Contract-test annotation for platform-architect: not applicable this wave; the existing FlagProvider-SPI contract-test recommendation stands.
+
+## Wave: DESIGN / [REF] Technology Choices
+
+| Choice | License | Rationale |
+| --- | --- | --- |
+| Pure JDK for SPI + stats (`ConcurrentHashMap`, `LongAdder`, `InstantSource`, `System.Logger`) | JDK (GPLv2+CE, platform) | Core zero-external-dep constraint; `System.Logger` bridges to SLF4J/Log4j via standard providers without adding a dependency |
+| JMH (`flagzen-benchmarks` only) | GPL-2.0 WITH Classpath-exception | Dev-only, never published, never a runtime dep; the de-facto JVM microbenchmark standard |
+| `me.champeau.jmh` Gradle plugin | Apache-2.0 | Standard JMH integration; module joins acceptance-tests/examples in the PITest exclusion set |
+| ArchUnit (existing) | Apache-2.0 | Already guards core; three new rules (see Component Decomposition) |
+
+## Wave: DESIGN / [REF] C4 Diagrams
+
+Location call: diagrams live here (feature delta) rather than a separate `c4-diagrams.md` -- the topology delta is feature-scoped and the brief stays lean.
+
+### Level 1 -- System Context
+
+```mermaid
+C4Context
+  title System Context -- FlagZen with Hooks and Observability (M8)
+  Person(meilin, "Mei-Lin Chen", "Platform engineer: observes dispatch in her own tooling")
+  Person(marco, "Marco Pellegrini", "Java developer: audits and prunes flags")
+  System(app, "Consuming Application", "Java 17+ service embedding FlagZen-generated proxies")
+  System_Ext(flagsource, "Flag Source", "LaunchDarkly / Togglz / OpenFeature / env vars")
+  System_Ext(obs, "Observability Stack", "Operator-owned metrics and logging sinks")
+  Rel(meilin, app, "Registers dispatch hooks in")
+  Rel(marco, app, "Queries usage snapshot and reports from")
+  Rel(app, flagsource, "Resolves flag values from")
+  Rel(app, obs, "Routes dispatch events to (through user hooks)")
+```
+
+### Level 2 -- Container (Gradle modules, v1.2.0 delta)
+
+```mermaid
+C4Container
+  title Container Diagram -- FlagZen modules (v1.2.0 delta)
+  Person(dev, "Developer / Operator")
+  System_Boundary(fz, "FlagZen library") {
+    Container(core, "flagzen-core", "Java 17, zero ext deps", "Annotations, processor, dispatch, DispatchHook SPI, DispatchHookNotifier")
+    Container(hooks, "flagzen-hooks", "Java 17, NEW", "UsageStatisticsCollector, UsageSnapshot, DeadFlagReport, HotspotRanking")
+    Container(spring, "flagzen-spring", "Spring Boot", "Auto-config wires DispatchHook beans into the dispatcher")
+    Container(bench, "flagzen-benchmarks", "JMH, NEW, non-published", "Dispatch-overhead guardrail vs v1.1.x baseline")
+  }
+  System_Ext(provider, "FlagProvider adapter", "LaunchDarkly / Togglz / OpenFeature / env")
+  Rel(dev, core, "Registers hooks through FlagZen.dispatcher() in")
+  Rel(dev, hooks, "Queries snapshot and reports from")
+  Rel(hooks, core, "Implements DispatchHook and reads FeatureMetadata inventory from")
+  Rel(spring, core, "Builds the hook-wired dispatcher in")
+  Rel(core, provider, "Reads flag values from")
+  Rel(bench, core, "Measures the dispatch hot path of")
+```
+
+Level 3 omitted deliberately: no subsystem reaches the 5+ internal-component threshold.
+
+## Wave: DESIGN / [REF] Open Questions (deferred, owned downstream)
+
+| Question | Deferred to | Owner |
+| --- | --- | --- |
+| Confirm/adjust the provisional 50 ns hook-present budget against the measured v1.1.x baseline | DELIVER (first commit = baseline capture) | software-crafter + user |
+| `PROVIDER_ERROR` outcome kind (requires generated try/catch around provider calls) | v1.3 candidate | product owner |
+| Spring auto-registration of `UsageStatisticsCollector` (rejected P2) | future, additive | product owner |
+| Condition-shadowed / unreachable-variant detection (rejected W2) | future, needs demand evidence | product owner |
+| `canonical-category` assignments in `component-manifest.yaml` need acceptance-designer confirmation | DISTILL | acceptance-designer |
+
+## Reuse Analysis
+
+| Existing Component | File | Overlap | Decision | Justification |
+| --- | --- | --- | --- | --- |
+| `FlagZen.FlagZenConfiguration` | `flagzen-core/src/main/java/com/flagzen/FlagZen.java` | Hook + failure-handler registration joins the existing `provider()` builder | EXTEND | Existing configuration seam; adding methods preserves the single registration idiom (KPI-1) |
+| `DefaultFeatureDispatcher` | `flagzen-core/src/main/java/com/flagzen/internal/DefaultFeatureDispatcher.java` | Builds notifier from configured hooks; passes it to `createProxy/4`; emits stale-metadata diagnostic | EXTEND | Only construction point for proxies; owns metadata discovery already |
+| `FeatureMetadata` SPI | `flagzen-core/src/main/java/com/flagzen/spi/FeatureMetadata.java` | Gains default `createProxy/4` + `metadataVersion()` | EXTEND | Default-method evolution keeps v1.1.x-generated classes binary-compatible (ADR-025) |
+| `ProxyGenerator` | `flagzen-core/src/main/java/com/flagzen/processor/ProxyGenerator.java` | Notifier constructor param + emission at each `resolveVariant()` exit path | EXTEND | The generated `resolveVariant()` is the only code that knows the dispatch outcome (ADR-024) |
+| `MetadataGenerator` | `flagzen-core/src/main/java/com/flagzen/processor/MetadataGenerator.java` | Generates the `createProxy/4` override and `metadataVersion()` returning 2 | EXTEND | Companion of the proxy change; same generation pass |
+| `VariantValidator` | `flagzen-core/src/main/java/com/flagzen/processor/VariantValidator.java` | `hasIncompleteVariantCoverage` (existing REQUIRED-error check) gains a WARNING-emitting sibling path | EXTEND | The US-6 gap detection already exists; only the diagnostic kind and guard conditions differ (ADR-029) |
+| `FlagZenProcessor` | `flagzen-core/src/main/java/com/flagzen/processor/FlagZenProcessor.java` | Warning invocation beside the REQUIRED-error branch; `@SuppressWarnings` check; processor option | EXTEND | Owns the validation sequencing and the `Messager` |
+| `FlagZenAutoConfiguration` | `flagzen-spring/src/main/java/com/flagzen/spring/FlagZenAutoConfiguration.java` | Injects `ObjectProvider<DispatchHook>` + optional `HookFailureHandler` into `featureDispatcher()` | EXTEND | Existing dispatcher bean factory is the single Spring wiring point (D8) |
+| Hook SPI types (`DispatchHook`, `DispatchEvent`, `DispatchOutcome`, `HookFailureHandler`) | `flagzen-core` `com.flagzen.spi` (new files) | none | CREATE_NEW | Lexical sweep for hook/listener/observer/interceptor/event across core main sources returned zero matches -- no existing extension point observes dispatch |
+| `DispatchHookNotifier` | `flagzen-core` `com.flagzen.internal` (new file) | none | CREATE_NEW | No existing composite/isolation machinery; centralizes the hook loop that would otherwise be duplicated into every generated proxy class |
+| `UsageStatisticsCollector` / `UsageSnapshot` | new module `flagzen-hooks` | none | CREATE_NEW | No statistics or aggregation code exists in any module; the journey artifact `usage_snapshot` has no current producer |
+| `DeadFlagReport` / `HotspotRanking` | new module `flagzen-hooks` | Consumes the existing `FeatureMetadata` ServiceLoader registry (reused, not rebuilt) | CREATE_NEW | Inventory side reused from core; the comparison and ranking logic exists nowhere |
+| JMH benchmark harness | new module `flagzen-benchmarks` | none | CREATE_NEW | No JMH usage anywhere in build files or `dev/`; KPI-2 is unmeasurable without a baseline harness |
+
+Untouched-but-relied-on (no changes): `InMemoryFlagProvider`, `flagzen-test` extension, `UnmatchedVariantException`, generated-proxy dispatch semantics.
+
+## Changed Assumptions
+
+DISCUSS artifacts and the journey assumed a `FlagZen.configure(...)` entry point that does not exist in the codebase. Quoted verbatim:
+
+- `docs/feature/flagzen-hooks/feature-delta.md` (US-1 elevator pitch): "Mei-Lin registers a hook with one configuration line (`FlagZen.configure(c -> c.hook(loggingHook))`)"
+- `docs/product/journeys/flag-observability.yaml` (step 1, `displayed_as`, pre-correction): `FlagZen.configure(c -> c.hook(myHook))`
+
+Correction (user decision, naming option i, 2026-07-16): the real and only factory is `FlagZen.dispatcher(Consumer<FlagZenConfiguration>)` (`flagzen-core/src/main/java/com/flagzen/FlagZen.java`). Registration form: `FlagZen.dispatcher(c -> c.provider(p).hook(h))` -- one line, satisfying the KPI-1 <=3-lines target. No alias is added. The journey YAML has been corrected; DISCUSS sections above are historical record and stand unedited. Acceptance tests MUST drive `FlagZen.dispatcher(...)`. Details: `design/upstream-changes.md`.
