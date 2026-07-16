@@ -771,7 +771,7 @@ Slice-01 = walking skeleton (D2, user-accepted). Driving treatment: in-process t
 
 - DELIVER sequencing: FIRST commit = v1.1.x JMH baseline capture (`dev/benchmarks/baseline-v1.1.x.json`, ADR-030) -- KPI-2/R22 unmeasurable otherwise; only then any hook change
 - Slice order per Slice Plan (01 -> 02 -> 03 -> 04 -> 05/06; 07 independent, may parallelize)
-- Expectation-charter fill BLOCKED: charter template missing from the installed nWave framework (deferred until the nWave 3.21.0 update); charters must exist before each DELIVER EXAMINE -- see `distill/upstream-issues.md`
+- Expectation-charter fill BLOCKED: charter template not shipped by the current nWave experimental version (confirmed live packaging defect, not version skew); interim path: hand-author charters per `nw-expectation-charter` anatomy, verify with `des verify-charter-filled`; charters must exist before each DELIVER EXAMINE -- see `distill/upstream-issues.md`
 - `@pending` removal is each DELIVER slice's first act, turning that slice's scenarios active-RED
 
 ## Wave: DISTILL / [REF] Requirement Checklist
@@ -799,4 +799,4 @@ Consolidated mandatory review over the full 4-wave chain; Forge N/A (no DEVOPS w
 | Architect (`nw-solution-architect-reviewer`) | DESIGN sections + ADR-024..030 | approved | 0 / 0 | none -- D1/D6/D7/ADR-030 coherence with the AT set validated |
 | Sentinel (`nw-acceptance-designer-reviewer`) | DISTILL sections + 7 .feature files + scaffold + checklist | approved (after fix) | 0 / 0 | HIGH `@contract-shape` tags missing on 25 scenarios -- FIXED same day per Sentinel's mapping (13 bounded-change / 9 pure-function / 3 unbounded-preservation), re-verified by Sentinel |
 
-DELIVER-scope obligations carried forward: v1.1.x JMH baseline as first commit (ADR-030); driving-port purity validated during step implementation; charter scaffolds + fill after the nWave 3.21.0 update (upstream-issues #1); reviewer dispatches were unblocked via user-authorized `des wave-clear` (framework defect record: upstream-issues #4).
+DELIVER-scope obligations carried forward: v1.1.x JMH baseline as first commit (ADR-030); driving-port purity validated during step implementation; charter hand-authoring + `des verify-charter-filled` before each slice's EXAMINE (template is a live packaging defect, upstream-issues #1); reviewer dispatches were unblocked via user-authorized `des wave-clear` (framework defect record: upstream-issues #4).
