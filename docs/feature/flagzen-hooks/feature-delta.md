@@ -627,6 +627,36 @@ C4Container
 
 Level 3 omitted deliberately: no subsystem reaches the 5+ internal-component threshold.
 
+## Wave: DESIGN / [REF] ADR Refs
+
+New this wave (full records in `docs/adrs/`):
+
+| ADR | Title | Decides |
+| --- | --- | --- |
+| ADR-024 | Dispatch hook SPI and proxy emission | D6 interception point, notifier, NOOP fast path |
+| ADR-025 | FeatureMetadata SPI evolution | D6 default-method binary compatibility + `metadataVersion()` staleness probe |
+| ADR-026 | Dispatch event taxonomy | D1 payload, five outcome kinds, `PROVIDER_ERROR` exclusion |
+| ADR-027 | Hook failure isolation | D7 catch policy, `HookFailureHandler`, `System.Logger` default, no timeouts |
+| ADR-028 | Hooks module and statistics memory model | D4 placement, D5 `LongAdder` + bounded keying |
+| ADR-029 | Unused-variant warning strategy | D3 taxonomy, suppression, condition-shadow rejection |
+| ADR-030 | JMH guardrail methodology | D2 budgets, baseline-before-implementation sequencing |
+
+Prior ADRs relied on: ADR-004 (proxy re-evaluates per call -- the interception anchor), ADR-005 (module structure -- inward dependency flow), ADR-015 (small-module precedent).
+
+## Wave: DESIGN / [REF] Architecture & Contract Tests
+
+| Test class | Harness | Contract demonstrated |
+| --- | --- | --- |
+| ArchUnit: `flagzen-hooks` depends only on `com.flagzen..` | existing ArchUnit suite (new rule) | Extension modules depend inward on core only (ADR-005) |
+| ArchUnit: no `java.lang.reflect` in new core runtime code | existing ArchUnit suite (new rule) | Zero-reflection constitution preserved |
+| ArchUnit: `com.flagzen.internal` not referenced from `flagzen-hooks` public API | existing ArchUnit suite (new rule) | Internal notifier stays internal |
+| Isolation property test: any hook combination yields hook-free-identical resolution | property-based (KPI-3) | `DispatchHookNotifier` bounded-change contract; only `VirtualMachineError` propagates |
+| Concurrency property test: exact counts under parallel dispatch | property-based (KPI-4/US-3) | `LongAdder` aggregation loses no updates |
+| Negative-compilation tests: warning emission + suppression + REQUIRED unchanged | existing compile-testing harness | US-6 diagnostics contract (ADR-029) |
+| JMH parity gate: hook-free v1.2 vs committed v1.1.x baseline | `flagzen-benchmarks` (NEW) | KPI-2 hot-path guardrail (ADR-030) |
+
+External-vendor contract tests: none new this wave -- no vendor SDK enters the feature; the existing FlagProvider-SPI contract-test recommendation stands.
+
 ## Wave: DESIGN / [REF] Open Questions (deferred, owned downstream)
 
 | Question | Deferred to | Owner |
