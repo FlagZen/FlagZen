@@ -431,7 +431,7 @@ Aligned with `docs/product/architecture/brief.md`; these are the seams acceptanc
 
 | Slice | Value statement | Status | Annotation | Justification |
 | ------- | ----------------- | -------- | ------------ | --------------- |
-| slice-01 | Operator sees a live count of flag dispatches through one registered hook | pending | @walking-skeleton | Keystone slice: validates hot-path interception in zero-reflection generated code end-to-end; thin value accepted |
+| slice-01 | Operator sees a live count of flag dispatches through one registered hook | shipped | @walking-skeleton | Keystone slice: validates hot-path interception in zero-reflection generated code end-to-end; thin value accepted |
 | slice-02 | Application dispatch survives any misbehaving hook, and the operator learns the hook failed | pending | | |
 | slice-03 | Operator sees fallback and unmatched-variant outcomes, not only successful resolutions | pending | | |
 | slice-04 | Developer reads per-feature and per-variant usage counts with last-seen times on demand | pending | | |
