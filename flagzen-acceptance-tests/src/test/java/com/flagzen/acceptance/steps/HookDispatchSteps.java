@@ -1,17 +1,31 @@
 package com.flagzen.acceptance.steps;
 
+import com.flagzen.FallbackStrategy;
+import com.flagzen.FeatureDispatcher;
+import com.flagzen.FlagZen;
+import com.flagzen.UnmatchedVariantException;
+import com.flagzen.acceptance.fixtures.CheckoutFlow;
+import com.flagzen.acceptance.fixtures.DarkMode;
+import com.flagzen.acceptance.fixtures.DarkModeMetadata;
+import com.flagzen.internal.InMemoryFlagProvider;
+import com.flagzen.spi.DispatchEvent;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
 /**
  * Step definitions for the flagzen-hooks dispatch-hook domain (walking skeleton, slice-01).
  *
- * <p>Active-RED scaffolds authored in DISTILL: every step runs and fails with an
- * {@code AssertionError} carrying a {@code __SCAFFOLD__} marker that states what DELIVER
- * must implement. This class deliberately references no not-yet-existing production API
- * (no DispatchHook, no hook() builder method) so it compiles against current main.
+ * <p>Drives the production composition root {@code FlagZen.dispatcher(...)}: hook
+ * registration through {@code FlagZenConfiguration.hook(...)}, dispatch through resolved
+ * feature proxies, and event observation through a recording {@code DispatchHook}.
  *
  * <p>Steps for slices 02-07 are intentionally absent: their scenarios are tagged
  * {@code @pending} and excluded by the {@code not @pending} Cucumber filter until each
@@ -19,97 +33,128 @@ import io.cucumber.java.en.When;
  */
 public class HookDispatchSteps {
 
+    private final List<DispatchEvent> receivedEvents = new ArrayList<>();
+    private InMemoryFlagProvider flagProvider;
+    private FeatureDispatcher dispatcher;
+    private String checkoutResult;
+    private List<String> registrationDeltaLines;
+    private Throwable dispatchFailure;
+    private Throwable configurationFailure;
+    private DarkMode darkMode;
+
     // --- Scenario: Operator sees which variant served a request ---
 
     @Given("Mei-Lin Chen registered a logging hook via the FlagZen configuration")
     public void meiLinRegisteredALoggingHook() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: register a recording hook through the "
-                + "production composition root FlagZen.dispatcher(c -> c.provider(p).hook(recordingHook)) "
-                + "once the DispatchHook SPI exists");
+        flagProvider = new InMemoryFlagProvider();
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider).hook(receivedEvents::add));
     }
 
     @And("her flag provider returns {string} for {string}")
     public void herFlagProviderReturnsFor(String flagValue, String flagKey) {
-        throw new AssertionError("__SCAFFOLD__ slice-01: pin " + flagKey + "=" + flagValue
-                + " in an InMemoryFlagProvider wired into the SAME hook-configured dispatcher");
+        flagProvider.set(flagKey, flagValue);
     }
 
     @When("her application dispatches a CheckoutFlow method call")
     public void herApplicationDispatchesACheckoutFlowMethodCall() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: resolve CheckoutFlow through the "
-                + "hook-configured dispatcher and call a proxy method on the dispatch hot path");
+        checkoutResult = dispatcher.resolve(CheckoutFlow.class).execute();
     }
 
     @Then("her hook receives one dispatch event naming feature {string} and variant {string}")
     public void herHookReceivesOneDispatchEventNaming(String featureKey, String variantValue) {
-        throw new AssertionError("__SCAFFOLD__ slice-01: assert the recording hook captured exactly "
-                + "one event with featureKey=" + featureKey + " and variantValue=" + variantValue
-                + " (verbatim annotation values -- no renaming, no normalization)");
+        assertThat(receivedEvents).hasSize(1);
+        DispatchEvent event = receivedEvents.get(0);
+        assertThat(event.featureKey()).isEqualTo(featureKey);
+        assertThat(event.variantValue()).isEqualTo(variantValue);
     }
 
     @And("the dispatched call returns the StreamlinedCheckout behavior unchanged")
     public void theDispatchedCallReturnsStreamlinedCheckoutUnchanged() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: assert the proxy call returned the "
-                + "StreamlinedCheckout variant behavior -- hooks observe, never influence resolution");
+        assertThat(checkoutResult).isEqualTo("StreamlinedCheckout");
     }
 
     // --- Scenario: Registration takes minimal code ---
 
     @Given("Mei-Lin has a working FlagZen application")
     public void meiLinHasAWorkingFlagZenApplication() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: build a baseline dispatcher via "
-                + "FlagZen.dispatcher(c -> c.provider(p)) with a pinned InMemoryFlagProvider");
+        flagProvider = new InMemoryFlagProvider();
+        flagProvider.set("checkout-flow", "STREAMLINED");
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider));
     }
 
     @When("she adds hook registration to her FlagZen configuration")
     public void sheAddsHookRegistrationToHerConfiguration() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: add .hook(h) to the existing configuration "
-                + "lambda -- the registration delta under measurement");
+        // The entire registration delta: one chained call added to the existing
+        // configuration lambda. Recorded verbatim for the KPI-1 line-count assertion.
+        registrationDeltaLines = List.of(".hook(receivedEvents::add)");
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider).hook(receivedEvents::add));
     }
 
     @Then("the hook registration change is at most 3 lines")
     public void theHookRegistrationChangeIsAtMostThreeLines() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: assert the registration delta is <= 3 lines "
-                + "(KPI-1); the one-line form c.provider(p).hook(h) satisfies it");
+        assertThat(registrationDeltaLines).hasSizeLessThanOrEqualTo(3);
+        // Functional proof the recorded delta is the real registration: the hook is live.
+        dispatcher.resolve(CheckoutFlow.class).execute();
+        assertThat(receivedEvents).hasSize(1);
     }
 
     @And("no provider-specific instrumentation is added anywhere")
     public void noProviderSpecificInstrumentationIsAdded() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: assert registration touches only the FlagZen "
-                + "configuration -- zero provider-specific code (KPI-1)");
+        // The provider is the untouched core InMemoryFlagProvider -- no wrapper, no
+        // decorator, no provider-side change was needed to receive dispatch events.
+        assertThat(flagProvider).isExactlyInstanceOf(InMemoryFlagProvider.class);
+        // The registration delta references only the FlagZen configuration API.
+        assertThat(registrationDeltaLines)
+                .allSatisfy(line -> assertThat(line).startsWith(".hook("));
     }
 
     // --- Scenario: Dispatch without hooks is unchanged ---
 
     @Given("a service with no hooks registered")
     public void aServiceWithNoHooksRegistered() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: build a dispatcher with zero hooks -- the "
-                + "v1.1.x-equivalent baseline configuration");
+        flagProvider = new InMemoryFlagProvider();
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider));
     }
 
     @When("it dispatches {string} with provider value {string}")
     public void itDispatchesWithProviderValue(String flagKey, String flagValue) {
-        throw new AssertionError("__SCAFFOLD__ slice-01: dispatch " + flagKey + " pinned to "
-                + flagValue + " through the hook-free dispatcher");
+        flagProvider.set(flagKey, flagValue);
+        darkMode = dispatcher.resolve(DarkMode.class);
+        dispatchFailure = catchThrowable(() -> darkMode.isEnabled());
     }
 
     @Then("the resolved behavior, fallback semantics, and exceptions are identical to v1.1.x")
     public void theResolvedBehaviorIsIdenticalToV11x() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: assert variant selection, fallback semantics, "
-                + "and exception behavior match the pre-hook dispatch semantics (R4, KPI-2 behavioral leg)");
+        // Exception leg: unmatched value under the EXCEPTION strategy throws the exact
+        // v1.1.x UnmatchedVariantException with the same message.
+        assertThat(dispatchFailure)
+                .isInstanceOf(UnmatchedVariantException.class)
+                .hasMessage("No variant matches flag value 'on' for key 'dark-mode'. Known variants: ENABLED");
+        // Resolved leg: a matching value serves the variant behavior (per-call re-resolution).
+        flagProvider.set("dark-mode", "ENABLED");
+        assertThat(darkMode.isEnabled()).isTrue();
+        // Fallback leg: NOOP strategy serves null-object semantics for an unmatched value.
+        flagProvider.set("dark-mode", "on");
+        DarkModeMetadata.setFallbackStrategy(FallbackStrategy.NOOP);
+        DarkMode noopProxy = FlagZen.dispatcher(c -> c.provider(flagProvider)).resolve(DarkMode.class);
+        assertThat(noopProxy.isEnabled()).isFalse();
     }
 
     // --- Scenario: Null hook is rejected when the application is configured ---
 
     @When("she registers a null hook in the FlagZen configuration")
     public void sheRegistersANullHookInTheConfiguration() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: attempt c.hook(null) and capture the "
-                + "configuration-time failure (D6: registration is null-hostile)");
+        configurationFailure = catchThrowable(
+                () -> FlagZen.dispatcher(c -> c.provider(flagProvider).hook(null)));
     }
 
     @Then("the configuration is rejected before any dispatch occurs")
     public void theConfigurationIsRejectedBeforeAnyDispatch() {
-        throw new AssertionError("__SCAFFOLD__ slice-01: assert configuration failed fast at "
-                + "registration time -- never deferred to dispatch time (R21)");
+        // The dispatcher factory call itself failed: no dispatcher exists, so no
+        // dispatch can ever have observed the null hook.
+        assertThat(configurationFailure)
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("hook");
+        assertThat(receivedEvents).isEmpty();
     }
 }

@@ -4,6 +4,7 @@ import com.flagzen.EvaluationContext;
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagContext;
 import com.flagzen.FlagZenException;
+import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
 
@@ -29,9 +30,20 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
     private final Map<Class<?>, FeatureMetadata<?>> metadataByType;
     private final List<ContextAccessor> contextAccessors;
     private final EvaluationContext defaultContext;
+    private final DispatchHookNotifier hookNotifier;
 
     public DefaultFeatureDispatcher(FlagProvider flagProvider) {
-        this(flagProvider, (EvaluationContext) null, List.of());
+        this(flagProvider, (EvaluationContext) null, List.of(), List.of());
+    }
+
+    /**
+     * Creates a dispatcher with registered dispatch hooks.
+     *
+     * @param flagProvider the flag provider
+     * @param hooks the dispatch hooks, notified in registration order
+     */
+    public DefaultFeatureDispatcher(FlagProvider flagProvider, List<DispatchHook> hooks) {
+        this(flagProvider, (EvaluationContext) null, List.of(), hooks);
     }
 
     /**
@@ -41,7 +53,7 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
      * @param contextAccessors the context accessors, consulted in priority order
      */
     public DefaultFeatureDispatcher(FlagProvider flagProvider, ContextAccessor... contextAccessors) {
-        this(flagProvider, (EvaluationContext) null, List.of(contextAccessors));
+        this(flagProvider, (EvaluationContext) null, List.of(contextAccessors), List.of());
     }
 
     /**
@@ -51,7 +63,7 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
      * @param defaultContext the default evaluation context, used as last resort
      */
     public DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext) {
-        this(flagProvider, defaultContext, List.of());
+        this(flagProvider, defaultContext, List.of(), List.of());
     }
 
     /**
@@ -62,12 +74,14 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
      * @param contextAccessors the context accessors, consulted in priority order
      */
     public DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext, ContextAccessor... contextAccessors) {
-        this(flagProvider, defaultContext, List.of(contextAccessors));
+        this(flagProvider, defaultContext, List.of(contextAccessors), List.of());
     }
 
-    private DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext, List<ContextAccessor> contextAccessors) {
+    private DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext,
+                                     List<ContextAccessor> contextAccessors, List<DispatchHook> hooks) {
         this.flagProvider = flagProvider;
         this.defaultContext = defaultContext;
+        this.hookNotifier = DispatchHookNotifier.of(hooks);
         this.contextAccessors = contextAccessors.stream()
                 .sorted(Comparator.comparingInt(ContextAccessor::priority))
                 .toList();
@@ -119,7 +133,7 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
                     "No FeatureMetadata found for " + featureType.getName()
                             + ". Ensure the @Feature annotation is processed and the metadata is registered.");
         }
-        return metadata.createProxy(flagProvider, metadata.variantSuppliers(), metadata.defaultVariantSupplier());
+        return metadata.createProxy(flagProvider, metadata.variantSuppliers(), metadata.defaultVariantSupplier(), hookNotifier);
     }
 
     private static Map<Class<?>, FeatureMetadata<?>> discoverMetadata() {

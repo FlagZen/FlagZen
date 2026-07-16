@@ -2,6 +2,7 @@ package com.flagzen.processor;
 
 import com.flagzen.FallbackStrategy;
 import com.flagzen.FeatureType;
+import com.flagzen.internal.DispatchHookNotifier;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
 import com.squareup.javapoet.ClassName;
@@ -71,9 +72,21 @@ final class MetadataGenerator {
         // defaultVariantSupplier()
         metadataBuilder.addMethod(buildDefaultVariantSupplierMethod(model, supplierType));
 
-        // createProxy()
+        // createProxy() -- 3-arg SPI method delegates to the notifier-aware 4-arg form
+        metadataBuilder.addMethod(buildDelegatingCreateProxyMethod(interfaceType, flagProviderType,
+                variantsMapType, supplierType));
+
+        // createProxy() -- 4-arg form wires the DispatchHookNotifier into the proxy
         metadataBuilder.addMethod(buildCreateProxyMethod(model, interfaceType, proxyType,
                 flagProviderType, variantsMapType, supplierType));
+
+        // metadataVersion() -- version 2 marks notifier-aware generated metadata
+        metadataBuilder.addMethod(MethodSpec.methodBuilder("metadataVersion")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(int.class)
+                .addStatement("return 2")
+                .build());
 
         TypeSpec metadataClass = metadataBuilder.build();
         return JavaFile.builder(model.packageName(), metadataClass).build();
@@ -107,6 +120,22 @@ final class MetadataGenerator {
         return builder.build();
     }
 
+    private MethodSpec buildDelegatingCreateProxyMethod(ClassName interfaceType,
+                                                        ClassName flagProviderType,
+                                                        ParameterizedTypeName variantsMapType,
+                                                        ParameterizedTypeName supplierType) {
+        return MethodSpec.methodBuilder("createProxy")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(interfaceType)
+                .addParameter(flagProviderType, "flagProvider")
+                .addParameter(variantsMapType, "variants")
+                .addParameter(supplierType, "defaultVariant")
+                .addStatement("return createProxy(flagProvider, variants, defaultVariant, $T.NOOP)",
+                        DispatchHookNotifier.class)
+                .build();
+    }
+
     private MethodSpec buildCreateProxyMethod(FeatureModel model, ClassName interfaceType,
                                                 ClassName proxyType, ClassName flagProviderType,
                                                 ParameterizedTypeName variantsMapType,
@@ -117,11 +146,12 @@ final class MetadataGenerator {
                 .returns(interfaceType)
                 .addParameter(flagProviderType, "flagProvider")
                 .addParameter(variantsMapType, "variants")
-                .addParameter(supplierType, "defaultVariant");
+                .addParameter(supplierType, "defaultVariant")
+                .addParameter(DispatchHookNotifier.class, "notifier");
 
         if (model.hasOrderedDispatch()) {
-            // Ordered dispatch proxy: constructor takes (flagProvider, defaultVariant, fallbackStrategy)
-            builder.addStatement("return new $T(flagProvider, defaultVariant, $T.$L)",
+            // Ordered dispatch proxy: constructor takes (flagProvider, defaultVariant, fallbackStrategy, notifier)
+            builder.addStatement("return new $T(flagProvider, defaultVariant, $T.$L, notifier)",
                     proxyType, FallbackStrategy.class, model.fallbackStrategy().name());
         } else if (model.featureType() == FeatureType.INT) {
             buildTypedMapConversion(builder, proxyType, supplierType,
@@ -136,7 +166,7 @@ final class MetadataGenerator {
             buildTypedMapConversion(builder, proxyType, supplierType,
                     Boolean.class, "parseBoolean", model);
         } else {
-            builder.addStatement("return new $T(flagProvider, variants, defaultVariant, $T.$L)",
+            builder.addStatement("return new $T(flagProvider, variants, defaultVariant, $T.$L, notifier)",
                     proxyType, FallbackStrategy.class, model.fallbackStrategy().name());
         }
 
@@ -156,7 +186,7 @@ final class MetadataGenerator {
         builder.addStatement("$T $L = new $T<>()", typedMapType, varName, ClassName.get("java.util", "HashMap"));
         builder.addStatement("variants.forEach((k, v) -> $L.put($T.$L(k), v))",
                 varName, boxedType, parseMethod);
-        builder.addStatement("return new $T(flagProvider, $L, defaultVariant, $T.$L)",
+        builder.addStatement("return new $T(flagProvider, $L, defaultVariant, $T.$L, notifier)",
                 proxyType, varName, FallbackStrategy.class, model.fallbackStrategy().name());
     }
 

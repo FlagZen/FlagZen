@@ -5,6 +5,8 @@ import com.flagzen.FallbackStrategy;
 import com.flagzen.FeatureType;
 import com.flagzen.FlagContext;
 import com.flagzen.UnmatchedVariantException;
+import com.flagzen.internal.DispatchHookNotifier;
+import com.flagzen.spi.DispatchOutcome;
 import com.flagzen.spi.FlagProvider;
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.FieldSpec;
@@ -82,6 +84,7 @@ final class ProxyGenerator {
         proxyBuilder.addField(FieldSpec.builder(variantsMapType, "variants", Modifier.PRIVATE, Modifier.FINAL).build());
         proxyBuilder.addField(FieldSpec.builder(supplierType, "defaultVariant", Modifier.PRIVATE, Modifier.FINAL).build());
         proxyBuilder.addField(FieldSpec.builder(FallbackStrategy.class, "fallbackStrategy", Modifier.PRIVATE, Modifier.FINAL).build());
+        proxyBuilder.addField(FieldSpec.builder(DispatchHookNotifier.class, "notifier", Modifier.PRIVATE, Modifier.FINAL).build());
 
         // Package-private constructor
         proxyBuilder.addMethod(MethodSpec.constructorBuilder()
@@ -89,10 +92,12 @@ final class ProxyGenerator {
                 .addParameter(variantsMapType, "variants")
                 .addParameter(supplierType, "defaultVariant")
                 .addParameter(FallbackStrategy.class, "fallbackStrategy")
+                .addParameter(DispatchHookNotifier.class, "notifier")
                 .addStatement("this.flagProvider = flagProvider")
                 .addStatement("this.variants = variants")
                 .addStatement("this.defaultVariant = defaultVariant")
                 .addStatement("this.fallbackStrategy = fallbackStrategy")
+                .addStatement("this.notifier = notifier")
                 .build());
     }
 
@@ -105,6 +110,7 @@ final class ProxyGenerator {
         proxyBuilder.addField(FieldSpec.builder(flagProviderType, "flagProvider", Modifier.PRIVATE, Modifier.FINAL).build());
         proxyBuilder.addField(FieldSpec.builder(supplierType, "defaultVariant", Modifier.PRIVATE, Modifier.FINAL).build());
         proxyBuilder.addField(FieldSpec.builder(FallbackStrategy.class, "fallbackStrategy", Modifier.PRIVATE, Modifier.FINAL).build());
+        proxyBuilder.addField(FieldSpec.builder(DispatchHookNotifier.class, "notifier", Modifier.PRIVATE, Modifier.FINAL).build());
 
         // Sort variants by order for deterministic field naming and dispatch sequence
         List<VariantModel> sortedVariants = model.variants().stream()
@@ -116,9 +122,11 @@ final class ProxyGenerator {
                 .addParameter(flagProviderType, "flagProvider")
                 .addParameter(supplierType, "defaultVariant")
                 .addParameter(FallbackStrategy.class, "fallbackStrategy")
+                .addParameter(DispatchHookNotifier.class, "notifier")
                 .addStatement("this.flagProvider = flagProvider")
                 .addStatement("this.defaultVariant = defaultVariant")
-                .addStatement("this.fallbackStrategy = fallbackStrategy");
+                .addStatement("this.fallbackStrategy = fallbackStrategy")
+                .addStatement("this.notifier = notifier");
 
         for (int i = 0; i < sortedVariants.size(); i++) {
             VariantModel variant = sortedVariants.get(i);
@@ -572,6 +580,8 @@ final class ProxyGenerator {
         builder.beginControlFlow("if (rawValue != null)")
                 .addStatement("$T supplier = variants.get(rawValue)", supplierType)
                 .beginControlFlow("if (supplier != null)")
+                .addStatement("notifier.dispatched($S, $T.RESOLVED, rawValue, rawValue)",
+                        model.flagKey(), DispatchOutcome.class)
                 .addStatement("return supplier.get()")
                 .endControlFlow()
                 .endControlFlow();
