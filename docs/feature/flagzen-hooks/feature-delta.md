@@ -695,3 +695,108 @@ DISCUSS artifacts and the journey assumed a `FlagZen.configure(...)` entry point
 - `docs/product/journeys/flag-observability.yaml` (step 1, `displayed_as`, pre-correction): `FlagZen.configure(c -> c.hook(myHook))`
 
 Correction (user decision, naming option i, 2026-07-16): the real and only factory is `FlagZen.dispatcher(Consumer<FlagZenConfiguration>)` (`flagzen-core/src/main/java/com/flagzen/FlagZen.java`). Registration form: `FlagZen.dispatcher(c -> c.provider(p).hook(h))` -- one line, satisfying the KPI-1 <=3-lines target. No alias is added. The journey YAML has been corrected; DISCUSS sections above are historical record and stand unedited. Acceptance tests MUST drive `FlagZen.dispatcher(...)`. Details: `design/upstream-changes.md`.
+
+## Wave: DISTILL / [REF] Scenario List
+
+Wave executed 2026-07-16 (Quinn). Scenario SSOT: `tests/acceptance/flagzen-hooks/*.feature` (7 files, 25 scenarios = 20 DISCUSS UAT scenarios + 4 D1 outcome-taxonomy scenarios + 1 induced null-hook validation). Slices 02-07 carry `@pending` (repo `not @pending` filter; each DELIVER slice removes its tag); slice-01 is active-RED. File-level `@feature-flagzen-hooks` + per-scenario `@slice-NN` per the carpaccio gate contract.
+
+| Scenario | Tags | Real-Surface Binding |
+| --- | --- | --- |
+| Operator sees which variant served a request | `@slice-01 @US-1 @covers-R1 @kpi-1` | `FlagZen.dispatcher(c -> c.provider(p).hook(h))` + generated proxy method call |
+| Registration takes minimal code | `@slice-01 @US-1 @covers-R3 @kpi-1` | `FlagZenConfiguration.hook(...)` registration delta |
+| Dispatch without hooks is unchanged | `@slice-01 @US-1 @covers-R4 @covers-R22 @kpi-2` | hook-free `FlagZen.dispatcher(...)` + generated proxy |
+| Null hook is rejected when the application is configured | `@slice-01 @US-1 @error @covers-R21` | `FlagZenConfiguration.hook(null)` at configuration time |
+| Every registered hook receives every dispatch event | `@pending @slice-03 @US-1 @covers-R2` | two hooks via `FlagZen.dispatcher(...)` + proxy call |
+| Default-variant fallback is visible to the operator | `@pending @slice-03 @US-1 @covers-R1` | proxy dispatch, `DispatchOutcome.DEFAULT_VARIANT` observed via hook |
+| No-op fallback is visible to the operator | `@pending @slice-03 @US-1 @covers-R1` | proxy dispatch, `DispatchOutcome.NOOP_FALLBACK` observed via hook |
+| Unmatched flag value is visible to the operator | `@pending @slice-03 @US-1 @error @covers-R1` | proxy dispatch, `DispatchOutcome.UNMATCHED_VALUE` observed via hook |
+| Missing flag value is visible to the operator | `@pending @slice-03 @US-1 @error @covers-R1` | proxy dispatch, `DispatchOutcome.FLAG_MISSING` observed via hook |
+| A throwing hook never breaks dispatch | `@pending @slice-02 @US-2 @error @kpi-3 @covers-R5` | throwing hook via `FlagZen.dispatcher(...)` + proxy call |
+| One broken hook does not silence the others | `@pending @slice-02 @US-2 @error @covers-R6` | broken + healthy hooks via `FlagZen.dispatcher(...)` |
+| Hook failures are visible to the operator | `@pending @slice-02 @US-2 @error @covers-R7` | custom `HookFailureHandler` via `c.hookFailureHandler(f)` |
+| Dispatch correctness is independent of hook behavior | `@pending @slice-02 @US-2 @property @kpi-3 @covers-R8` | hook-combination sweep through `FlagZen.dispatcher(...)` |
+| Developer reads per-variant usage on demand | `@pending @slice-04 @US-3 @kpi-4 @covers-R9` | `UsageStatisticsCollector.snapshot()` |
+| Empty snapshot before traffic is a valid answer | `@pending @slice-04 @US-3 @covers-R10` | `UsageStatisticsCollector.snapshot()` pre-traffic |
+| Counts are exact under concurrent dispatch | `@pending @slice-04 @US-3 @property @covers-R11` | 8-thread proxy dispatch + `snapshot()` |
+| Never-dispatched flag listed as a removal candidate | `@pending @slice-05 @US-4 @kpi-5 @covers-R12 @covers-R14` | `DeadFlagReport.from(snapshot, inventory)` over `ServiceLoader.load(FeatureMetadata.class)` |
+| Active flags never appear in the report | `@pending @slice-05 @US-4 @covers-R13` | `DeadFlagReport.from(snapshot, inventory)` |
+| Seasonal flag is judged, not auto-condemned | `@pending @slice-05 @US-4 @covers-R14` | `DeadFlagReport.from(snapshot, inventory)` window field |
+| Features ranked by dispatch volume | `@pending @slice-06 @US-5 @kpi-4 @covers-R15` | `HotspotRanking.from(snapshot)` |
+| Variant distribution visible inside a hotspot | `@pending @slice-06 @US-5 @covers-R16` | `HotspotRanking.from(snapshot)` |
+| Ranking agrees with the usage snapshot | `@pending @slice-06 @US-5 @covers-R17` | `HotspotRanking.from(snapshot)` vs `snapshot()` |
+| Missing enum implementation warned at compile time | `@pending @slice-07 @US-6 @kpi-6 @covers-R18` | `javac` via compile-testing (existing negative-compilation harness) |
+| Fully covered enum compiles silently | `@pending @slice-07 @US-6 @covers-R19` | `javac` via compile-testing |
+| REQUIRED fallback semantics are unchanged | `@pending @slice-07 @US-6 @error @covers-R20` | `javac` via compile-testing |
+
+Error-path density: 7/25 scenarios `@error` + 2 `@property` invariants (the delta's two declared property scenarios: US-2 isolation, US-3 concurrency). The US-1 multi-hook scenario lands in slice-03 per the delta's US-1 slice assignment ("Slices: 01, 03"); slice-01 owns the three scenarios its brief enumerates plus the induced R21 validation.
+
+## Wave: DISTILL / [REF] WS Strategy
+
+Slice-01 = walking skeleton (D2, user-accepted). Driving treatment: in-process through the production composition root `FlagZen.dispatcher(...)` -- for a library, the real entry point IS an in-process API call, so the in-process driving default and the "real entry" coincide; no subprocess leg exists to reserve. The skeleton closes configuration API -> generated proxy hot path -> hook -> observable event, the riskiest seam (zero reflection, zero new core deps) first.
+
+## Wave: DISTILL / [REF] Adapter Coverage
+
+| Driven adapter | Exercised by |
+| --- | --- |
+| `DispatchHook` (user hooks) | counting/logging/throwing test hooks in slices 01, 02, 03 |
+| `HookFailureHandler` | custom capturing handler in "Hook failures are visible to the operator" (default `System.Logger` sink covered by unit tests in DELIVER, per D7) |
+| `FeatureMetadata` inventory (`ServiceLoader`) | dead-flag report scenarios (slice-05), reusing the existing generated registry |
+| `InMemoryFlagProvider` | every runtime scenario (deterministic flag values, existing core adapter) |
+
+## Wave: DISTILL / [REF] Scaffolds
+
+| File | Marker |
+| --- | --- |
+| `flagzen-acceptance-tests/src/test/java/com/flagzen/acceptance/steps/HookDispatchSteps.java` | 14 step stubs, each `throw new AssertionError("__SCAFFOLD__ slice-01: ...")`; compiles against current main (zero references to not-yet-existing API) |
+| `tests/acceptance/flagzen-hooks/*.feature` | 7 files; slice-01 active-RED, slices 02-07 `@pending` (steps intentionally undefined until each slice's DELIVER) |
+
+## Wave: DISTILL / [REF] Test Placement
+
+`tests/acceptance/flagzen-hooks/` + glue in `com.flagzen.acceptance.steps` -- exact precedent of the 7 existing per-feature acceptance directories registered in `flagzen-acceptance-tests/build.gradle.kts` (`cucumber.features` list extended).
+
+## Wave: DISTILL / [REF] Driving Adapter Coverage
+
+| DESIGN driving port | Scenario coverage |
+| --- | --- |
+| `FlagZen.dispatcher(c -> c.provider(p).hook(h))` / `c.hookFailureHandler(f)` | all slice-01/02/03 scenarios (registration, isolation, failure capture) |
+| `FeatureDispatcher.resolve()` + generated proxy calls | every runtime scenario dispatches through resolved proxies |
+| `UsageStatisticsCollector.snapshot()` | slice-04 scenarios |
+| `DeadFlagReport.from(snapshot, inventory)` | slice-05 scenarios |
+| `HotspotRanking.from(snapshot)` | slice-06 scenarios |
+| `ServiceLoader.load(FeatureMetadata.class)` | slice-05 inventory side |
+| Java compiler via compile-testing | slice-07 scenarios (warning, silence, REQUIRED error) |
+| `flagzen-test` (`@PinFlag`, `TestFlagContext`) | not driven directly; `InMemoryFlagProvider` pinning suffices in this suite (hook support for the test extension is M9 territory per Out-of-Scope) |
+
+## Wave: DISTILL / [REF] Pre-requisites
+
+- DELIVER sequencing: FIRST commit = v1.1.x JMH baseline capture (`dev/benchmarks/baseline-v1.1.x.json`, ADR-030) -- KPI-2/R22 unmeasurable otherwise; only then any hook change
+- Slice order per Slice Plan (01 -> 02 -> 03 -> 04 -> 05/06; 07 independent, may parallelize)
+- Expectation-charter fill BLOCKED: charter template missing from the installed nWave framework (deferred until the nWave 3.21.0 update); charters must exist before each DELIVER EXAMINE -- see `distill/upstream-issues.md`
+- `@pending` removal is each DELIVER slice's first act, turning that slice's scenarios active-RED
+
+## Wave: DISTILL / [REF] Requirement Checklist
+
+`docs/feature/flagzen-hooks/distill/requirement-checklist.md` -- 22 rows (R1-R20 from the Acceptance Criteria, R21 null-hook fail-fast from D6, R22 JMH guardrail from KPI-2). Every row has >=1 `@covers-Rn` scenario tag; R22's statistical leg is the DELIVER JMH gate (documented in the checklist).
+
+## Test Reuse & Consolidation Analysis
+
+| Existing Test/DSL-Step | File | Overlap | Decision | Justification |
+| --- | --- | --- | --- | --- |
+| `SharedDispatcherHolder` | `flagzen-acceptance-tests/.../steps/SharedDispatcherHolder.java` | dispatcher/provider sharing across step classes | REUSE | |
+| `SharedCompilationContext` + `CompileTimeSteps` compile-testing harness | `flagzen-acceptance-tests/.../steps/SharedCompilationContext.java` | slice-07 negative-compilation scenarios | REUSE | |
+| `InMemoryFlagProvider` + pre-compiled fixtures (`CheckoutFlow`, `DarkMode`, metadata classes) | `flagzen-acceptance-tests/.../fixtures/` | deterministic flag values + fallback-strategy toggles in every runtime scenario | REUSE | |
+| Fallback/default-variant steps (`{string} uses fallback strategy NOOP/EXCEPTION`, `a default variant {string} is registered for {string}`) | `flagzen-acceptance-tests/.../steps/RuntimeDispatchSteps.java` | slice-03 outcome scenarios bind to these existing steps | REUSE | |
+| `ScenarioHooks` | `flagzen-acceptance-tests/.../steps/ScenarioHooks.java` | per-scenario reset will need hook-state reset | EXTEND | |
+| `HookDispatchSteps` | `flagzen-acceptance-tests/.../steps/HookDispatchSteps.java` | none | CREATE_NEW | No existing step class owns the hook domain (glue grep for hook/listener/observer step patterns returned zero); step defs are domain-split per project convention, and hook phrasings are deliberately distinct from `RuntimeDispatchSteps` patterns to avoid glue collisions |
+
+## Wave: DISTILL / [REF] Final Wave Review Gate (2026-07-16)
+
+Consolidated mandatory review over the full 4-wave chain; Forge N/A (no DEVOPS wave ran -- recorded, not inferred as pass). Density expansion menu skipped per `ask-intelligent` (decisions were user-reviewed interactively at each wave).
+
+| Reviewer | Scope | Verdict | Blockers/High | Conditions and disposition |
+| --- | --- | --- | --- | --- |
+| Eclipse (`nw-product-owner-reviewer`) | DISCUSS sections | conditionally_approved | 0 / 0 | Phantom `FlagZen.configure()` in `docs/product/architecture/brief.md` driving-ports line -- FIXED same day (brief corrected); DISCUSS elevator pitches stand as historical record per Changed Assumptions |
+| Architect (`nw-solution-architect-reviewer`) | DESIGN sections + ADR-024..030 | approved | 0 / 0 | none -- D1/D6/D7/ADR-030 coherence with the AT set validated |
+| Sentinel (`nw-acceptance-designer-reviewer`) | DISTILL sections + 7 .feature files + scaffold + checklist | approved (after fix) | 0 / 0 | HIGH `@contract-shape` tags missing on 25 scenarios -- FIXED same day per Sentinel's mapping (13 bounded-change / 9 pure-function / 3 unbounded-preservation), re-verified by Sentinel |
+
+DELIVER-scope obligations carried forward: v1.1.x JMH baseline as first commit (ADR-030); driving-port purity validated during step implementation; charter scaffolds + fill after the nWave 3.21.0 update (upstream-issues #1); reviewer dispatches were unblocked via user-authorized `des wave-clear` (framework defect record: upstream-issues #4).

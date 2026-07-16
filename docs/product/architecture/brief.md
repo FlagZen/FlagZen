@@ -10,7 +10,8 @@ compile-time annotation processing and runtime proxy delegation. Full detail:
 **Driving ports** (entry points for tests):
 
 - Public API: `@Feature` / `@Variant` / `@DefaultVariant` annotations, `FlagZen`
-  factory (`FlagZen.dispatcher()`, `FlagZen.configure()`), `FeatureDispatcher.resolve()`
+  factory (`FlagZen.dispatcher()` — the only factory; a `configure()` never existed,
+  see flagzen-hooks Changed Assumptions 2026-07-16), `FeatureDispatcher.resolve()`
 - The Java compiler: the annotation processor (`FlagZenProcessor`, discovered via
   `META-INF/services`) is driven by compiling annotated sources; all validation errors
   surface as compile diagnostics

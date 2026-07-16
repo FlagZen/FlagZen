@@ -570,7 +570,77 @@ contracts:
     status: active
     added: "2026-07-03"
 
+  # --- flagzen-hooks (M8, v1.2.0) ---
+  - id: KPI-052
+    feature: flagzen-hooks
+    job: JOB-014
+    metric: hook_registration_ergonomics
+    baseline: "Impossible today (no seam exists)"
+    target: "<=3 lines of registration, 0 provider-specific instrumentation"
+    measurement_method: "Acceptance scenarios tagged @kpi-1 (tests/acceptance/flagzen-hooks) + docs example line count"
+    type: leading
+    status: active
+    added: "2026-07-16"
+
+  - id: KPI-053
+    feature: flagzen-hooks
+    job: JOB-014
+    metric: hook_free_dispatch_overhead
+    baseline: "v1.1.x dispatch JMH benchmark -- to be captured before implementation"
+    target: "No statistically significant regression vs pre-change JMH baseline (hard gate)"
+    measurement_method: "JMH benchmark in CI (flagzen-benchmarks vs committed v1.1.x baseline, ADR-030); behavioral leg: acceptance scenario tagged @kpi-2"
+    type: guardrail
+    status: active
+    added: "2026-07-16"
+
+  - id: KPI-054
+    feature: flagzen-hooks
+    job: JOB-014
+    metric: hook_failure_isolation
+    baseline: "N/A (new contract)"
+    target: "100% of dispatches complete correctly with failing hooks; 0 hook-caused failures (hard gate)"
+    measurement_method: "Property-based + acceptance scenarios tagged @kpi-3 (tests/acceptance/flagzen-hooks)"
+    type: guardrail
+    status: active
+    added: "2026-07-16"
+
+  - id: KPI-055
+    feature: flagzen-hooks
+    job: JOB-007
+    metric: usage_snapshot_completeness
+    baseline: "Manual grep audit (duration unknown -- not invented)"
+    target: "100% of dispatched features present in one snapshot query; 0 external tooling"
+    measurement_method: "Acceptance scenarios tagged @kpi-4 (tests/acceptance/flagzen-hooks) + docs walkthrough"
+    type: leading
+    status: active
+    added: "2026-07-16"
+
+  - id: KPI-056
+    feature: flagzen-hooks
+    job: JOB-007
+    metric: dead_flag_candidate_completeness
+    baseline: "Manual audit (unknown baseline)"
+    target: "Every compiled zero-dispatch feature listed, with explicit window; 0 false omissions"
+    measurement_method: "Acceptance scenarios tagged @kpi-5 (tests/acceptance/flagzen-hooks)"
+    type: leading
+    status: active
+    added: "2026-07-16"
+
+  - id: KPI-057
+    feature: flagzen-hooks
+    job: JOB-004
+    metric: unused_variant_warning_coverage
+    baseline: "0% today (compiles silently)"
+    target: "100% of unimplemented enum variant values warned at build time"
+    measurement_method: "Negative compilation acceptance scenarios tagged @kpi-6 (tests/acceptance/flagzen-hooks)"
+    type: leading
+    status: active
+    added: "2026-07-16"
+
 changelog:
+  - date: "2026-07-16"
+    feature: "flagzen-hooks"
+    change: "DISTILL back-propagation -- appended the feature's 6 outcome KPIs (KPI-052..KPI-057) from feature-delta.md [REF] Outcome KPIs; each links its @kpi-N acceptance scenarios in tests/acceptance/flagzen-hooks. KPI-053/KPI-054 are hard-gate guardrails (JMH parity per ADR-030; hook isolation per D7). Feature KPIs were absent from this SSOT until this wave (see docs/feature/flagzen-hooks/distill/upstream-issues.md)."
   - date: "2026-07-03"
     feature: "ssot-bootstrap"
     change: "Initial SSOT bootstrap -- extracted 51 KPI contracts from 8 features' outcome-kpis.md files (flagzen 7 adoption/eminence + 6 technical-excellence signals, flagzen-eval-context 7, flagzen-typed-variants 6, flagzen-env 10, flagzen-multi-value-variant 4, flagzen-spring 3, flagzen-openfeature 3, flagzen-conditions 5). flagzen-providers had no discuss/ directory and contributes no KPIs. No source defined threshold_alert values, so the field is omitted rather than invented. The 'type' field (leading/lagging/guardrail) is carried over from the source tables; the six technical-excellence signals had no type column and are classified guardrail per their function."
