@@ -433,7 +433,7 @@ Aligned with `docs/product/architecture/brief.md`; these are the seams acceptanc
 | ------- | ----------------- | -------- | ------------ | --------------- |
 | slice-01 | Operator sees a live count of flag dispatches through one registered hook | shipped | @walking-skeleton | Keystone slice: validates hot-path interception in zero-reflection generated code end-to-end; thin value accepted |
 | slice-02 | Application dispatch survives any misbehaving hook, and the operator learns the hook failed | shipped | | |
-| slice-03 | Operator sees fallback and unmatched-variant outcomes, not only successful resolutions | pending | | |
+| slice-03 | Operator sees fallback and unmatched-variant outcomes, not only successful resolutions | shipped | | |
 | slice-04 | Developer reads per-feature and per-variant usage counts with last-seen times on demand | pending | | |
 | slice-05 | Developer gets dead-flag removal candidates backed by an explicit evidence window | pending | | |
 | slice-06 | Developer sees which flags and variants are hottest, ranked by dispatch volume | pending | | |
@@ -698,7 +698,7 @@ Correction (user decision, naming option i, 2026-07-16): the real and only facto
 
 ## Wave: DISTILL / [REF] Scenario List
 
-Wave executed 2026-07-16 (Quinn). Scenario SSOT: `tests/acceptance/flagzen-hooks/*.feature` (7 files, 25 scenarios = 20 DISCUSS UAT scenarios + 4 D1 outcome-taxonomy scenarios + 1 induced null-hook validation). Slices 02-07 carry `@pending` (repo `not @pending` filter; each DELIVER slice removes its tag); slice-01 is active-RED. File-level `@feature-flagzen-hooks` + per-scenario `@slice-NN` per the carpaccio gate contract.
+Wave executed 2026-07-16 (Quinn). Scenario SSOT: `tests/acceptance/flagzen-hooks/*.feature` (7 files, 26 scenarios = 20 DISCUSS UAT scenarios + 4 D1 outcome-taxonomy scenarios + 1 induced null-hook validation + 1 typed-proxy emission scenario closing the slice-01 AT gap D5, added 2026-07-17). Slices 02-07 carry `@pending` (repo `not @pending` filter; each DELIVER slice removes its tag); slice-01 is active-RED. File-level `@feature-flagzen-hooks` + per-scenario `@slice-NN` per the carpaccio gate contract.
 
 | Scenario | Tags | Real-Surface Binding |
 | --- | --- | --- |
@@ -711,6 +711,7 @@ Wave executed 2026-07-16 (Quinn). Scenario SSOT: `tests/acceptance/flagzen-hooks
 | No-op fallback is visible to the operator | `@pending @slice-03 @US-1 @covers-R1` | proxy dispatch, `DispatchOutcome.NOOP_FALLBACK` observed via hook |
 | Unmatched flag value is visible to the operator | `@pending @slice-03 @US-1 @error @covers-R1` | proxy dispatch, `DispatchOutcome.UNMATCHED_VALUE` observed via hook |
 | Missing flag value is visible to the operator | `@pending @slice-03 @US-1 @error @covers-R1` | proxy dispatch, `DispatchOutcome.FLAG_MISSING` observed via hook |
+| Integer-typed dispatch is visible to the operator | `@pending @slice-03 @US-1 @covers-R1` | INT-typed proxy (`RetryStrategy`) dispatch via `FlagZen.dispatcher(...)`, event observed via hook |
 | A throwing hook never breaks dispatch | `@pending @slice-02 @US-2 @error @kpi-3 @covers-R5` | throwing hook via `FlagZen.dispatcher(...)` + proxy call |
 | One broken hook does not silence the others | `@pending @slice-02 @US-2 @error @covers-R6` | broken + healthy hooks via `FlagZen.dispatcher(...)` |
 | Hook failures are visible to the operator | `@pending @slice-02 @US-2 @error @covers-R7` | custom `HookFailureHandler` via `c.hookFailureHandler(f)` |
@@ -728,7 +729,7 @@ Wave executed 2026-07-16 (Quinn). Scenario SSOT: `tests/acceptance/flagzen-hooks
 | Fully covered enum compiles silently | `@pending @slice-07 @US-6 @covers-R19` | `javac` via compile-testing |
 | REQUIRED fallback semantics are unchanged | `@pending @slice-07 @US-6 @error @covers-R20` | `javac` via compile-testing |
 
-Error-path density: 7/25 scenarios `@error` + 2 `@property` invariants (the delta's two declared property scenarios: US-2 isolation, US-3 concurrency). The US-1 multi-hook scenario lands in slice-03 per the delta's US-1 slice assignment ("Slices: 01, 03"); slice-01 owns the three scenarios its brief enumerates plus the induced R21 validation.
+Error-path density: 7/26 scenarios `@error` + 2 `@property` invariants (the delta's two declared property scenarios: US-2 isolation, US-3 concurrency). The US-1 multi-hook scenario lands in slice-03 per the delta's US-1 slice assignment ("Slices: 01, 03"); slice-01 owns the three scenarios its brief enumerates plus the induced R21 validation.
 
 ## Wave: DISTILL / [REF] WS Strategy
 
