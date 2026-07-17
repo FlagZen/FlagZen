@@ -436,7 +436,7 @@ Aligned with `docs/product/architecture/brief.md`; these are the seams acceptanc
 | slice-03 | Operator sees fallback and unmatched-variant outcomes, not only successful resolutions | shipped | | |
 | slice-04 | Developer reads per-feature and per-variant usage counts with last-seen times on demand | shipped | | |
 | slice-05 | Developer gets dead-flag removal candidates backed by an explicit evidence window | shipped | | |
-| slice-06 | Developer sees which flags and variants are hottest, ranked by dispatch volume | pending | | |
+| slice-06 | Developer sees which flags and variants are hottest, ranked by dispatch volume | shipped | | |
 | slice-07 | Developer is warned at compile time about enum variants that can never dispatch | pending | | |
 
 Row order = dependency order (backward-only): 02/03/04 depend on 01; 05/06 depend on 04; 07 is dependency-free (may be pulled forward or parallelized -- it rides the strongest validated job, JOB-004 score 14). Slice briefs: `slices/slice-NN-*.md`.
