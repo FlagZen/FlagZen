@@ -29,6 +29,9 @@ import java.util.concurrent.atomic.LongAdder;
  *
  * <p>Querying never mutates counters; each query materializes a new immutable
  * {@link UsageSnapshot}.
+ *
+ * @see DeadFlagReport
+ * @see HotspotRanking
  */
 public final class UsageStatisticsCollector implements DispatchHook {
 

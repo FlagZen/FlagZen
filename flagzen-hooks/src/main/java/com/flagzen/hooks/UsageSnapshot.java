@@ -20,6 +20,8 @@ import java.util.Objects;
  * @param windowStart when the observation window began (collector construction time)
  * @param features per-feature usage, keyed by the verbatim {@code @Feature} flag key;
  *        contains only features observed at least once
+ * @see DeadFlagReport
+ * @see HotspotRanking
  */
 public record UsageSnapshot(Instant windowStart, Map<String, FeatureUsage> features) {
 

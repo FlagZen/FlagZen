@@ -22,6 +22,8 @@ import java.util.stream.StreamSupport;
  * @param windowStart when the observation window began, taken from the snapshot
  * @param removalCandidates flag keys of compiled features with zero observed
  *        dispatches in the window, sorted lexicographically
+ * @see UsageStatisticsCollector
+ * @see HotspotRanking
  */
 public record DeadFlagReport(Instant windowStart, List<String> removalCandidates) {
 

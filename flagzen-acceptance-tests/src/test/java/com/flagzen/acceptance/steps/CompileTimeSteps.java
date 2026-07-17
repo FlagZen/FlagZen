@@ -607,15 +607,14 @@ public class CompileTimeSteps {
     @Then("a warning names CheckoutFlow.Variant.PREMIUM and lists the implemented values")
     public void aWarningNamesPremiumAndListsTheImplementedValues() {
         assertThat(compilation).hadWarningContaining(
-                "[flagzen] CheckoutFlow.Variant.PREMIUM has no @Variant implementation "
+                FLAGZEN_WARNING_MARKER + " CheckoutFlow.Variant.PREMIUM has no @Variant implementation "
                         + "(implemented: CLASSIC, STREAMLINED)");
     }
 
     @Then("no flagzen warning is emitted")
     public void noFlagzenWarningIsEmitted() {
         assertThat(compilation).succeeded();
-        org.assertj.core.api.Assertions.assertThat(compilation.warnings())
-                .noneMatch(warning -> warning.getMessage(null).contains(FLAGZEN_WARNING_MARKER));
+        assertNoFlagzenWarningEmitted();
     }
 
     @Then("compilation fails with the existing missing-variant error, not a warning")
@@ -624,6 +623,10 @@ public class CompileTimeSteps {
         assertThat(compilation).hadErrorContaining("REQUIRED");
         assertThat(compilation).hadErrorContaining("PREMIUM");
         assertThat(compilation).hadErrorContaining("has no implementation");
+        assertNoFlagzenWarningEmitted();
+    }
+
+    private void assertNoFlagzenWarningEmitted() {
         org.assertj.core.api.Assertions.assertThat(compilation.warnings())
                 .noneMatch(warning -> warning.getMessage(null).contains(FLAGZEN_WARNING_MARKER));
     }

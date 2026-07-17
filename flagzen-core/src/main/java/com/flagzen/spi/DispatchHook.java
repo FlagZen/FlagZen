@@ -10,6 +10,8 @@ package com.flagzen.spi;
  *
  * <p>Implementations must tolerate {@link DispatchOutcome} kinds unknown at their
  * compile time; the outcome taxonomy may grow in minor releases.
+ *
+ * @see HookFailureHandler
  */
 @FunctionalInterface
 public interface DispatchHook {

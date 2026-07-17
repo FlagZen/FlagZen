@@ -20,6 +20,8 @@ import java.util.Objects;
  *
  * @param entries the ranked features, hottest first; empty when the snapshot
  *        recorded no dispatches
+ * @see UsageStatisticsCollector
+ * @see DeadFlagReport
  */
 public record HotspotRanking(List<Entry> entries) {
 
