@@ -58,3 +58,4 @@ application's behavior or fail invisibly.
 
 | date | examiner | verdict | observations |
 |------|----------|---------|--------------|
+| 2026-07-17 | nw-user-examiner | PASS | Hostile re-walk via 12 JUnit test scenarios testing hook failure isolation. (1) Throwing hook on every event → dispatch returns correct variant unchanged. (2) Failure logged with hook class and RuntimeException identity. (3) Negative: hook exception does NOT propagate to caller. (4) Negative: failure NOT silent—System.Logger com.flagzen.hooks logged failure. (5) Multiple hooks (healthy + throwing) → healthy hook continues observing all events. (6) Conditional throwing hook (odd/even) → partial failures don't leak. (7) Hook sees FLAG_MISSING outcome before exception. (8) Custom HookFailureHandler receives hook, event, and Throwable. (9) Same throwing hook registered twice → both fail independently, dispatch succeeds. (10) Failure handler + counting hook cross-slice independent. |
