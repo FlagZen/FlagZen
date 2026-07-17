@@ -435,7 +435,7 @@ Aligned with `docs/product/architecture/brief.md`; these are the seams acceptanc
 | slice-02 | Application dispatch survives any misbehaving hook, and the operator learns the hook failed | shipped | | |
 | slice-03 | Operator sees fallback and unmatched-variant outcomes, not only successful resolutions | shipped | | |
 | slice-04 | Developer reads per-feature and per-variant usage counts with last-seen times on demand | shipped | | |
-| slice-05 | Developer gets dead-flag removal candidates backed by an explicit evidence window | pending | | |
+| slice-05 | Developer gets dead-flag removal candidates backed by an explicit evidence window | shipped | | |
 | slice-06 | Developer sees which flags and variants are hottest, ranked by dispatch volume | pending | | |
 | slice-07 | Developer is warned at compile time about enum variants that can never dispatch | pending | | |
 
