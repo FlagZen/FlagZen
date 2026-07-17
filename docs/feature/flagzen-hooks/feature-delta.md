@@ -434,7 +434,7 @@ Aligned with `docs/product/architecture/brief.md`; these are the seams acceptanc
 | slice-01 | Operator sees a live count of flag dispatches through one registered hook | shipped | @walking-skeleton | Keystone slice: validates hot-path interception in zero-reflection generated code end-to-end; thin value accepted |
 | slice-02 | Application dispatch survives any misbehaving hook, and the operator learns the hook failed | shipped | | |
 | slice-03 | Operator sees fallback and unmatched-variant outcomes, not only successful resolutions | shipped | | |
-| slice-04 | Developer reads per-feature and per-variant usage counts with last-seen times on demand | pending | | |
+| slice-04 | Developer reads per-feature and per-variant usage counts with last-seen times on demand | shipped | | |
 | slice-05 | Developer gets dead-flag removal candidates backed by an explicit evidence window | pending | | |
 | slice-06 | Developer sees which flags and variants are hottest, ranked by dispatch volume | pending | | |
 | slice-07 | Developer is warned at compile time about enum variants that can never dispatch | pending | | |
