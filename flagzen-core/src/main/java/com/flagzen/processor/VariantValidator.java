@@ -24,6 +24,9 @@ import java.util.Set;
  */
 class VariantValidator {
 
+    static final String WARN_UNUSED_VARIANT_OPTION = "flagzen.warn.unusedVariant";
+    private static final String UNUSED_VARIANT_SUPPRESSION = "flagzen:unused-variant";
+
     private static final Map<FeatureType, List<String>> WRONG_ATTR_LABELS = Map.of(
             FeatureType.INT, List.of("string", "long", "double", "boolean"),
             FeatureType.LONG, List.of("string", "integer", "double", "boolean"),
@@ -162,10 +165,7 @@ class VariantValidator {
                                           List<String> variantEnumValues,
                                           String flagKey,
                                           TypeElement featureElement) {
-        Set<String> coveredValues = new HashSet<>();
-        for (VariantModel variant : variants) {
-            coveredValues.add(variant.variantValue());
-        }
+        Set<String> coveredValues = coveredVariantValues(variants);
         boolean incomplete = false;
         for (String enumValue : variantEnumValues) {
             if (!coveredValues.contains(enumValue)) {
@@ -179,6 +179,51 @@ class VariantValidator {
             }
         }
         return incomplete;
+    }
+
+    void warnUnimplementedVariants(List<VariantModel> variants,
+                                    List<String> variantEnumValues,
+                                    String interfaceName,
+                                    TypeElement featureElement) {
+        if (unusedVariantWarningSuppressed(featureElement)) {
+            return;
+        }
+        Set<String> coveredValues = coveredVariantValues(variants);
+        String implementedValues = String.join(", ",
+                variantEnumValues.stream().filter(coveredValues::contains).toList());
+        for (String enumValue : variantEnumValues) {
+            if (!coveredValues.contains(enumValue)) {
+                processingEnv.getMessager().printMessage(
+                        Diagnostic.Kind.WARNING,
+                        "[flagzen] " + interfaceName + ".Variant." + enumValue
+                                + " has no @Variant implementation (implemented: "
+                                + implementedValues + ")",
+                        featureElement
+                );
+            }
+        }
+    }
+
+    private boolean unusedVariantWarningSuppressed(TypeElement featureElement) {
+        return warningDisabledByOption() || warningSuppressedOnFeature(featureElement);
+    }
+
+    private boolean warningDisabledByOption() {
+        return "off".equals(processingEnv.getOptions().get(WARN_UNUSED_VARIANT_OPTION));
+    }
+
+    private boolean warningSuppressedOnFeature(TypeElement featureElement) {
+        SuppressWarnings suppression = featureElement.getAnnotation(SuppressWarnings.class);
+        return suppression != null
+                && List.of(suppression.value()).contains(UNUSED_VARIANT_SUPPRESSION);
+    }
+
+    private Set<String> coveredVariantValues(List<VariantModel> variants) {
+        Set<String> coveredValues = new HashSet<>();
+        for (VariantModel variant : variants) {
+            coveredValues.add(variant.variantValue());
+        }
+        return coveredValues;
     }
 
     boolean hasIncompleteBooleanCoverage(List<VariantModel> variants, String flagKey,

@@ -16,6 +16,7 @@ import com.flagzen.WhenTrues;
 import javax.annotation.processing.AbstractProcessor;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.RoundEnvironment;
+import javax.annotation.processing.SupportedOptions;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
@@ -38,6 +39,7 @@ import java.util.Set;
  * Annotation processor that validates @Feature/@Variant annotations
  * and generates dispatch proxy classes and metadata via JavaPoet.
  */
+@SupportedOptions(VariantValidator.WARN_UNUSED_VARIANT_OPTION)
 public class FlagZenProcessor extends AbstractProcessor {
 
     private final ProxyGenerator proxyGenerator = new ProxyGenerator();
@@ -142,6 +144,12 @@ public class FlagZenProcessor extends AbstractProcessor {
             if (validator.hasIncompleteVariantCoverage(variants, variantEnumValues, flagKey, featureElement)) {
                 return;
             }
+        }
+
+        if (fallbackStrategy != FallbackStrategy.REQUIRED
+                && !variantEnumValues.isEmpty()
+                && defaultVariantClassName == null) {
+            validator.warnUnimplementedVariants(variants, variantEnumValues, interfaceName, featureElement);
         }
 
         if (fallbackStrategy == FallbackStrategy.REQUIRED
