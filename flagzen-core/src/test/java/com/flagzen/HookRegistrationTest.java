@@ -2,15 +2,18 @@ package com.flagzen;
 
 import com.flagzen.FlagZen.FlagZenConfiguration;
 import com.flagzen.internal.InMemoryFlagProvider;
+import com.flagzen.internal.LoggingHookFailureHandler;
 import com.flagzen.spi.DispatchHook;
+import com.flagzen.spi.HookFailureHandler;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 /**
- * Unit tests for hook registration on the FlagZen configuration:
- * null-hostility at configuration time and registration-order preservation.
+ * Unit tests for hook and hook-failure-handler registration on the FlagZen
+ * configuration: null-hostility at configuration time, registration-order
+ * preservation, and the default failure handler.
  */
 class HookRegistrationTest {
 
@@ -40,5 +43,39 @@ class HookRegistrationTest {
         FlagZenConfiguration config = new FlagZenConfiguration();
 
         assertThat(config.hook(event -> { })).isSameAs(config);
+    }
+
+    @Test
+    void nullFailureHandlerIsRejectedAtConfigurationTime() {
+        Throwable failure = catchThrowable(
+                () -> FlagZen.dispatcher(c -> c.provider(new InMemoryFlagProvider()).hookFailureHandler(null)));
+
+        assertThat(failure)
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("hookFailureHandler");
+    }
+
+    @Test
+    void failureHandlerRegistrationReturnsTheConfigurationForChaining() {
+        FlagZenConfiguration config = new FlagZenConfiguration();
+
+        assertThat(config.hookFailureHandler((hook, event, failure) -> { })).isSameAs(config);
+    }
+
+    @Test
+    void configuredFailureHandlerReplacesTheDefault() {
+        HookFailureHandler customHandler = (hook, event, failure) -> { };
+        FlagZenConfiguration config = new FlagZenConfiguration();
+
+        config.hookFailureHandler(customHandler);
+
+        assertThat(config.hookFailureHandler()).isSameAs(customHandler);
+    }
+
+    @Test
+    void defaultFailureHandlerIsTheLoggingHandler() {
+        FlagZenConfiguration config = new FlagZenConfiguration();
+
+        assertThat(config.hookFailureHandler()).isSameAs(LoggingHookFailureHandler.INSTANCE);
     }
 }

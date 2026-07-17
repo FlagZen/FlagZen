@@ -7,6 +7,7 @@ import com.flagzen.FlagZenException;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
+import com.flagzen.spi.HookFailureHandler;
 
 import com.flagzen.spi.ContextAccessor;
 
@@ -37,13 +38,27 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
     }
 
     /**
-     * Creates a dispatcher with registered dispatch hooks.
+     * Creates a dispatcher with registered dispatch hooks and the default
+     * logging hook-failure handler.
      *
      * @param flagProvider the flag provider
      * @param hooks the dispatch hooks, notified in registration order
      */
     public DefaultFeatureDispatcher(FlagProvider flagProvider, List<DispatchHook> hooks) {
         this(flagProvider, (EvaluationContext) null, List.of(), hooks);
+    }
+
+    /**
+     * Creates a dispatcher with registered dispatch hooks and an explicit
+     * hook-failure handler.
+     *
+     * @param flagProvider the flag provider
+     * @param hooks the dispatch hooks, notified in registration order
+     * @param hookFailureHandler the sink hook failures are routed to
+     */
+    public DefaultFeatureDispatcher(FlagProvider flagProvider, List<DispatchHook> hooks,
+                                    HookFailureHandler hookFailureHandler) {
+        this(flagProvider, (EvaluationContext) null, List.of(), hooks, hookFailureHandler);
     }
 
     /**
@@ -77,11 +92,21 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
         this(flagProvider, defaultContext, List.of(contextAccessors), List.of());
     }
 
+    /**
+     * Canonical constructor minus the failure handler: the single place the
+     * default {@link LoggingHookFailureHandler} is chosen for legacy constructors.
+     */
     private DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext,
                                      List<ContextAccessor> contextAccessors, List<DispatchHook> hooks) {
+        this(flagProvider, defaultContext, contextAccessors, hooks, LoggingHookFailureHandler.INSTANCE);
+    }
+
+    private DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext,
+                                     List<ContextAccessor> contextAccessors, List<DispatchHook> hooks,
+                                     HookFailureHandler hookFailureHandler) {
         this.flagProvider = flagProvider;
         this.defaultContext = defaultContext;
-        this.hookNotifier = DispatchHookNotifier.of(hooks);
+        this.hookNotifier = DispatchHookNotifier.of(hooks, hookFailureHandler);
         this.contextAccessors = contextAccessors.stream()
                 .sorted(Comparator.comparingInt(ContextAccessor::priority))
                 .toList();

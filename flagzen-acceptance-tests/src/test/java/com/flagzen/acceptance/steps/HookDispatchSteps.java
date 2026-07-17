@@ -9,25 +9,31 @@ import com.flagzen.acceptance.fixtures.DarkMode;
 import com.flagzen.acceptance.fixtures.DarkModeMetadata;
 import com.flagzen.internal.InMemoryFlagProvider;
 import com.flagzen.spi.DispatchEvent;
+import com.flagzen.spi.DispatchHook;
+import com.flagzen.spi.HookFailureHandler;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 /**
- * Step definitions for the flagzen-hooks dispatch-hook domain (walking skeleton, slice-01).
+ * Step definitions for the flagzen-hooks dispatch-hook domain (slice-01 walking
+ * skeleton, slice-02 hook-failure isolation).
  *
  * <p>Drives the production composition root {@code FlagZen.dispatcher(...)}: hook
  * registration through {@code FlagZenConfiguration.hook(...)}, dispatch through resolved
- * feature proxies, and event observation through a recording {@code DispatchHook}.
+ * feature proxies, event observation through a recording {@code DispatchHook}, and
+ * failure observation through a recording {@link HookFailureHandler}.
  *
- * <p>Steps for slices 02-07 are intentionally absent: their scenarios are tagged
+ * <p>Steps for slices 03-07 are intentionally absent: their scenarios are tagged
  * {@code @pending} and excluded by the {@code not @pending} Cucumber filter until each
  * DELIVER slice removes the tag and implements its steps here.
  */
@@ -41,6 +47,12 @@ public class HookDispatchSteps {
     private Throwable dispatchFailure;
     private Throwable configurationFailure;
     private DarkMode darkMode;
+    private DispatchHook throwingHook;
+    private final List<DispatchEvent> countingHookEvents = new ArrayList<>();
+    private final List<SurfacedHookFailure> surfacedHookFailures = new ArrayList<>();
+    private List<List<HookKind>> hookCombinations;
+    private List<String> propertyMismatches;
+    private int propertyComparisons;
 
     // --- Scenario: Operator sees which variant served a request ---
 
@@ -57,7 +69,10 @@ public class HookDispatchSteps {
 
     @When("her application dispatches a CheckoutFlow method call")
     public void herApplicationDispatchesACheckoutFlowMethodCall() {
-        checkoutResult = dispatcher.resolve(CheckoutFlow.class).execute();
+        // Shared with the slice-02 isolation scenarios: capture instead of propagate,
+        // so "the caller observes no exception from the hook" is a direct assertion.
+        dispatchFailure = catchThrowable(
+                () -> checkoutResult = dispatcher.resolve(CheckoutFlow.class).execute());
     }
 
     @Then("her hook receives one dispatch event naming feature {string} and variant {string}")
@@ -156,5 +171,223 @@ public class HookDispatchSteps {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("hook");
         assertThat(receivedEvents).isEmpty();
+    }
+
+    // --- Scenario: A throwing hook never breaks dispatch (slice-02) ---
+
+    @Given("Mei-Lin registered a hook that throws NullPointerException on every event")
+    public void meiLinRegisteredAHookThatThrowsNullPointerExceptionOnEveryEvent() {
+        flagProvider = new InMemoryFlagProvider();
+        throwingHook = event -> {
+            throw new NullPointerException("MetricsHook bug: event sink is null");
+        };
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider).hook(throwingHook));
+    }
+
+    @Then("the call returns the StreamlinedCheckout behavior")
+    public void theCallReturnsTheStreamlinedCheckoutBehavior() {
+        assertThat(checkoutResult).isEqualTo("StreamlinedCheckout");
+    }
+
+    @And("the caller observes no exception from the hook")
+    public void theCallerObservesNoExceptionFromTheHook() {
+        assertThat(dispatchFailure).isNull();
+    }
+
+    // --- Scenario: One broken hook does not silence the others (slice-02) ---
+
+    @Given("a throwing hook and a healthy counting hook are both registered")
+    public void aThrowingHookAndAHealthyCountingHookAreBothRegistered() {
+        flagProvider = new InMemoryFlagProvider();
+        flagProvider.set("checkout-flow", "STREAMLINED");
+        throwingHook = event -> {
+            throw new NullPointerException("MetricsHook bug: event sink is null");
+        };
+        // The broken hook is registered FIRST: the healthy hook only receives events
+        // if containment is per-hook, not per-dispatch.
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider)
+                .hook(throwingHook)
+                .hook(countingHookEvents::add)
+                .hookFailureHandler(this::recordSurfacedFailure));
+    }
+
+    @When("the application dispatches CheckoutFlow {int} times")
+    public void theApplicationDispatchesCheckoutFlowTimes(int times) {
+        CheckoutFlow checkoutFlow = dispatcher.resolve(CheckoutFlow.class);
+        for (int i = 0; i < times; i++) {
+            checkoutFlow.execute();
+        }
+    }
+
+    @Then("the counting hook has received all {int} events")
+    public void theCountingHookHasReceivedAllEvents(int expectedEventCount) {
+        assertThat(countingHookEvents).hasSize(expectedEventCount);
+    }
+
+    // --- Scenario: Hook failures are visible to the operator (slice-02) ---
+
+    @Given("Mei-Lin registered a hook that throws on every event")
+    public void meiLinRegisteredAHookThatThrowsOnEveryEvent() {
+        flagProvider = new InMemoryFlagProvider();
+        flagProvider.set("checkout-flow", "STREAMLINED");
+        throwingHook = event -> {
+            throw new IllegalStateException("MetricsHook lost its metrics backend");
+        };
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider)
+                .hook(throwingHook)
+                .hookFailureHandler(this::recordSurfacedFailure));
+    }
+
+    @Then("the failure is surfaced with the hook's identity and the thrown exception")
+    public void theFailureIsSurfacedWithTheHooksIdentityAndTheThrownException() {
+        assertThat(surfacedHookFailures).hasSize(1);
+        SurfacedHookFailure surfaced = surfacedHookFailures.get(0);
+        assertThat(surfaced.hook()).isSameAs(throwingHook);
+        assertThat(surfaced.failure())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("MetricsHook lost its metrics backend");
+        assertThat(surfaced.event().featureKey()).isEqualTo("checkout-flow");
+    }
+
+    @And("it is surfaced outside the dispatch call path")
+    public void itIsSurfacedOutsideTheDispatchCallPath() {
+        // The dispatch call itself completed normally with the correct behavior: the
+        // failure traveled the failure-handler channel, never the caller's call path.
+        assertThat(dispatchFailure).isNull();
+        assertThat(checkoutResult).isEqualTo("StreamlinedCheckout");
+    }
+
+    // --- Scenario: Dispatch correctness is independent of hook behavior (slice-02, @property) ---
+
+    @Given("any combination of registered hooks including throwing, slow, and healthy hooks")
+    public void anyCombinationOfRegisteredHooksIncludingThrowingSlowAndHealthyHooks() {
+        hookCombinations = allHookCombinationsOfUpToThreeHooks();
+    }
+
+    @When("every feature is dispatched under each hook combination")
+    public void everyFeatureIsDispatchedUnderEachHookCombination() {
+        propertyMismatches = new ArrayList<>();
+        propertyComparisons = 0;
+        for (PropertyDispatchCase dispatchCase : propertyDispatchCases()) {
+            DispatchOutcomeObservation hookFree = dispatchCase.dispatchWith(List.of());
+            for (List<HookKind> combination : hookCombinations) {
+                DispatchOutcomeObservation hooked = dispatchCase.dispatchWith(combination);
+                propertyComparisons++;
+                if (!hookFree.equals(hooked)) {
+                    propertyMismatches.add(dispatchCase.description() + " under " + combination
+                            + ": hook-free=" + hookFree + " hooked=" + hooked);
+                }
+            }
+        }
+    }
+
+    @Then("every dispatch resolves to exactly the variant it would resolve to with no hooks registered")
+    public void everyDispatchResolvesToExactlyTheHookFreeVariant() {
+        // Guard against a silently empty sweep: 39 combinations x 9 dispatch cases.
+        assertThat(propertyComparisons).isEqualTo(351);
+        assertThat(propertyMismatches).isEmpty();
+    }
+
+    private void recordSurfacedFailure(DispatchHook hook, DispatchEvent event, Throwable failure) {
+        surfacedHookFailures.add(new SurfacedHookFailure(hook, event, failure));
+    }
+
+    /**
+     * Every ordered hook-kind combination of length 1 to 3:
+     * 3 singles + 9 pairs + 27 triples = 39 combinations.
+     */
+    private static List<List<HookKind>> allHookCombinationsOfUpToThreeHooks() {
+        List<List<HookKind>> combinations = new ArrayList<>();
+        for (HookKind first : HookKind.values()) {
+            combinations.add(List.of(first));
+            for (HookKind second : HookKind.values()) {
+                combinations.add(List.of(first, second));
+                for (HookKind third : HookKind.values()) {
+                    combinations.add(List.of(first, second, third));
+                }
+            }
+        }
+        return combinations;
+    }
+
+    /**
+     * The dispatch-case universe for the isolation property: the hook-emitting feature
+     * (CheckoutFlow, v2 metadata) across every variant plus unmatched and missing flag
+     * values, and a pre-1.2.x-generated feature (DarkMode, v1 metadata) proving hook
+     * registration leaves binary-compatible legacy proxies untouched.
+     */
+    private static List<PropertyDispatchCase> propertyDispatchCases() {
+        Function<FeatureDispatcher, Object> checkout = d -> d.resolve(CheckoutFlow.class).execute();
+        Function<FeatureDispatcher, Object> darkMode = d -> d.resolve(DarkMode.class).isEnabled();
+        List<PropertyDispatchCase> cases = new ArrayList<>();
+        for (String flagValue : Arrays.asList("STREAMLINED", "CLASSIC", "PREMIUM", "EXPRESS", "TURBO", null)) {
+            cases.add(new PropertyDispatchCase("CheckoutFlow[" + flagValue + "]", "checkout-flow", flagValue, checkout));
+        }
+        for (String flagValue : Arrays.asList("ENABLED", "on", null)) {
+            cases.add(new PropertyDispatchCase("DarkMode[" + flagValue + "]", "dark-mode", flagValue, darkMode));
+        }
+        return cases;
+    }
+
+    /** A hook failure as delivered to a custom {@link HookFailureHandler}. */
+    private record SurfacedHookFailure(DispatchHook hook, DispatchEvent event, Throwable failure) {
+    }
+
+    /** The hook-behavior alphabet the property scenario permutes. */
+    private enum HookKind {
+        THROWING, SLOW, HEALTHY;
+
+        DispatchHook freshHook() {
+            return switch (this) {
+                case THROWING -> event -> {
+                    throw new NullPointerException("property-sweep throwing hook");
+                };
+                case SLOW -> event -> {
+                    try {
+                        Thread.sleep(1);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                };
+                case HEALTHY -> event -> {
+                };
+            };
+        }
+    }
+
+    /** One feature/flag-value dispatch whose outcome is compared hooked vs hook-free. */
+    private record PropertyDispatchCase(String description, String flagKey, String flagValue,
+                                        Function<FeatureDispatcher, Object> dispatch) {
+
+        DispatchOutcomeObservation dispatchWith(List<HookKind> combination) {
+            InMemoryFlagProvider provider = new InMemoryFlagProvider();
+            if (flagValue != null) {
+                provider.set(flagKey, flagValue);
+            }
+            FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> {
+                c.provider(provider);
+                combination.forEach(kind -> c.hook(kind.freshHook()));
+                // Silent handler: the sweep plants hundreds of failures by design.
+                c.hookFailureHandler((hook, event, failure) -> {
+                });
+            });
+            try {
+                return DispatchOutcomeObservation.returned(dispatch.apply(dispatcher));
+            } catch (RuntimeException failure) {
+                return DispatchOutcomeObservation.threw(failure);
+            }
+        }
+    }
+
+    /** Value-comparable observation of one dispatch: the result or the exception. */
+    private record DispatchOutcomeObservation(Object returnedValue, String exceptionType, String exceptionMessage) {
+
+        static DispatchOutcomeObservation returned(Object value) {
+            return new DispatchOutcomeObservation(value, null, null);
+        }
+
+        static DispatchOutcomeObservation threw(RuntimeException failure) {
+            return new DispatchOutcomeObservation(null, failure.getClass().getName(), failure.getMessage());
+        }
     }
 }

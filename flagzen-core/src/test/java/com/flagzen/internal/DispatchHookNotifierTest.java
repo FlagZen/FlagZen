@@ -3,18 +3,24 @@ package com.flagzen.internal;
 import com.flagzen.spi.DispatchEvent;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.DispatchOutcome;
+import com.flagzen.spi.HookFailureHandler;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 /**
  * Unit tests for the hook notifier: delivery order, payload fidelity,
- * the NOOP fast path, and snapshot semantics of the hook list.
+ * the NOOP fast path, snapshot semantics of the hook list, and the
+ * ADR-027 failure-isolation contract.
  */
 class DispatchHookNotifierTest {
+
+    private static final HookFailureHandler SILENT_HANDLER = (hook, event, failure) -> {
+    };
 
     @Test
     void deliversOneEventToEveryHookInRegistrationOrder() {
@@ -68,5 +74,128 @@ class DispatchHookNotifierTest {
 
         assertThat(received).hasSize(1);
         assertThat(lateReceived).isEmpty();
+    }
+
+    // --- ADR-027 failure isolation ---
+
+    @Test
+    void aThrowingHookNeverPropagatesToTheDispatchCaller() {
+        DispatchHook throwingHook = event -> {
+            throw new NullPointerException("hook bug");
+        };
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(throwingHook), SILENT_HANDLER);
+
+        Throwable observedByCaller = catchThrowable(
+                () -> notifier.dispatched("checkout-flow", DispatchOutcome.RESOLVED, "STREAMLINED", "STREAMLINED"));
+
+        assertThat(observedByCaller).isNull();
+    }
+
+    @Test
+    void remainingHooksStillReceiveTheEventAfterAFailure() {
+        DispatchHook throwingHook = event -> {
+            throw new NullPointerException("hook bug");
+        };
+        List<DispatchEvent> received = new ArrayList<>();
+        DispatchHookNotifier notifier =
+                DispatchHookNotifier.of(List.of(throwingHook, received::add), SILENT_HANDLER);
+
+        notifier.dispatched("checkout-flow", DispatchOutcome.RESOLVED, "STREAMLINED", "STREAMLINED");
+
+        assertThat(received).hasSize(1);
+    }
+
+    @Test
+    void failuresAreRoutedToTheHandlerWithHookIdentityEventAndThrowable() {
+        NullPointerException plantedFailure = new NullPointerException("hook bug");
+        DispatchHook throwingHook = event -> {
+            throw plantedFailure;
+        };
+        List<HandlerCall> handlerCalls = new ArrayList<>();
+        HookFailureHandler capturingHandler =
+                (hook, event, failure) -> handlerCalls.add(new HandlerCall(hook, event, failure));
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(throwingHook), capturingHandler);
+
+        notifier.dispatched("checkout-flow", DispatchOutcome.RESOLVED, "STREAMLINED", "STREAMLINED");
+
+        assertThat(handlerCalls).hasSize(1);
+        HandlerCall handlerCall = handlerCalls.get(0);
+        assertThat(handlerCall.hook()).isSameAs(throwingHook);
+        assertThat(handlerCall.event().featureKey()).isEqualTo("checkout-flow");
+        assertThat(handlerCall.failure()).isSameAs(plantedFailure);
+    }
+
+    @Test
+    void virtualMachineErrorFromAHookPropagatesAndAbortsDelivery() {
+        OutOfMemoryError jvmFailure = new OutOfMemoryError("simulated");
+        DispatchHook fatalHook = event -> {
+            throw jvmFailure;
+        };
+        List<DispatchEvent> received = new ArrayList<>();
+        List<Throwable> handled = new ArrayList<>();
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(
+                List.of(fatalHook, received::add), (hook, event, failure) -> handled.add(failure));
+
+        Throwable observedByCaller = catchThrowable(
+                () -> notifier.dispatched("checkout-flow", DispatchOutcome.RESOLVED, "STREAMLINED", "STREAMLINED"));
+
+        assertThat(observedByCaller).isSameAs(jvmFailure);
+        assertThat(received).isEmpty();
+        assertThat(handled).isEmpty();
+    }
+
+    @Test
+    void nonVirtualMachineErrorIsContainedLikeAnyOtherFailure() {
+        NoClassDefFoundError linkageFailure = new NoClassDefFoundError("com/example/MissingMetricsSink");
+        DispatchHook misdeployedHook = event -> {
+            throw linkageFailure;
+        };
+        List<Throwable> handled = new ArrayList<>();
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(
+                List.of(misdeployedHook), (hook, event, failure) -> handled.add(failure));
+
+        Throwable observedByCaller = catchThrowable(
+                () -> notifier.dispatched("checkout-flow", DispatchOutcome.RESOLVED, "STREAMLINED", "STREAMLINED"));
+
+        assertThat(observedByCaller).isNull();
+        assertThat(handled).containsExactly(linkageFailure);
+    }
+
+    @Test
+    void aThrowingFailureHandlerIsSwallowedAndDeliveryContinues() {
+        DispatchHook throwingHook = event -> {
+            throw new NullPointerException("hook bug");
+        };
+        List<DispatchEvent> received = new ArrayList<>();
+        HookFailureHandler throwingHandler = (hook, event, failure) -> {
+            throw new IllegalStateException("handler bug");
+        };
+        DispatchHookNotifier notifier =
+                DispatchHookNotifier.of(List.of(throwingHook, received::add), throwingHandler);
+
+        Throwable observedByCaller = catchThrowable(
+                () -> notifier.dispatched("checkout-flow", DispatchOutcome.RESOLVED, "STREAMLINED", "STREAMLINED"));
+
+        assertThat(observedByCaller).isNull();
+        assertThat(received).hasSize(1);
+    }
+
+    @Test
+    void singleArgumentFactoryDefaultsToTheLoggingFailureHandler() {
+        // Behavioral pin: without an explicit handler the notifier still contains
+        // failures (default handler = LoggingHookFailureHandler, covered separately).
+        DispatchHook throwingHook = event -> {
+            throw new NullPointerException("hook bug");
+        };
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(throwingHook));
+
+        Throwable observedByCaller = catchThrowable(
+                () -> notifier.dispatched("checkout-flow", DispatchOutcome.RESOLVED, "STREAMLINED", "STREAMLINED"));
+
+        assertThat(observedByCaller).isNull();
+    }
+
+    /** One failure-handler invocation as captured by a recording handler. */
+    private record HandlerCall(DispatchHook hook, DispatchEvent event, Throwable failure) {
     }
 }

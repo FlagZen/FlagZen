@@ -3,6 +3,7 @@ package com.flagzen.internal;
 import com.flagzen.spi.DispatchEvent;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.DispatchOutcome;
+import com.flagzen.spi.HookFailureHandler;
 
 import java.util.List;
 
@@ -11,36 +12,62 @@ import java.util.List;
  * Generated proxies call {@link #dispatched} at their variant-resolution exit paths;
  * the event object is only allocated when at least one hook is registered.
  *
+ * <p><strong>Failure isolation (ADR-027):</strong> each hook invocation is contained --
+ * a throwing hook never breaks dispatch. {@link Throwable}s are caught per hook and
+ * routed to the configured {@link HookFailureHandler}; only {@link VirtualMachineError}s
+ * are rethrown (JVM integrity must never be swallowed). After a failure the remaining
+ * hooks still receive the event, in registration order. A throwing failure handler is
+ * swallowed outright -- no recursion, ever.
+ *
  * <p>Referenced by generated code through the 4-argument
  * {@code FeatureMetadata.createProxy} SPI; not part of the public API surface otherwise.
  */
 public final class DispatchHookNotifier {
 
     /** Hook-free fast path: a shared no-op notifier with zero per-dispatch allocation. */
-    public static final DispatchHookNotifier NOOP = new DispatchHookNotifier(List.of());
+    public static final DispatchHookNotifier NOOP =
+            new DispatchHookNotifier(List.of(), LoggingHookFailureHandler.INSTANCE);
 
     private final List<DispatchHook> hooks;
+    private final HookFailureHandler failureHandler;
 
-    private DispatchHookNotifier(List<DispatchHook> hooks) {
+    private DispatchHookNotifier(List<DispatchHook> hooks, HookFailureHandler failureHandler) {
         this.hooks = List.copyOf(hooks);
+        this.failureHandler = failureHandler;
     }
 
     /**
-     * Creates a notifier for the given hooks, or returns {@link #NOOP} when empty.
+     * Creates a notifier with the default logging failure handler, or returns
+     * {@link #NOOP} when the hook list is empty.
      * The hook list is copied: later mutation of the source list has no effect.
      *
      * @param hooks the hooks to notify, in registration order
      * @return a notifier delivering to the given hooks
      */
     public static DispatchHookNotifier of(List<DispatchHook> hooks) {
+        return of(hooks, LoggingHookFailureHandler.INSTANCE);
+    }
+
+    /**
+     * Creates a notifier routing hook failures to the given handler, or returns
+     * {@link #NOOP} when the hook list is empty.
+     * The hook list is copied: later mutation of the source list has no effect.
+     *
+     * @param hooks the hooks to notify, in registration order
+     * @param failureHandler the sink hook failures are routed to
+     * @return a notifier delivering to the given hooks
+     */
+    public static DispatchHookNotifier of(List<DispatchHook> hooks, HookFailureHandler failureHandler) {
         if (hooks.isEmpty()) {
             return NOOP;
         }
-        return new DispatchHookNotifier(hooks);
+        return new DispatchHookNotifier(hooks, failureHandler);
     }
 
     /**
      * Delivers one dispatch event to every registered hook, in registration order.
+     * Hook failures are contained per hook and routed to the failure handler;
+     * only {@link VirtualMachineError}s propagate to the caller.
      *
      * @param featureKey the verbatim feature flag key
      * @param outcome the dispatch outcome kind
@@ -53,7 +80,25 @@ public final class DispatchHookNotifier {
         }
         DispatchEvent event = new DispatchEvent(featureKey, outcome, variantValue, rawFlagValue);
         for (DispatchHook hook : hooks) {
+            notifyContained(hook, event);
+        }
+    }
+
+    private void notifyContained(DispatchHook hook, DispatchEvent event) {
+        try {
             hook.onDispatch(event);
+        } catch (VirtualMachineError jvmFailure) {
+            throw jvmFailure;
+        } catch (Throwable failure) {
+            reportContained(hook, event, failure);
+        }
+    }
+
+    private void reportContained(DispatchHook hook, DispatchEvent event, Throwable failure) {
+        try {
+            failureHandler.onHookFailure(hook, event, failure);
+        } catch (Throwable handlerFailure) {
+            // ADR-027: a throwing failure handler is swallowed outright -- no recursion, ever.
         }
     }
 }
