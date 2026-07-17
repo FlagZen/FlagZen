@@ -53,11 +53,14 @@ class CheckoutFlowProxy implements CheckoutFlow {
             }
         }
         if (defaultVariant != null) {
+            notifier.dispatched("checkout-flow", DispatchOutcome.DEFAULT_VARIANT, null, value);
             return defaultVariant.get();
         }
         if (value == null) {
+            notifier.dispatched("checkout-flow", DispatchOutcome.FLAG_MISSING, null, null);
             throw UnmatchedVariantException.noFlagValue("checkout-flow");
         }
+        notifier.dispatched("checkout-flow", DispatchOutcome.UNMATCHED_VALUE, null, value);
         throw new UnmatchedVariantException("checkout-flow", value, variants.keySet());
     }
 }

@@ -84,6 +84,74 @@ public final class DispatchHookNotifier {
         }
     }
 
+    /**
+     * Delivers one dispatch event for an int-typed flag value. The value is stringified
+     * only when hooks are registered, preserving the allocation-free hook-free fast path.
+     * For {@link DispatchOutcome#RESOLVED} the stringified value is both the matched
+     * variant value and the raw flag value (typed dispatch matches variants by the flag
+     * value itself); for every other outcome the variant value is {@code null}.
+     *
+     * @param featureKey the verbatim feature flag key
+     * @param outcome the dispatch outcome kind
+     * @param flagValue the provider-returned flag value
+     */
+    public void dispatched(String featureKey, DispatchOutcome outcome, int flagValue) {
+        if (hooks.isEmpty()) {
+            return;
+        }
+        dispatchedTyped(featureKey, outcome, String.valueOf(flagValue));
+    }
+
+    /**
+     * Delivers one dispatch event for a long-typed flag value.
+     * Semantics identical to {@link #dispatched(String, DispatchOutcome, int)}.
+     *
+     * @param featureKey the verbatim feature flag key
+     * @param outcome the dispatch outcome kind
+     * @param flagValue the provider-returned flag value
+     */
+    public void dispatched(String featureKey, DispatchOutcome outcome, long flagValue) {
+        if (hooks.isEmpty()) {
+            return;
+        }
+        dispatchedTyped(featureKey, outcome, String.valueOf(flagValue));
+    }
+
+    /**
+     * Delivers one dispatch event for a double-typed flag value.
+     * Semantics identical to {@link #dispatched(String, DispatchOutcome, int)}.
+     *
+     * @param featureKey the verbatim feature flag key
+     * @param outcome the dispatch outcome kind
+     * @param flagValue the provider-returned flag value
+     */
+    public void dispatched(String featureKey, DispatchOutcome outcome, double flagValue) {
+        if (hooks.isEmpty()) {
+            return;
+        }
+        dispatchedTyped(featureKey, outcome, String.valueOf(flagValue));
+    }
+
+    /**
+     * Delivers one dispatch event for a boolean-typed flag value.
+     * Semantics identical to {@link #dispatched(String, DispatchOutcome, int)}.
+     *
+     * @param featureKey the verbatim feature flag key
+     * @param outcome the dispatch outcome kind
+     * @param flagValue the provider-returned flag value
+     */
+    public void dispatched(String featureKey, DispatchOutcome outcome, boolean flagValue) {
+        if (hooks.isEmpty()) {
+            return;
+        }
+        dispatchedTyped(featureKey, outcome, String.valueOf(flagValue));
+    }
+
+    private void dispatchedTyped(String featureKey, DispatchOutcome outcome, String flagValueText) {
+        String variantValue = (outcome == DispatchOutcome.RESOLVED) ? flagValueText : null;
+        dispatched(featureKey, outcome, variantValue, flagValueText);
+    }
+
     private void notifyContained(DispatchHook hook, DispatchEvent event) {
         try {
             hook.onDispatch(event);

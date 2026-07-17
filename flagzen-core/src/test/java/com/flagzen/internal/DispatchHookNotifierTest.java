@@ -76,6 +76,61 @@ class DispatchHookNotifierTest {
         assertThat(lateReceived).isEmpty();
     }
 
+    // --- Typed primitive overloads (slice-03: typed proxy shapes) ---
+
+    @Test
+    void intOverloadOnResolvedCarriesTheStringifiedValueAsVariantAndRaw() {
+        List<DispatchEvent> received = new ArrayList<>();
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(received::add));
+
+        notifier.dispatched("max-retries", DispatchOutcome.RESOLVED, 10);
+
+        assertThat(received).hasSize(1);
+        DispatchEvent event = received.get(0);
+        assertThat(event.featureKey()).isEqualTo("max-retries");
+        assertThat(event.outcome()).isEqualTo(DispatchOutcome.RESOLVED);
+        assertThat(event.variantValue()).isEqualTo("10");
+        assertThat(event.rawFlagValue()).isEqualTo("10");
+    }
+
+    @Test
+    void intOverloadOnNonResolvedOutcomeCarriesNullVariantAndTheRawValue() {
+        List<DispatchEvent> received = new ArrayList<>();
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(received::add));
+
+        notifier.dispatched("max-retries", DispatchOutcome.UNMATCHED_VALUE, 42);
+
+        assertThat(received).hasSize(1);
+        DispatchEvent event = received.get(0);
+        assertThat(event.outcome()).isEqualTo(DispatchOutcome.UNMATCHED_VALUE);
+        assertThat(event.variantValue()).isNull();
+        assertThat(event.rawFlagValue()).isEqualTo("42");
+    }
+
+    @Test
+    void longDoubleAndBooleanOverloadsStringifyTheirValues() {
+        List<DispatchEvent> received = new ArrayList<>();
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(received::add));
+
+        notifier.dispatched("rate-limit", DispatchOutcome.RESOLVED, 50000L);
+        notifier.dispatched("sample-rate", DispatchOutcome.RESOLVED, 0.25);
+        notifier.dispatched("dark-mode", DispatchOutcome.RESOLVED, true);
+
+        assertThat(received).hasSize(3);
+        assertThat(received.get(0).variantValue()).isEqualTo("50000");
+        assertThat(received.get(1).variantValue()).isEqualTo("0.25");
+        assertThat(received.get(2).variantValue()).isEqualTo("true");
+    }
+
+    @Test
+    void noopNotifierPrimitiveOverloadsDeliverNothingAndNeverFail() {
+        DispatchHookNotifier.NOOP.dispatched("max-retries", DispatchOutcome.RESOLVED, 10);
+        DispatchHookNotifier.NOOP.dispatched("rate-limit", DispatchOutcome.FLAG_MISSING, 1L);
+        DispatchHookNotifier.NOOP.dispatched("sample-rate", DispatchOutcome.NOOP_FALLBACK, 0.5);
+        DispatchHookNotifier.NOOP.dispatched("dark-mode", DispatchOutcome.UNMATCHED_VALUE, false);
+        // reaching this point without an exception is the contract
+    }
+
     // --- ADR-027 failure isolation ---
 
     @Test

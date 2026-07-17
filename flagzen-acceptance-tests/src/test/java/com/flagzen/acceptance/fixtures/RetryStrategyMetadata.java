@@ -1,6 +1,7 @@
 package com.flagzen.acceptance.fixtures;
 
 import com.flagzen.FallbackStrategy;
+import com.flagzen.internal.DispatchHookNotifier;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
 
@@ -63,8 +64,21 @@ public class RetryStrategyMetadata implements FeatureMetadata<RetryStrategy> {
     public RetryStrategy createProxy(FlagProvider flagProvider,
                                      Map<String, Supplier<RetryStrategy>> variants,
                                      Supplier<RetryStrategy> defaultVariant) {
+        return createProxy(flagProvider, variants, defaultVariant, DispatchHookNotifier.NOOP);
+    }
+
+    @Override
+    public RetryStrategy createProxy(FlagProvider flagProvider,
+                                     Map<String, Supplier<RetryStrategy>> variants,
+                                     Supplier<RetryStrategy> defaultVariant,
+                                     DispatchHookNotifier notifier) {
         Map<Integer, Supplier<RetryStrategy>> intVariants = new HashMap<>();
         variants.forEach((k, v) -> intVariants.put(Integer.parseInt(k), v));
-        return new RetryStrategyProxy(flagProvider, intVariants, defaultVariant, configuredFallback);
+        return new RetryStrategyProxy(flagProvider, intVariants, defaultVariant, configuredFallback, notifier);
+    }
+
+    @Override
+    public int metadataVersion() {
+        return 2;
     }
 }

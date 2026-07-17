@@ -7,9 +7,12 @@ import com.flagzen.UnmatchedVariantException;
 import com.flagzen.acceptance.fixtures.CheckoutFlow;
 import com.flagzen.acceptance.fixtures.DarkMode;
 import com.flagzen.acceptance.fixtures.DarkModeMetadata;
+import com.flagzen.acceptance.fixtures.PaymentRetry;
+import com.flagzen.acceptance.fixtures.RetryStrategy;
 import com.flagzen.internal.InMemoryFlagProvider;
 import com.flagzen.spi.DispatchEvent;
 import com.flagzen.spi.DispatchHook;
+import com.flagzen.spi.DispatchOutcome;
 import com.flagzen.spi.HookFailureHandler;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
@@ -33,9 +36,11 @@ import static org.assertj.core.api.Assertions.catchThrowable;
  * feature proxies, event observation through a recording {@code DispatchHook}, and
  * failure observation through a recording {@link HookFailureHandler}.
  *
- * <p>Steps for slices 03-07 are intentionally absent: their scenarios are tagged
- * {@code @pending} and excluded by the {@code not @pending} Cucumber filter until each
- * DELIVER slice removes the tag and implements its steps here.
+ * <p>Slice-03 adds the outcome-taxonomy steps: every {@code DispatchOutcome} kind is
+ * observed through a hook while dispatch behavior stays exactly as in v1.1.x. Steps for
+ * slices 04-07 are intentionally absent: their scenarios are tagged {@code @pending} and
+ * excluded by the {@code not @pending} Cucumber filter until each DELIVER slice removes
+ * the tag and implements its steps here.
  */
 public class HookDispatchSteps {
 
@@ -49,6 +54,8 @@ public class HookDispatchSteps {
     private DarkMode darkMode;
     private DispatchHook throwingHook;
     private final List<DispatchEvent> countingHookEvents = new ArrayList<>();
+    private final List<String> hookInvocationOrder = new ArrayList<>();
+    private String retryResult;
     private final List<SurfacedHookFailure> surfacedHookFailures = new ArrayList<>();
     private List<List<HookKind>> hookCombinations;
     private List<String> propertyMismatches;
@@ -77,8 +84,7 @@ public class HookDispatchSteps {
 
     @Then("her hook receives one dispatch event naming feature {string} and variant {string}")
     public void herHookReceivesOneDispatchEventNaming(String featureKey, String variantValue) {
-        assertThat(receivedEvents).hasSize(1);
-        DispatchEvent event = receivedEvents.get(0);
+        DispatchEvent event = theOnlyReceivedEvent();
         assertThat(event.featureKey()).isEqualTo(featureKey);
         assertThat(event.variantValue()).isEqualTo(variantValue);
     }
@@ -171,6 +177,149 @@ public class HookDispatchSteps {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("hook");
         assertThat(receivedEvents).isEmpty();
+    }
+
+    // --- Scenario: Every registered hook receives every dispatch event (slice-03) ---
+
+    @Given("Marco registered a counting hook and a logging hook")
+    public void marcoRegisteredACountingHookAndALoggingHook() {
+        flagProvider = new InMemoryFlagProvider();
+        flagProvider.set("payment-retry", "STANDARD");
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider)
+                .hook(event -> {
+                    countingHookEvents.add(event);
+                    hookInvocationOrder.add("counting hook");
+                })
+                .hook(event -> {
+                    receivedEvents.add(event);
+                    hookInvocationOrder.add("logging hook");
+                }));
+    }
+
+    @When("the application dispatches PaymentRetry once")
+    public void theApplicationDispatchesPaymentRetryOnce() {
+        dispatcher.resolve(PaymentRetry.class).execute();
+    }
+
+    @Then("both hooks receive the same dispatch event")
+    public void bothHooksReceiveTheSameDispatchEvent() {
+        assertThat(countingHookEvents).hasSize(1);
+        assertThat(receivedEvents).hasSize(1);
+        assertThat(countingHookEvents.get(0)).isSameAs(receivedEvents.get(0));
+    }
+
+    @And("the hooks are invoked in registration order")
+    public void theHooksAreInvokedInRegistrationOrder() {
+        assertThat(hookInvocationOrder).containsExactly("counting hook", "logging hook");
+    }
+
+    // --- Scenario: Default-variant fallback is visible to the operator (slice-03) ---
+
+    @Then("her hook receives one dispatch event with a default-variant outcome carrying the value {string}")
+    public void herHookReceivesOneDefaultVariantEventCarrying(String offendingValue) {
+        DispatchEvent event = theOnlyReceivedEvent();
+        assertThat(event.outcome()).isEqualTo(DispatchOutcome.DEFAULT_VARIANT);
+        assertThat(event.rawFlagValue()).isEqualTo(offendingValue);
+        assertThat(event.variantValue()).isNull();
+    }
+
+    @And("the default variant handles the call exactly as in v1.1.x")
+    public void theDefaultVariantHandlesTheCallExactlyAsInV11x() {
+        assertThat(dispatchFailure).isNull();
+        assertThat(checkoutResult).isEqualTo("DefaultCheckout");
+    }
+
+    // --- Scenario: No-op fallback is visible to the operator (slice-03) ---
+
+    @When("her application dispatches a DarkMode method call")
+    public void herApplicationDispatchesADarkModeMethodCall() {
+        dispatchFailure = catchThrowable(() -> dispatcher.resolve(DarkMode.class).apply());
+    }
+
+    @Then("her hook receives one dispatch event with a noop-fallback outcome")
+    public void herHookReceivesOneNoopFallbackEvent() {
+        DispatchEvent event = theOnlyReceivedEvent();
+        assertThat(event.outcome()).isEqualTo(DispatchOutcome.NOOP_FALLBACK);
+        assertThat(event.featureKey()).isEqualTo("dark-mode");
+        assertThat(event.variantValue()).isNull();
+    }
+
+    @And("the method call does nothing, exactly as in v1.1.x")
+    public void theMethodCallDoesNothingExactlyAsInV11x() {
+        assertThat(dispatchFailure).isNull();
+    }
+
+    // --- Scenario: Unmatched flag value is visible to the operator (slice-03) ---
+
+    @Then("her hook receives one dispatch event with an unmatched-value outcome carrying the value {string}")
+    public void herHookReceivesOneUnmatchedValueEventCarrying(String offendingValue) {
+        DispatchEvent event = theOnlyReceivedEvent();
+        assertThat(event.outcome()).isEqualTo(DispatchOutcome.UNMATCHED_VALUE);
+        assertThat(event.rawFlagValue()).isEqualTo(offendingValue);
+        assertThat(event.variantValue()).isNull();
+    }
+
+    @And("the caller still receives the unmatched variant error exactly as in v1.1.x")
+    public void theCallerStillReceivesTheUnmatchedVariantErrorExactlyAsInV11x() {
+        assertThat(dispatchFailure)
+                .isInstanceOf(UnmatchedVariantException.class)
+                .hasMessageContaining("No variant matches flag value")
+                .hasMessageContaining("Known variants:");
+    }
+
+    // --- Scenario: Missing flag value is visible to the operator (slice-03) ---
+
+    @And("her flag provider has no value for {string}")
+    public void herFlagProviderHasNoValueFor(String flagKey) {
+        assertThat(flagProvider.getString(flagKey)).isEmpty();
+    }
+
+    @Then("her hook receives one dispatch event with a flag-missing outcome")
+    public void herHookReceivesOneFlagMissingEvent() {
+        DispatchEvent event = theOnlyReceivedEvent();
+        assertThat(event.outcome()).isEqualTo(DispatchOutcome.FLAG_MISSING);
+        assertThat(event.rawFlagValue()).isNull();
+        assertThat(event.variantValue()).isNull();
+    }
+
+    @And("the caller still receives the missing-flag error exactly as in v1.1.x")
+    public void theCallerStillReceivesTheMissingFlagErrorExactlyAsInV11x() {
+        assertThat(dispatchFailure)
+                .isInstanceOf(UnmatchedVariantException.class)
+                .hasMessageContaining("No flag value was found for key");
+    }
+
+    // --- Scenario: Integer-typed dispatch is visible to the operator (slice-03) ---
+
+    @Given("Marco registered a counting hook via the FlagZen configuration")
+    public void marcoRegisteredACountingHookViaTheFlagZenConfiguration() {
+        flagProvider = new InMemoryFlagProvider();
+        dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider).hook(countingHookEvents::add));
+    }
+
+    @And("his flag provider returns integer {int} for {string}")
+    public void hisFlagProviderReturnsIntegerFor(int flagValue, String flagKey) {
+        flagProvider.set(flagKey, String.valueOf(flagValue));
+    }
+
+    @When("his application dispatches a RetryStrategy method call")
+    public void hisApplicationDispatchesARetryStrategyMethodCall() {
+        dispatchFailure = catchThrowable(
+                () -> retryResult = dispatcher.resolve(RetryStrategy.class).execute());
+    }
+
+    @Then("his hook receives one dispatch event naming feature {string} and variant {string}")
+    public void hisHookReceivesOneDispatchEventNaming(String featureKey, String variantValue) {
+        assertThat(countingHookEvents).hasSize(1);
+        DispatchEvent event = countingHookEvents.get(0);
+        assertThat(event.featureKey()).isEqualTo(featureKey);
+        assertThat(event.variantValue()).isEqualTo(variantValue);
+    }
+
+    @And("the AggressiveRetry variant handles the call exactly as in v1.1.x")
+    public void theAggressiveRetryVariantHandlesTheCallExactlyAsInV11x() {
+        assertThat(dispatchFailure).isNull();
+        assertThat(retryResult).isEqualTo("AggressiveRetry");
     }
 
     // --- Scenario: A throwing hook never breaks dispatch (slice-02) ---
@@ -292,6 +441,12 @@ public class HookDispatchSteps {
         surfacedHookFailures.add(new SurfacedHookFailure(hook, event, failure));
     }
 
+    /** Asserts exactly one event reached the recording logging hook and returns it. */
+    private DispatchEvent theOnlyReceivedEvent() {
+        assertThat(receivedEvents).hasSize(1);
+        return receivedEvents.get(0);
+    }
+
     /**
      * Every ordered hook-kind combination of length 1 to 3:
      * 3 singles + 9 pairs + 27 triples = 39 combinations.
@@ -313,8 +468,9 @@ public class HookDispatchSteps {
     /**
      * The dispatch-case universe for the isolation property: the hook-emitting feature
      * (CheckoutFlow, v2 metadata) across every variant plus unmatched and missing flag
-     * values, and a pre-1.2.x-generated feature (DarkMode, v1 metadata) proving hook
-     * registration leaves binary-compatible legacy proxies untouched.
+     * values, and DarkMode as a second feature shape (upgraded to v2 metadata in
+     * slice-03 for the NOOP-fallback outcome scenario; binary compatibility of v1
+     * metadata remains covered by FeatureMetadataDefaultsTest in flagzen-core).
      */
     private static List<PropertyDispatchCase> propertyDispatchCases() {
         Function<FeatureDispatcher, Object> checkout = d -> d.resolve(CheckoutFlow.class).execute();
