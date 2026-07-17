@@ -806,3 +806,49 @@ Consolidated mandatory review over the full 4-wave chain; Forge N/A (no DEVOPS w
 | Sentinel (`nw-acceptance-designer-reviewer`) | DISTILL sections + 7 .feature files + scaffold + checklist | approved (after fix) | 0 / 0 | HIGH `@contract-shape` tags missing on 25 scenarios -- FIXED same day per Sentinel's mapping (13 bounded-change / 9 pure-function / 3 unbounded-preservation), re-verified by Sentinel |
 
 DELIVER-scope obligations carried forward: v1.1.x JMH baseline as first commit (ADR-030); driving-port purity validated during step implementation; charter hand-authoring + `des verify-charter-filled` before each slice's EXAMINE (template is a live packaging defect, upstream-issues #1); reviewer dispatches were unblocked via user-authorized `des wave-clear` (framework defect record: upstream-issues #4).
+
+## Wave: DELIVER / [REF] Implementation Summary
+
+All 7 slices shipped 2026-07-16..17 through the atdd_pure carpaccio loop (entry gate, A_GREEN, EXAMINE with per-slice charters, separate-instance refactor, independent review, trailer-sealed commit, behavioral SliceCommitVerified). Runtime: `DispatchHook`/`DispatchEvent`/`DispatchOutcome`/`HookFailureHandler` SPI in `flagzen-core`, internal `DispatchHookNotifier` (isolation contract, NOOP zero-allocation fast path), emission at every `resolveVariant()` exit path across all 10 generated proxy shapes, `FeatureMetadata` default-method evolution (`createProxy/4` + `metadataVersion()`) with the ADR-025 stale-metadata diagnostic, Spring auto-config hook-bean injection (D8). New publishable `flagzen-hooks` module: `UsageStatisticsCollector`/`UsageSnapshot` (LongAdder, variant-value-bounded keys), `DeadFlagReport` and `HotspotRanking` as pure functions over the snapshot. Compile-time: unused-variant WARNING with both ADR-029 suppression paths, REQUIRED error untouched.
+
+## Wave: DELIVER / [REF] Scenarios Green
+
+31 of 31 scenarios green, 0 @pending (2026-07-17 ~19:45, suite total 318 completed / 0 failed / 27 skipped — the 27 are pre-existing `@spring-test`-class skips). Per-slice EXAMINE: 7 PASS charters; feature-end hostile EXAMINE: 2 critical charters PASS.
+
+## Wave: DELIVER / [REF] Quality Gates
+
+| Gate | Outcome |
+| --- | --- |
+| Per-slice reviews | 7 x APPROVED (slice-04 on iteration 2 after test-budget consolidation) |
+| Feature-scope refactor | bc346b4 (modest coherence batch; per-slice passes were thorough) |
+| Deep review: correctness | APPROVED 0 blockers (concurrency, re-entrancy, event immutability, event-then-throw x isolation all verified) |
+| Deep review: AT-completeness | conditionally approved -> remediated same-day (5 audit-pin scenarios, zero production gaps found) |
+| Deep review: architecture | rejected pending revisions -> remediated same-day (C1 ADR-025 diagnostic, C2 D8 Spring seam, H1 ArchUnit suite all implemented; f46a4c3) |
+| ArchUnit | 4 rules live, passing strict (was: falsely claimed, D17) |
+| Regression ladder | 7 per-slice pytest files, all green on every seal |
+| Mutation testing | see PITest note below |
+
+## Wave: DELIVER / [REF] KPI-2 JMH Parity (honest report)
+
+Hook-free v1.2 vs the committed v1.1.x baseline (same machine, 2 runs for variance):
+
+| Benchmark | v1.1.x ns/op | v1.2 run1 | v1.2 run2 | delta |
+| --- | --- | --- | --- | --- |
+| stringMapDispatch | 3.656 | 4.063 | 3.997 | +9..11% (~+0.4 ns) |
+| conditionOrderedIntDispatch | 4.813 | 5.112 | 5.136 | +6..7% (~+0.3 ns) |
+| dispatcherResolve (control) | 3.951 | 3.873 | 3.864 | -2% |
+
+Verdict: the strict "no statistically significant regression" reading FAILS (CIs are ultra-tight; even the control moved "significantly", showing environmental drift ~2%, but the +0.3-0.4 ns on proxy dispatch is consistent across runs and plausibly real — the generated code now carries a notifier field + guarded NOOP call). Absolute cost: ~0.4 ns on a ~3.7 ns operation; any real provider lookup dwarfs it. The provisional 50 ns hook-present budget is 10-14x the entire dispatch (session log D4). ROUTED TO ATTILA: accept the measured cost as the KPI-2 verdict (recommended: the gate's intent was "no meaningful hot-path cost", which holds), or investigate the emission codegen for a zero-cost hook-free shape.
+
+## Wave: DELIVER / [REF] Deferred / Open (post-M8)
+
+- PROVIDER_ERROR outcome kind (v1.3, additive enum)
+- Spring auto-registration of UsageStatisticsCollector (rejected P2, additive)
+- Condition-shadow warning taxonomy (rejected W2, needs demand)
+- Condition-ordered hook emission AT (implemented + unit-tested; acceptance fixture lacks @Condition features — declared gap, D5)
+- Docs/README: hooks are Javadoc-only; Vera flagged discoverability in 3 EXAMINEs (M12-continuous work for the v1.2.0 release notes)
+- Examiner UX suggestions: hook ordering guarantee documentation, snapshot export helpers, build-summary surfacing of the warning
+
+## Wave: DELIVER / [REF] Pre-requisites Honored
+
+JMH baseline captured BEFORE any hook change (949515b, ADR-030); charters hand-authored per slice (framework template defect, upstream-issues #1); behavioral SliceCommitVerified route via per-slice regression files (upstream-issues #7 workaround, D11/D14).

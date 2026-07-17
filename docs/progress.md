@@ -195,13 +195,13 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 ### M8: Hooks and Observability — `flagzen-hooks`
 
-**Status: IN PROGRESS** (DISCUSS complete 2026-07-03, DESIGN + DISTILL complete 2026-07-16) | **Release: v1.2.0** | Depends on: M0 | [Artifacts](feature/flagzen-hooks/)
+**Status: IN PROGRESS** (all 7 slices + feature-end verification complete 2026-07-17 on `feature/flagzen-hooks`; merge to main, M12 docs, and formal DES certification pending — see feature artifacts) | **Release: v1.2.0** | Depends on: M0 | [Artifacts](feature/flagzen-hooks/)
 
-- [ ] Hook SPI for dispatch events (metrics, structured logging)
-- [ ] Flag usage statistics collection
-- [ ] Dead flag detection
-- [ ] Compile-time warnings for unused variants
-- [ ] Hotspot analysis
+- [x] Hook SPI for dispatch events (metrics, structured logging)
+- [x] Flag usage statistics collection
+- [x] Dead flag detection
+- [x] Compile-time warnings for unused variants
+- [x] Hotspot analysis
 
 ### M11: Cross-Module and Edge Cases — `flagzen-cross-module`
 
