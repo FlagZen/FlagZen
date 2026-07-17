@@ -698,7 +698,7 @@ Correction (user decision, naming option i, 2026-07-16): the real and only facto
 
 ## Wave: DISTILL / [REF] Scenario List
 
-Wave executed 2026-07-16 (Quinn). Scenario SSOT: `tests/acceptance/flagzen-hooks/*.feature` (7 files, 26 scenarios = 20 DISCUSS UAT scenarios + 4 D1 outcome-taxonomy scenarios + 1 induced null-hook validation + 1 typed-proxy emission scenario closing the slice-01 AT gap D5, added 2026-07-17). Slices 02-07 carry `@pending` (repo `not @pending` filter; each DELIVER slice removes its tag); slice-01 is active-RED. File-level `@feature-flagzen-hooks` + per-scenario `@slice-NN` per the carpaccio gate contract.
+Wave executed 2026-07-16 (Quinn). Scenario SSOT: `tests/acceptance/flagzen-hooks/*.feature` (7 files, 31 scenarios = 20 DISCUSS UAT scenarios + 4 D1 outcome-taxonomy scenarios + 1 induced null-hook validation + 1 typed-proxy emission scenario closing the slice-01 AT gap D5, added 2026-07-17 + 5 feature-end audit-remediation pins -- outcome-bucket semantics per D5/ADR-028 and pre-traffic report boundaries, added 2026-07-17, never `@pending` since the production behavior already exists). Slices 02-07 carry `@pending` (repo `not @pending` filter; each DELIVER slice removes its tag); slice-01 is active-RED. File-level `@feature-flagzen-hooks` + per-scenario `@slice-NN` per the carpaccio gate contract.
 
 | Scenario | Tags | Real-Surface Binding |
 | --- | --- | --- |
@@ -719,17 +719,22 @@ Wave executed 2026-07-16 (Quinn). Scenario SSOT: `tests/acceptance/flagzen-hooks
 | Developer reads per-variant usage on demand | `@pending @slice-04 @US-3 @kpi-4 @covers-R9` | `UsageStatisticsCollector.snapshot()` |
 | Empty snapshot before traffic is a valid answer | `@pending @slice-04 @US-3 @covers-R10` | `UsageStatisticsCollector.snapshot()` pre-traffic |
 | Counts are exact under concurrent dispatch | `@pending @slice-04 @US-3 @property @covers-R11` | 8-thread proxy dispatch + `snapshot()` |
+| Statistics count every dispatch outcome, not only clean resolutions | `@slice-04 @US-3 @covers-R9 @contract-shape:pure-function` | mixed resolved + noop-fallback proxy dispatch, outcome buckets via `snapshot()` |
 | Never-dispatched flag listed as a removal candidate | `@pending @slice-05 @US-4 @kpi-5 @covers-R12 @covers-R14` | `DeadFlagReport.from(snapshot, inventory)` over `ServiceLoader.load(FeatureMetadata.class)` |
 | Active flags never appear in the report | `@pending @slice-05 @US-4 @covers-R13` | `DeadFlagReport.from(snapshot, inventory)` |
 | Seasonal flag is judged, not auto-condemned | `@pending @slice-05 @US-4 @covers-R14` | `DeadFlagReport.from(snapshot, inventory)` window field |
+| A flag serving only fallbacks is alive, not dead | `@slice-05 @US-4 @covers-R13 @contract-shape:pure-function` | `DeadFlagReport.from(snapshot, inventory)` over fallback-only proxy traffic |
+| Report requested before any traffic is evidence, not a crash | `@slice-05 @US-4 @error @covers-R12 @covers-R14 @contract-shape:pure-function` | `DeadFlagReport.from(...)` over empty snapshot + full `ServiceLoader` inventory |
 | Features ranked by dispatch volume | `@pending @slice-06 @US-5 @kpi-4 @covers-R15` | `HotspotRanking.from(snapshot)` |
 | Variant distribution visible inside a hotspot | `@pending @slice-06 @US-5 @covers-R16` | `HotspotRanking.from(snapshot)` |
 | Ranking agrees with the usage snapshot | `@pending @slice-06 @US-5 @covers-R17` | `HotspotRanking.from(snapshot)` vs `snapshot()` |
+| Hotspot volume counts every outcome kind | `@slice-06 @US-5 @covers-R15 @contract-shape:pure-function` | `HotspotRanking.from(snapshot)` over mixed resolved + fallback proxy traffic |
+| Ranking before any traffic is empty, not an error | `@slice-06 @US-5 @error @covers-R15 @contract-shape:pure-function` | `HotspotRanking.from(...)` over empty snapshot |
 | Missing enum implementation warned at compile time | `@pending @slice-07 @US-6 @kpi-6 @covers-R18` | `javac` via compile-testing (existing negative-compilation harness) |
 | Fully covered enum compiles silently | `@pending @slice-07 @US-6 @covers-R19` | `javac` via compile-testing |
 | REQUIRED fallback semantics are unchanged | `@pending @slice-07 @US-6 @error @covers-R20` | `javac` via compile-testing |
 
-Error-path density: 7/26 scenarios `@error` + 2 `@property` invariants (the delta's two declared property scenarios: US-2 isolation, US-3 concurrency). The US-1 multi-hook scenario lands in slice-03 per the delta's US-1 slice assignment ("Slices: 01, 03"); slice-01 owns the three scenarios its brief enumerates plus the induced R21 validation.
+Error-path density: 9/31 scenarios `@error` + 2 `@property` invariants (the delta's two declared property scenarios: US-2 isolation, US-3 concurrency). The US-1 multi-hook scenario lands in slice-03 per the delta's US-1 slice assignment ("Slices: 01, 03"); slice-01 owns the three scenarios its brief enumerates plus the induced R21 validation.
 
 ## Wave: DISTILL / [REF] WS Strategy
 

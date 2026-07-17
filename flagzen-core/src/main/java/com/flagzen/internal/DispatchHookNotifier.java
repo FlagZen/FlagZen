@@ -65,6 +65,17 @@ public final class DispatchHookNotifier {
     }
 
     /**
+     * Returns whether at least one hook is registered on this notifier.
+     * The dispatcher uses this to decide whether stale generated metadata
+     * (ADR-025) is worth diagnosing: without hooks, missing events are harmless.
+     *
+     * @return true when at least one hook is registered
+     */
+    public boolean hasHooks() {
+        return !hooks.isEmpty();
+    }
+
+    /**
      * Delivers one dispatch event to every registered hook, in registration order.
      * Hook failures are contained per hook and routed to the failure handler;
      * only {@link VirtualMachineError}s propagate to the caller.

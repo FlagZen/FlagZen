@@ -27,3 +27,22 @@ Feature: Dead flags surfaced for safe removal
     Given "year-end-statements" has zero dispatches in a 32-day July window
     When Marco reads the dead-flag report
     Then the entry shows the exact window so he can defer deletion of a seasonal flag
+
+  # Feature-end AT audit pins (2026-07-17): D5/ADR-028 outcome-bucket semantics -- any
+  # observed dispatch marks a flag alive, whatever its outcome (its call sites still
+  # run); and the pre-traffic report is evidence with a window, never a crash.
+
+  @slice-05 @US-4 @covers-R13 @contract-shape:pure-function
+  Scenario: A flag serving only fallbacks is alive, not dead
+    Given "DarkMode" uses fallback strategy NOOP
+    And the window's only "dark-mode" traffic is 5 dispatches that all fell back with a no-op
+    When Marco requests the dead-flag report
+    Then "dark-mode" is not listed
+
+  @slice-05 @US-4 @error @covers-R12 @covers-R14 @contract-shape:pure-function
+  Scenario: Report requested before any traffic is evidence, not a crash
+    Given the statistics collector is registered and no dispatch has occurred
+    When Marco requests the dead-flag report
+    Then every compiled feature is listed as a removal candidate
+    And the report states the observation window start
+    And no error is raised

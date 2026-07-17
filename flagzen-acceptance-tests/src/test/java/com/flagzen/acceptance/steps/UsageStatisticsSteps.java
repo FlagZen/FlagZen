@@ -10,6 +10,7 @@ import com.flagzen.hooks.HotspotRanking;
 import com.flagzen.hooks.UsageSnapshot;
 import com.flagzen.hooks.UsageStatisticsCollector;
 import com.flagzen.internal.InMemoryFlagProvider;
+import com.flagzen.spi.DispatchOutcome;
 import com.flagzen.spi.FeatureMetadata;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
@@ -190,7 +191,8 @@ public class UsageStatisticsSteps {
     @When("Marco requests the dead-flag report")
     @When("Marco reads the dead-flag report")
     public void marcoRequestsTheDeadFlagReport() {
-        deadFlagReport = DeadFlagReport.from(collector.snapshot(), compiledInventory());
+        queryFailure = catchThrowable(
+                () -> deadFlagReport = DeadFlagReport.from(collector.snapshot(), compiledInventory()));
     }
 
     @Then("{string} is listed as a removal candidate")
@@ -230,7 +232,7 @@ public class UsageStatisticsSteps {
 
     @When("Marco requests the hotspot ranking")
     public void marcoRequestsTheHotspotRanking() {
-        hotspotRanking = HotspotRanking.from(collector.snapshot());
+        queryFailure = catchThrowable(() -> hotspotRanking = HotspotRanking.from(collector.snapshot()));
     }
 
     @Then("the features appear in that order with their dispatch counts")
@@ -292,17 +294,95 @@ public class UsageStatisticsSteps {
         }
     }
 
+    // --- Feature-end audit pins (2026-07-17): outcome buckets at the acceptance surface ---
+
+    @Given("Marco's service resolved {string} {int} times to {word}")
+    public void marcosServiceResolvedTimesTo(String featureKey, int resolvedCount, String variantValue) {
+        registerStatisticsCollector();
+        dispatchBatch(featureKey, variantValue, resolvedCount, proxyDispatch(featureKey));
+    }
+
+    @And("{int} more {string} dispatches served the unmatched value {string} and fell back")
+    public void moreDispatchesServedTheUnmatchedValueAndFellBack(
+            int fallbackCount, String featureKey, String unmatchedValue) {
+        dispatchBatch(featureKey, unmatchedValue, fallbackCount, proxyDispatch(featureKey));
+    }
+
+    @Then("the {string} entry shows {int} resolved and {int} noop-fallback dispatches")
+    public void theEntryShowsResolvedAndNoopFallbackDispatches(String featureKey, int resolved, int noopFallback) {
+        UsageSnapshot.FeatureUsage usage = snapshot.features().get(featureKey);
+        assertThat(usage).as("usage entry for %s", featureKey).isNotNull();
+        assertThat(usage.outcomeCounts()).containsExactlyInAnyOrderEntriesOf(Map.of(
+                DispatchOutcome.RESOLVED, (long) resolved,
+                DispatchOutcome.NOOP_FALLBACK, (long) noopFallback));
+    }
+
+    @Given("the window's only {string} traffic is {int} dispatches that all fell back with a no-op")
+    public void theWindowsOnlyTrafficIsDispatchesThatAllFellBackWithANoOp(String featureKey, int fallbackCount) {
+        registerStatisticsCollector();
+        dispatchBatch(featureKey, UNMATCHED_PROVIDER_VALUE, fallbackCount, proxyDispatch(featureKey));
+    }
+
+    @Then("every compiled feature is listed as a removal candidate")
+    public void everyCompiledFeatureIsListedAsARemovalCandidate() {
+        List<String> compiledKeys = compiledInventory().stream()
+                .map(FeatureMetadata::flagKey)
+                .distinct()
+                .sorted()
+                .toList();
+        assertThat(deadFlagReport.removalCandidates()).containsExactlyElementsOf(compiledKeys);
+    }
+
+    @Given("{string} resolved {int} dispatches to {word} and fell back on {int} more")
+    public void resolvedDispatchesToAndFellBackOnMore(
+            String featureKey, int resolvedCount, String variantValue, int fallbackCount) {
+        registerStatisticsCollector();
+        dispatchBatch(featureKey, variantValue, resolvedCount, proxyDispatch(featureKey));
+        dispatchBatch(featureKey, UNMATCHED_PROVIDER_VALUE, fallbackCount, proxyDispatch(featureKey));
+    }
+
+    @And("{string} has {int} cleanly resolved dispatches")
+    public void hasCleanlyResolvedDispatches(String featureKey, int resolvedCount) {
+        dispatchFeature(featureKey, resolvedCount);
+    }
+
+    @Then("{string} outranks {string} with a volume of {int}")
+    public void outranksWithAVolumeOf(String hotterKey, String colderKey, int volume) {
+        List<String> rankedKeys = hotspotRanking.entries().stream()
+                .map(HotspotRanking.Entry::featureKey)
+                .toList();
+        assertThat(rankedKeys).containsSubsequence(hotterKey, colderKey);
+        HotspotRanking.Entry hotterEntry = hotspotRanking.entries().get(rankedKeys.indexOf(hotterKey));
+        assertThat(hotterEntry.totalCount()).as("volume of %s", hotterKey).isEqualTo(volume);
+    }
+
+    @Then("the ranking has no entries")
+    public void theRankingHasNoEntries() {
+        assertThat(hotspotRanking.entries()).isEmpty();
+    }
+
+    /** A provider value matching no declared variant: under NOOP fallback it yields a NOOP_FALLBACK outcome. */
+    private static final String UNMATCHED_PROVIDER_VALUE = "unmatched-provider-value";
+
     /** Dispatches a feature through its resolved fixture proxy, one hook-visible event per call. */
     private void dispatchFeature(String featureKey, int times) {
-        switch (featureKey) {
-            case "checkout-flow" ->
-                    dispatchBatch(featureKey, "STREAMLINED", times, dispatcher.resolve(CheckoutFlow.class)::execute);
-            case "payment-retry" ->
-                    dispatchBatch(featureKey, "STANDARD", times, dispatcher.resolve(PaymentRetry.class)::execute);
-            case "dark-mode" ->
-                    dispatchBatch(featureKey, "ENABLED", times, dispatcher.resolve(DarkMode.class)::apply);
+        String cleanlyResolvingVariant = switch (featureKey) {
+            case "checkout-flow" -> "STREAMLINED";
+            case "payment-retry" -> "STANDARD";
+            case "dark-mode" -> "ENABLED";
             default -> throw new IllegalArgumentException("no dispatch fixture wired for feature key: " + featureKey);
-        }
+        };
+        dispatchBatch(featureKey, cleanlyResolvingVariant, times, proxyDispatch(featureKey));
+    }
+
+    /** One proxy-backed dispatch call for the fixture behind {@code featureKey}. */
+    private Runnable proxyDispatch(String featureKey) {
+        return switch (featureKey) {
+            case "checkout-flow" -> dispatcher.resolve(CheckoutFlow.class)::execute;
+            case "payment-retry" -> dispatcher.resolve(PaymentRetry.class)::execute;
+            case "dark-mode" -> dispatcher.resolve(DarkMode.class)::apply;
+            default -> throw new IllegalArgumentException("no dispatch fixture wired for feature key: " + featureKey);
+        };
     }
 
     /** The compiled "what exists" side: the real generated-registry seam, reused not rebuilt. */

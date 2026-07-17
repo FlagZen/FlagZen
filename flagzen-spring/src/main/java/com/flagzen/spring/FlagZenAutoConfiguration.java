@@ -2,14 +2,19 @@ package com.flagzen.spring;
 
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.internal.DefaultFeatureDispatcher;
+import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.FlagProvider;
+import com.flagzen.spi.HookFailureHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+
+import java.util.List;
 
 /**
  * Spring Boot auto-configuration for FlagZen.
@@ -30,20 +35,32 @@ public class FlagZenAutoConfiguration {
      * Creates a {@link FeatureDispatcher} from the available {@link FlagProvider}.
      * If no {@code FlagProvider} bean is defined, uses an {@link InMemoryFlagProvider}
      * that always returns empty, allowing default variants to activate.
-     * Backs off if the user defines their own {@code FeatureDispatcher} bean.
+     * All {@link DispatchHook} beans are registered on the dispatcher in Spring
+     * {@code @Order} order; an optional {@link HookFailureHandler} bean replaces the
+     * default logging failure sink. Without hook beans the dispatcher behaves exactly
+     * as in v1.1.x. Backs off if the user defines their own {@code FeatureDispatcher} bean.
      *
-     * @param flagProvider the flag provider, or null if none defined
+     * @param flagProvider the flag provider, or empty if none defined
+     * @param dispatchHooks the dispatch hook beans, ordered by Spring {@code @Order}
+     * @param hookFailureHandler the optional hook-failure handler bean
      * @return the auto-configured feature dispatcher
      */
     @Bean
     @ConditionalOnMissingBean
     public FeatureDispatcher featureDispatcher(
             @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-            org.springframework.beans.factory.ObjectProvider<FlagProvider> flagProvider) {
+            ObjectProvider<FlagProvider> flagProvider,
+            ObjectProvider<DispatchHook> dispatchHooks,
+            ObjectProvider<HookFailureHandler> hookFailureHandler) {
         FlagProvider provider = flagProvider.getIfAvailable(() -> {
             log.warn("No FlagProvider bean found; activating InMemoryFlagProvider fallback (dev/test only)");
             return new InMemoryFlagProvider();
         });
-        return new DefaultFeatureDispatcher(provider);
+        List<DispatchHook> hooks = dispatchHooks.orderedStream().toList();
+        HookFailureHandler failureHandler = hookFailureHandler.getIfAvailable();
+        if (failureHandler == null) {
+            return new DefaultFeatureDispatcher(provider, hooks);
+        }
+        return new DefaultFeatureDispatcher(provider, hooks, failureHandler);
     }
 }

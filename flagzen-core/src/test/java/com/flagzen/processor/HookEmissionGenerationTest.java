@@ -170,6 +170,56 @@ class HookEmissionGenerationTest {
     }
 
     @Test
+    void typedBooleanProxyEmitsThroughThePrimitiveOverloadAtEveryExitPath() throws IOException {
+        JavaFileObject featureInterface = JavaFileObjects.forSourceString(
+                "com.example.DarkMode",
+                """
+                package com.example;
+
+                import com.flagzen.Feature;
+                import com.flagzen.FeatureType;
+
+                @Feature(value = "dark-mode", type = FeatureType.BOOLEAN)
+                public interface DarkMode {
+                    String theme();
+                }
+                """
+        );
+        JavaFileObject variant = JavaFileObjects.forSourceString(
+                "com.example.DarkModeOn",
+                """
+                package com.example;
+
+                import com.flagzen.WhenTrue;
+
+                @WhenTrue(of = DarkMode.class)
+                public class DarkModeOn implements DarkMode {
+                    @Override
+                    public String theme() { return "dark"; }
+                }
+                """
+        );
+
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(featureInterface, variant);
+
+        assertThat(compilation).succeeded();
+        String proxySource = generatedSource(compilation, "com.example.DarkMode_FlagZenProxy");
+
+        String unmatchedEmission =
+                "notifier.dispatched(\"dark-mode\", DispatchOutcome.UNMATCHED_VALUE, flagValue.get())";
+        assertThat(proxySource)
+                .contains("notifier.dispatched(\"dark-mode\", DispatchOutcome.RESOLVED, flagValue.get())")
+                .contains("notifier.dispatched(\"dark-mode\", DispatchOutcome.DEFAULT_VARIANT, flagValue.get())")
+                .contains("notifier.dispatched(\"dark-mode\", DispatchOutcome.DEFAULT_VARIANT, null, null)")
+                .contains("notifier.dispatched(\"dark-mode\", DispatchOutcome.FLAG_MISSING, null, null)")
+                .contains(unmatchedEmission);
+        assertThat(proxySource.indexOf(unmatchedEmission))
+                .isLessThan(proxySource.indexOf("throw new UnmatchedVariantException"));
+    }
+
+    @Test
     void orderedDispatchProxyEmitsResolvedInsideEachMatchBranchAndAtTheFallbackTail() throws IOException {
         JavaFileObject featureInterface = JavaFileObjects.forSourceString(
                 "com.example.Pricing",
