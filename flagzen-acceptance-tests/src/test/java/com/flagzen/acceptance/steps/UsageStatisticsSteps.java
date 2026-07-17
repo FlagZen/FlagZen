@@ -3,8 +3,10 @@ package com.flagzen.acceptance.steps;
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZen;
 import com.flagzen.acceptance.fixtures.CheckoutFlow;
+import com.flagzen.acceptance.fixtures.DarkMode;
 import com.flagzen.acceptance.fixtures.PaymentRetry;
 import com.flagzen.hooks.DeadFlagReport;
+import com.flagzen.hooks.HotspotRanking;
 import com.flagzen.hooks.UsageSnapshot;
 import com.flagzen.hooks.UsageStatisticsCollector;
 import com.flagzen.internal.InMemoryFlagProvider;
@@ -33,13 +35,14 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 /**
  * Step definitions for the flagzen-hooks usage-statistics domain
- * (slice-04 US-3, slice-05 US-4).
+ * (slice-04 US-3, slice-05 US-4, slice-06 US-5).
  *
  * <p>Drives the production surface end-to-end: a {@link UsageStatisticsCollector}
  * registered as an ordinary hook through {@code FlagZen.dispatcher(...)}, dispatch
  * traffic through resolved feature proxies, reads through
- * {@link UsageStatisticsCollector#snapshot()}, and dead-flag reports through
- * {@link DeadFlagReport#from} against the compiled {@code ServiceLoader} inventory.
+ * {@link UsageStatisticsCollector#snapshot()}, dead-flag reports through
+ * {@link DeadFlagReport#from} against the compiled {@code ServiceLoader} inventory,
+ * and hotspot rankings through {@link HotspotRanking#from}.
  */
 public class UsageStatisticsSteps {
 
@@ -55,10 +58,15 @@ public class UsageStatisticsSteps {
     private DeadFlagReport deadFlagReport;
     private Instant fixedWindowStart;
     private String seasonalFeatureKey;
+    private HotspotRanking hotspotRanking;
+    private HotspotRanking.Entry inspectedHotspotEntry;
+    private List<String> expectedRankingOrder;
+    private Map<String, Long> expectedRankingCounts;
 
     // --- Scenario: Developer reads per-variant usage on demand ---
 
     @Given("Marco's service dispatched {string} {int} times to {word} and {int} times to {word}")
+    @Given("{string} dispatched {int} times to {word} and {int} times to {word}")
     public void marcosServiceDispatchedTimesToVariants(
             String featureKey, int firstCount, String firstVariant, int secondCount, String secondVariant) {
         registerStatisticsCollector();
@@ -68,8 +76,8 @@ public class UsageStatisticsSteps {
         // The generated proxy re-resolves per call (ADR-004), so flipping the provider
         // value between call batches serves both variants through one proxy instance.
         CheckoutFlow checkoutFlow = dispatcher.resolve(CheckoutFlow.class);
-        dispatchBatch(checkoutFlow, featureKey, firstVariant, firstCount);
-        dispatchBatch(checkoutFlow, featureKey, secondVariant, secondCount);
+        dispatchBatch(featureKey, firstVariant, firstCount, checkoutFlow::execute);
+        dispatchBatch(featureKey, secondVariant, secondCount, checkoutFlow::execute);
     }
 
     @When("he queries the usage snapshot")
@@ -168,8 +176,7 @@ public class UsageStatisticsSteps {
     @Given("{string} was dispatched during the observation window")
     public void wasDispatchedDuringTheObservationWindow(String featureKey) {
         registerStatisticsCollector();
-        CheckoutFlow checkoutFlow = dispatcher.resolve(CheckoutFlow.class);
-        dispatchBatch(checkoutFlow, featureKey, "STREAMLINED", 1);
+        dispatchFeature(featureKey, 1);
     }
 
     @Given("{string} has zero dispatches in a 32-day July window")
@@ -207,6 +214,97 @@ public class UsageStatisticsSteps {
         assertThat(deadFlagReport.windowStart()).isEqualTo(fixedWindowStart);
     }
 
+    // --- slice-06: hotspot ranking (US-5) ---
+
+    @Given("{string} has {int}, {string} {int}, and {string} {int} dispatches")
+    public void featuresHaveDispatchVolumes(
+            String firstKey, int firstCount, String secondKey, int secondCount, String thirdKey, int thirdCount) {
+        registerStatisticsCollector();
+        expectedRankingOrder = List.of(firstKey, secondKey, thirdKey);
+        expectedRankingCounts = Map.of(
+                firstKey, (long) firstCount, secondKey, (long) secondCount, thirdKey, (long) thirdCount);
+        dispatchFeature(firstKey, firstCount);
+        dispatchFeature(secondKey, secondCount);
+        dispatchFeature(thirdKey, thirdCount);
+    }
+
+    @When("Marco requests the hotspot ranking")
+    public void marcoRequestsTheHotspotRanking() {
+        hotspotRanking = HotspotRanking.from(collector.snapshot());
+    }
+
+    @Then("the features appear in that order with their dispatch counts")
+    public void theFeaturesAppearInThatOrderWithTheirDispatchCounts() {
+        assertThat(hotspotRanking.entries())
+                .extracting(HotspotRanking.Entry::featureKey)
+                .containsExactlyElementsOf(expectedRankingOrder);
+        for (HotspotRanking.Entry entry : hotspotRanking.entries()) {
+            assertThat(entry.totalCount())
+                    .as("dispatch count shown for %s", entry.featureKey())
+                    .isEqualTo(expectedRankingCounts.get(entry.featureKey()));
+        }
+    }
+
+    @When("Marco inspects the {string} hotspot entry")
+    public void marcoInspectsTheHotspotEntry(String featureKey) {
+        hotspotRanking = HotspotRanking.from(collector.snapshot());
+        inspectedHotspotEntry = hotspotRanking.entries().stream()
+                .filter(entry -> entry.featureKey().equals(featureKey))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("no hotspot entry for " + featureKey));
+    }
+
+    @Then("he sees the per-variant distribution")
+    public void heSeesThePerVariantDistribution() {
+        assertThat(inspectedHotspotEntry.variantCounts())
+                .containsExactlyInAnyOrderEntriesOf(expectedVariantCounts);
+    }
+
+    @Given("a usage snapshot has been collected")
+    public void aUsageSnapshotHasBeenCollected() {
+        registerStatisticsCollector();
+        CheckoutFlow checkoutFlow = dispatcher.resolve(CheckoutFlow.class);
+        dispatchBatch("checkout-flow", "STREAMLINED", 9, checkoutFlow::execute);
+        dispatchBatch("checkout-flow", "CLASSIC", 3, checkoutFlow::execute);
+        dispatchFeature("payment-retry", 7);
+        dispatchFeature("dark-mode", 2);
+        snapshot = collector.snapshot();
+    }
+
+    @When("Marco compares the hotspot ranking against the snapshot")
+    public void marcoComparesTheHotspotRankingAgainstTheSnapshot() {
+        hotspotRanking = HotspotRanking.from(snapshot);
+    }
+
+    @Then("every count in the ranking equals the corresponding snapshot count")
+    public void everyCountInTheRankingEqualsTheCorrespondingSnapshotCount() {
+        assertThat(hotspotRanking.entries())
+                .extracting(HotspotRanking.Entry::featureKey)
+                .containsExactlyInAnyOrderElementsOf(snapshot.features().keySet());
+        for (HotspotRanking.Entry entry : hotspotRanking.entries()) {
+            UsageSnapshot.FeatureUsage usage = snapshot.features().get(entry.featureKey());
+            assertThat(entry.totalCount())
+                    .as("total count for %s", entry.featureKey())
+                    .isEqualTo(usage.totalCount());
+            assertThat(entry.variantCounts())
+                    .as("variant counts for %s", entry.featureKey())
+                    .containsExactlyInAnyOrderEntriesOf(usage.variantCounts());
+        }
+    }
+
+    /** Dispatches a feature through its resolved fixture proxy, one hook-visible event per call. */
+    private void dispatchFeature(String featureKey, int times) {
+        switch (featureKey) {
+            case "checkout-flow" ->
+                    dispatchBatch(featureKey, "STREAMLINED", times, dispatcher.resolve(CheckoutFlow.class)::execute);
+            case "payment-retry" ->
+                    dispatchBatch(featureKey, "STANDARD", times, dispatcher.resolve(PaymentRetry.class)::execute);
+            case "dark-mode" ->
+                    dispatchBatch(featureKey, "ENABLED", times, dispatcher.resolve(DarkMode.class)::apply);
+            default -> throw new IllegalArgumentException("no dispatch fixture wired for feature key: " + featureKey);
+        }
+    }
+
     /** The compiled "what exists" side: the real generated-registry seam, reused not rebuilt. */
     private static List<FeatureMetadata<?>> compiledInventory() {
         List<FeatureMetadata<?>> inventory = new ArrayList<>();
@@ -222,10 +320,11 @@ public class UsageStatisticsSteps {
         dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider).hook(collector));
     }
 
-    private void dispatchBatch(CheckoutFlow checkoutFlow, String featureKey, String variantValue, int times) {
+    /** Serves {@code variantValue} for {@code featureKey}, then fires {@code times} dispatches through the proxy call. */
+    private void dispatchBatch(String featureKey, String variantValue, int times, Runnable proxyDispatch) {
         flagProvider.set(featureKey, variantValue);
         for (int i = 0; i < times; i++) {
-            checkoutFlow.execute();
+            proxyDispatch.run();
         }
     }
 
