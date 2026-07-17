@@ -37,10 +37,11 @@ import static org.assertj.core.api.Assertions.catchThrowable;
  * failure observation through a recording {@link HookFailureHandler}.
  *
  * <p>Slice-03 adds the outcome-taxonomy steps: every {@code DispatchOutcome} kind is
- * observed through a hook while dispatch behavior stays exactly as in v1.1.x. Steps for
- * slices 04-07 are intentionally absent: their scenarios are tagged {@code @pending} and
- * excluded by the {@code not @pending} Cucumber filter until each DELIVER slice removes
- * the tag and implements its steps here.
+ * observed through a hook while dispatch behavior stays exactly as in v1.1.x. Slice-04
+ * usage-statistics steps live in {@link UsageStatisticsSteps}. Steps for slices 05-07
+ * are intentionally absent: their scenarios are tagged {@code @pending} and excluded by
+ * the {@code not @pending} Cucumber filter until each DELIVER slice removes the tag and
+ * implements its steps in its own domain step class.
  */
 public class HookDispatchSteps {
 

@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     testImplementation(project(":flagzen-core"))
+    testImplementation(project(":flagzen-hooks"))
     testImplementation(project(":flagzen-env"))
     testImplementation(project(":flagzen-test"))
     testImplementation(project(":flagzen-spring"))
