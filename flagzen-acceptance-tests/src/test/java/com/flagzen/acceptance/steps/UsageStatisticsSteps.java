@@ -4,18 +4,22 @@ import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZen;
 import com.flagzen.acceptance.fixtures.CheckoutFlow;
 import com.flagzen.acceptance.fixtures.PaymentRetry;
+import com.flagzen.hooks.DeadFlagReport;
 import com.flagzen.hooks.UsageSnapshot;
 import com.flagzen.hooks.UsageStatisticsCollector;
 import com.flagzen.internal.InMemoryFlagProvider;
+import com.flagzen.spi.FeatureMetadata;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -28,12 +32,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 /**
- * Step definitions for the flagzen-hooks usage-statistics domain (slice-04, US-3).
+ * Step definitions for the flagzen-hooks usage-statistics domain
+ * (slice-04 US-3, slice-05 US-4).
  *
  * <p>Drives the production surface end-to-end: a {@link UsageStatisticsCollector}
  * registered as an ordinary hook through {@code FlagZen.dispatcher(...)}, dispatch
- * traffic through resolved feature proxies, and reads through
- * {@link UsageStatisticsCollector#snapshot()}.
+ * traffic through resolved feature proxies, reads through
+ * {@link UsageStatisticsCollector#snapshot()}, and dead-flag reports through
+ * {@link DeadFlagReport#from} against the compiled {@code ServiceLoader} inventory.
  */
 public class UsageStatisticsSteps {
 
@@ -46,6 +52,9 @@ public class UsageStatisticsSteps {
     private Instant beforeTraffic;
     private String dispatchedFeatureKey;
     private Map<String, Long> expectedVariantCounts;
+    private DeadFlagReport deadFlagReport;
+    private Instant fixedWindowStart;
+    private String seasonalFeatureKey;
 
     // --- Scenario: Developer reads per-variant usage on demand ---
 
@@ -139,6 +148,70 @@ public class UsageStatisticsSteps {
     @Then("the total count for {string} is exactly {int}")
     public void theTotalCountForIsExactly(String featureKey, int expectedTotal) {
         assertThat(snapshot.features().get(featureKey).totalCount()).isEqualTo(expectedTotal);
+    }
+
+    // --- slice-05: dead-flag report (US-4) ---
+
+    @Given("{string} is a compiled feature in Marco's service")
+    public void isACompiledFeatureInMarcosService(String featureKey) {
+        assertThat(compiledInventory())
+                .as("compiled ServiceLoader inventory must contain %s", featureKey)
+                .extracting(FeatureMetadata::flagKey)
+                .contains(featureKey);
+    }
+
+    @And("it has zero observed dispatches since the observation window began")
+    public void itHasZeroObservedDispatchesSinceTheObservationWindowBegan() {
+        registerStatisticsCollector();
+    }
+
+    @Given("{string} was dispatched during the observation window")
+    public void wasDispatchedDuringTheObservationWindow(String featureKey) {
+        registerStatisticsCollector();
+        CheckoutFlow checkoutFlow = dispatcher.resolve(CheckoutFlow.class);
+        dispatchBatch(checkoutFlow, featureKey, "STREAMLINED", 1);
+    }
+
+    @Given("{string} has zero dispatches in a 32-day July window")
+    public void hasZeroDispatchesInA32DayJulyWindow(String featureKey) {
+        // 32-day window: observation began 2026-07-01, judged on 2026-08-02.
+        seasonalFeatureKey = featureKey;
+        fixedWindowStart = Instant.parse("2026-07-01T00:00:00Z");
+        collector = new UsageStatisticsCollector(InstantSource.fixed(fixedWindowStart));
+    }
+
+    @When("Marco requests the dead-flag report")
+    @When("Marco reads the dead-flag report")
+    public void marcoRequestsTheDeadFlagReport() {
+        deadFlagReport = DeadFlagReport.from(collector.snapshot(), compiledInventory());
+    }
+
+    @Then("{string} is listed as a removal candidate")
+    public void isListedAsARemovalCandidate(String featureKey) {
+        assertThat(deadFlagReport.removalCandidates()).contains(featureKey);
+    }
+
+    @And("the report states the observation window start")
+    public void theReportStatesTheObservationWindowStart() {
+        assertThat(deadFlagReport.windowStart()).isBetween(beforeCollectorCreated, Instant.now());
+    }
+
+    @Then("{string} is not listed")
+    public void isNotListed(String featureKey) {
+        assertThat(deadFlagReport.removalCandidates()).doesNotContain(featureKey);
+    }
+
+    @Then("the entry shows the exact window so he can defer deletion of a seasonal flag")
+    public void theEntryShowsTheExactWindowForDeferralJudgment() {
+        assertThat(deadFlagReport.removalCandidates()).contains(seasonalFeatureKey);
+        assertThat(deadFlagReport.windowStart()).isEqualTo(fixedWindowStart);
+    }
+
+    /** The compiled "what exists" side: the real generated-registry seam, reused not rebuilt. */
+    private static List<FeatureMetadata<?>> compiledInventory() {
+        List<FeatureMetadata<?>> inventory = new ArrayList<>();
+        ServiceLoader.load(FeatureMetadata.class).forEach(inventory::add);
+        return inventory;
     }
 
     /** One collector-backed dispatcher per scenario, with creation time bounded for window-start assertions. */

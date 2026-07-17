@@ -7,3 +7,5 @@ com.flagzen.acceptance.fixtures.RateLimiterMetadata
 com.flagzen.acceptance.fixtures.SamplingStrategyMetadata
 com.flagzen.acceptance.fixtures.PricingTierMetadata
 com.flagzen.acceptance.fixtures.ShippingMethodMetadata
+com.flagzen.acceptance.fixtures.LegacyInvoiceFormatMetadata
+com.flagzen.acceptance.fixtures.YearEndStatementsMetadata
