@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-_REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+_REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 _FEATURE_DIR = _REPO_ROOT / "tests" / "acceptance" / "flagzen-hooks"
 _RESULTS_DIR = (
     _REPO_ROOT / "flagzen-acceptance-tests" / "build" / "test-results" / "test"
