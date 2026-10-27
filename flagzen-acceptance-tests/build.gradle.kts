@@ -9,6 +9,10 @@ dependencies {
     testImplementation(project(":flagzen-test"))
     testImplementation(project(":flagzen-spring"))
     testImplementation(project(":flagzen-openfeature"))
+    // Cross-module acceptance fixtures: separate Gradle subprojects so the
+    // variant is genuinely compiled in a different module than its feature.
+    testImplementation(project(":flagzen-acceptance-tests:fixtures-api"))
+    testImplementation(project(":flagzen-acceptance-tests:fixtures-impl-a"))
     testImplementation("dev.openfeature:sdk:1.12.2")
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -34,7 +38,8 @@ tasks.withType<Test> {
         rootProject.projectDir.resolve("tests/acceptance/flagzen-multi-value-variant").absolutePath,
         rootProject.projectDir.resolve("tests/acceptance/flagzen-spring").absolutePath,
         rootProject.projectDir.resolve("tests/acceptance/flagzen-openfeature").absolutePath,
-        rootProject.projectDir.resolve("tests/acceptance/flagzen-hooks").absolutePath
+        rootProject.projectDir.resolve("tests/acceptance/flagzen-hooks").absolutePath,
+        rootProject.projectDir.resolve("tests/acceptance/flagzen-cross-module").absolutePath
     ).joinToString(","))
     systemProperty("cucumber.glue", "com.flagzen.acceptance.steps")
     systemProperty("cucumber.plugin", "pretty")
