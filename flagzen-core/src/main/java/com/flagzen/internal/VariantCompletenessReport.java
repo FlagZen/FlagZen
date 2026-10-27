@@ -42,8 +42,12 @@ final class VariantCompletenessReport {
      *
      * @param allMetadata       every discovered metadata, in discovery order
      * @param implementedValues the variant values the MERGED catalog serves for a feature,
-     *                          applied only to a feature that could be reported, so no
-     *                          feature's own supplier map is read earlier than before
+     *                          applied only to a feature that could be reported. Metadata
+     *                          reporting no declared values -- generated before 1.2.0, or
+     *                          hand-written -- is therefore never read here and keeps the
+     *                          first-proxy timing of ADR-031 decision 7; metadata that does
+     *                          report declared values has its own supplier map read at
+     *                          catalog build
      */
     static void report(Collection<FeatureMetadata<?>> allMetadata,
                        Function<FeatureMetadata<?>, Set<String>> implementedValues) {

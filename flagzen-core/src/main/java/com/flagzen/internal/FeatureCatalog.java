@@ -72,8 +72,8 @@ public final class FeatureCatalog {
         // value no module implements is a fact of the assembled classpath, so an operator
         // can learn it at startup rather than from the first dispatch that selects it.
         VariantCompletenessReport.report(metadataByType.values(),
-                candidate -> mergeVariants(candidate,
-                        contributionsByFeature.getOrDefault(candidate.featureType(), List.of())).keySet());
+                candidate -> implementedValues(candidate,
+                        contributionsByFeature.getOrDefault(candidate.featureType(), List.of())));
         return new FeatureCatalog(metadataByType, contributionsByFeature);
     }
 
@@ -153,6 +153,19 @@ public final class FeatureCatalog {
                     .add(contribution);
         }
         return byFeature;
+    }
+
+    /**
+     * The variant values the merged map will serve for a feature: its own keys plus every
+     * contributed key. Equal to the merge's key set, because claiming a value only ever adds
+     * a key or keeps the incumbent, but computed without the merge's warnings so that a
+     * conflict is not reported once here and again when the proxy is created.
+     */
+    private static Set<String> implementedValues(FeatureMetadata<?> metadata,
+                                                 List<VariantContribution<?>> contributions) {
+        Set<String> values = new TreeSet<>(metadata.variantSuppliers().keySet());
+        contributions.forEach(contribution -> values.addAll(contribution.variantSuppliers().keySet()));
+        return values;
     }
 
     /**

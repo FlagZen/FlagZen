@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import java.util.logging.Handler;
+import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
@@ -177,6 +178,60 @@ class FeatureCatalogTest {
 
         assertThat(unpublishedFirst).isEqualTo(checkoutFirst);
         assertThat(checkoutFirst.indexOf("'ZED'")).isLessThan(checkoutFirst.indexOf("'ALPHA'"));
+    }
+
+    @Test
+    void declaredValuesNoModuleImplementsAreReportedOnceInDeclarationOrder() {
+        FeatureCatalog.of(List.of(declaringMetadata(List.of("PREMIUM", "CLASSIC", "STREAMLINED"))),
+                List.of(contribution("impl.Streamlined", Map.of("STREAMLINED", STREAMLINED))));
+
+        assertThat(warnings).singleElement().satisfies(warning -> {
+            assertThat(warning.getLevel()).isEqualTo(Level.WARNING);
+            assertThat(warning.getMessage()).contains(
+                    "flag 'checkout'", Checkout.class.getName(),
+                    "variant value(s) PREMIUM, CLASSIC,", "implemented: STREAMLINED.");
+        });
+    }
+
+    @Test
+    void everyCatalogBuildReportsAgainRatherThanOncePerProcess() {
+        FeatureCatalog.of(List.of(declaringMetadata(List.of("CLASSIC"))), List.of());
+        FeatureCatalog.of(List.of(declaringMetadata(List.of("CLASSIC"))), List.of());
+
+        assertThat(warnings).hasSize(2);
+        assertThat(warnings.get(1).getMessage()).isEqualTo(warnings.get(0).getMessage());
+    }
+
+    @Test
+    void aFeatureWithNothingImplementedIsReportedAsImplementingNone() {
+        FeatureCatalog.of(List.of(declaringMetadata(List.of("CLASSIC"))), List.of());
+
+        assertThat(warnings).singleElement()
+                .satisfies(warning -> assertThat(warning.getMessage()).contains("implemented: (none)."));
+    }
+
+    @Test
+    void aFeatureThatContributionsCompleteIsNotReported() {
+        FeatureCatalog.of(List.of(declaringMetadata(List.of("CLASSIC", "STREAMLINED"))),
+                List.of(contribution("impl.Classic", Map.of("CLASSIC", CLASSIC)),
+                        contribution("impl.Streamlined", Map.of("STREAMLINED", STREAMLINED))));
+
+        assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    void aFeatureWithADefaultVariantIsNotReported() {
+        FeatureCatalog.of(List.of(new DefaultingCheckoutMetadata(declaringMetadata(List.of("CLASSIC")))), List.of());
+
+        assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    void metadataReportingNoDeclaredValuesIsNotReported() {
+        FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())), List.of());
+        FeatureCatalog.of(List.of(declaringMetadata(List.of())), List.of());
+
+        assertThat(warnings).isEmpty();
     }
 
     private static String refusalOf(List<FeatureMetadata<?>> metadata, List<VariantContribution<?>> contributions) {
@@ -363,6 +418,45 @@ class FeatureCatalogTest {
         @Override
         public Supplier<Checkout> defaultVariantSupplier() {
             return delegate.defaultVariantSupplier();
+        }
+
+        @Override
+        public Checkout createProxy(FlagProvider flagProvider, Map<String, Supplier<Checkout>> suppliers,
+                                    Supplier<Checkout> defaultVariant) {
+            return delegate.createProxy(flagProvider, suppliers, defaultVariant);
+        }
+    }
+
+    /** The same feature, shipping a {@code @DefaultVariant}. */
+    private record DefaultingCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
+        @Override
+        public Class<Checkout> featureType() {
+            return delegate.featureType();
+        }
+
+        @Override
+        public String flagKey() {
+            return delegate.flagKey();
+        }
+
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return delegate.fallbackStrategy();
+        }
+
+        @Override
+        public Map<String, Supplier<Checkout>> variantSuppliers() {
+            return delegate.variantSuppliers();
+        }
+
+        @Override
+        public Supplier<Checkout> defaultVariantSupplier() {
+            return CLASSIC;
+        }
+
+        @Override
+        public Optional<List<String>> declaredVariantValues() {
+            return delegate.declaredVariantValues();
         }
 
         @Override
