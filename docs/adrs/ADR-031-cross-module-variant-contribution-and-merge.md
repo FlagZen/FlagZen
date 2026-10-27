@@ -201,7 +201,7 @@ contributes no name to compare against.
   variants and the unnamed package: `ContributionGenerationTest`.
 
 - Cross-module dispatch and the refusal that still names the contributed value among the
-  known variants: `tests/acceptance/flagzen-cross-module/cross-module-variant-dispatch.feature`.
+  known variants: `tests/acceptance/flagzen-cross-module/milestone-1-cross-module-dispatch.feature`.
 - Same-module dispatch with the contribution present and deduplicated, producing no
   warning: measured against the `flagzen-examples` output.
 - Hand-written pre-1.2 metadata that overrides neither `variantClassNames()` nor
