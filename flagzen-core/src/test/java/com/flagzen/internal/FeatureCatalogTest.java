@@ -94,7 +94,7 @@ class FeatureCatalogTest {
     void sameClassReachingTheCatalogByBothRoutesIsMergedSilently() {
         var catalog = FeatureCatalog.of(
                 List.of(metadata(Map.of("CLASSIC", CLASSIC), Map.of("CLASSIC", "app.Classic"))),
-                List.of(contribution("app.Classic", Map.of("CLASSIC", RIVAL))));
+                List.of(new StubContribution<>(Checkout.class, "app.Classic", Map.of("CLASSIC", RIVAL), true, false)));
 
         Map<String, Supplier<?>> merged = catalog.variantSuppliersFor(Checkout.class);
 
@@ -232,6 +232,68 @@ class FeatureCatalogTest {
         FeatureCatalog.of(List.of(declaringMetadata(List.of())), List.of());
 
         assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    void aContributionCompiledWithoutItsOrderedFeatureIsRefusedNamingTheLimitation() {
+        assertThatThrownBy(() -> FeatureCatalog.of(List.of(new OrderedCheckoutMetadata(metadata(Map.of(), Map.of()))),
+                List.of(new StubContribution<>(Checkout.class, "impl.Streamlined",
+                        Map.of("STREAMLINED", STREAMLINED), false, false))))
+                .isInstanceOf(FlagZenException.class)
+                .hasMessageContaining(Checkout.class.getName() + " (flag 'checkout') <- impl.Streamlined, value(s) STREAMLINED")
+                .hasMessageContaining("that feature chooses between its variants by condition or order");
+    }
+
+    @Test
+    void anOrderedFeaturesOwnVariantAnnouncingItselfIsAdmitted() {
+        var catalog = FeatureCatalog.of(List.of(new OrderedCheckoutMetadata(metadata(Map.of(), Map.of()))),
+                List.of(new StubContribution<>(Checkout.class, "app.Classic",
+                        Map.of("CLASSIC", CLASSIC), true, true)));
+
+        assertThat(catalog.variantSuppliersFor(Checkout.class).get("CLASSIC")).isSameAs(CLASSIC);
+    }
+
+    @Test
+    void aConditionOnlyVariantFromAnotherModuleIsRefusedRatherThanIgnored() {
+        assertThatThrownBy(() -> FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())),
+                List.of(new StubContribution<>(Checkout.class, "impl.Conditioned", Map.of(), false, true))))
+                .isInstanceOf(FlagZenException.class)
+                .hasMessageContaining("<- impl.Conditioned, value(s) (none, condition only)")
+                .hasMessageContaining("the contributing variant declares its own dispatch order or condition");
+    }
+
+    @Test
+    void aContributedVariantDeclaringItsOwnOrderIsRefusedEvenForAValueFeature() {
+        assertThatThrownBy(() -> FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())),
+                List.of(new StubContribution<>(Checkout.class, "impl.Premium",
+                        Map.of("PREMIUM", RIVAL), false, true))))
+                .isInstanceOf(FlagZenException.class)
+                .hasMessageContaining("impl.Premium, value(s) PREMIUM")
+                .hasMessageContaining("the contributing variant declares its own dispatch order or condition");
+    }
+
+    @Test
+    void aPlainContributionFromAnotherModuleToAValueFeatureIsAdmitted() {
+        var catalog = FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())),
+                List.of(new StubContribution<>(Checkout.class, "impl.Streamlined",
+                        Map.of("STREAMLINED", STREAMLINED), false, false)));
+
+        assertThat(catalog.variantSuppliersFor(Checkout.class)).containsOnlyKeys("STREAMLINED");
+    }
+
+    @Test
+    void everyUnevaluableContributionIsListedOnceSortedWhateverTheDiscoveryOrder() {
+        FeatureMetadata<?> ordered = new OrderedCheckoutMetadata(metadata(Map.of(), Map.of()));
+        VariantContribution<?> zed = new StubContribution<>(Checkout.class, "impl.Zed", Map.of("ZED", RIVAL), false, false);
+        VariantContribution<?> alpha = new StubContribution<>(Checkout.class, "impl.Alpha", Map.of("ALPHA", CLASSIC), false, false);
+
+        String zedFirst = refusalOf(List.of(ordered), List.of(zed, alpha));
+        String alphaFirst = refusalOf(List.of(ordered), List.of(alpha, zed));
+
+        assertThat(zedFirst).isEqualTo(alphaFirst).contains("2 variant(s)");
+        assertThat(zedFirst.indexOf("1. " + Checkout.class.getName() + " (flag 'checkout') <- impl.Alpha"))
+                .isNotNegative()
+                .isLessThan(zedFirst.indexOf("2. " + Checkout.class.getName() + " (flag 'checkout') <- impl.Zed"));
     }
 
     private static String refusalOf(List<FeatureMetadata<?>> metadata, List<VariantContribution<?>> contributions) {
@@ -427,6 +489,45 @@ class FeatureCatalogTest {
         }
     }
 
+    /** The same feature, dispatching by condition or order. */
+    private record OrderedCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
+        @Override
+        public Class<Checkout> featureType() {
+            return delegate.featureType();
+        }
+
+        @Override
+        public String flagKey() {
+            return delegate.flagKey();
+        }
+
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return delegate.fallbackStrategy();
+        }
+
+        @Override
+        public Map<String, Supplier<Checkout>> variantSuppliers() {
+            return delegate.variantSuppliers();
+        }
+
+        @Override
+        public Supplier<Checkout> defaultVariantSupplier() {
+            return delegate.defaultVariantSupplier();
+        }
+
+        @Override
+        public boolean orderedDispatch() {
+            return true;
+        }
+
+        @Override
+        public Checkout createProxy(FlagProvider flagProvider, Map<String, Supplier<Checkout>> suppliers,
+                                    Supplier<Checkout> defaultVariant) {
+            return delegate.createProxy(flagProvider, suppliers, defaultVariant);
+        }
+    }
+
     /** The same feature, shipping a {@code @DefaultVariant}. */
     private record DefaultingCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
         @Override
@@ -495,8 +596,25 @@ class FeatureCatalogTest {
         }
     }
 
+    /**
+     * Carries both compile-time facts the real generated contribution reports, so a stub
+     * can never admit a contribution the real one would have been refused for.
+     */
     private record StubContribution<T>(Class<T> featureType, String contributingClassName,
-                                       Map<String, Supplier<T>> variantSuppliers)
+                                       Map<String, Supplier<T>> variantSuppliers,
+                                       boolean featureVisibleAtCompileTime,
+                                       boolean declaresConditionOrOrder)
             implements VariantContribution<T> {
+
+        /**
+         * A plain contribution from another module: compiled without its feature and
+         * declaring neither an order nor a condition, which is what the merge tests here
+         * are about. A test about the unevaluable-contribution refusal, or about a feature's
+         * own variant announcing itself, states both facts explicitly.
+         */
+        StubContribution(Class<T> featureType, String contributingClassName,
+                         Map<String, Supplier<T>> variantSuppliers) {
+            this(featureType, contributingClassName, variantSuppliers, false, false);
+        }
     }
 }

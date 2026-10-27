@@ -92,6 +92,118 @@ class ContributionGenerationTest {
                 .isEqualTo("com.example.impl.RecordCheckout_CheckoutFlow_FlagZenContribution\n");
     }
 
+    @Test
+    void aPlainVariantCompiledWithItsFeatureAnnouncesBothCompileTimeFacts() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(), variant("PlainCheckout", "@Variant(value = \"PLAIN\", of = CheckoutFlow.class)"));
+
+        assertThat(compilation).succeeded();
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.PlainCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .containsMatch("featureVisibleAtCompileTime\\(\\) \\{\\s+return true;");
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.PlainCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return false;");
+    }
+
+    @Test
+    void aVariantDeclaringAnOrderAnnouncesIt() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(),
+                        variant("FirstCheckout", "@Variant(value = \"FIRST\", of = CheckoutFlow.class, order = 1)"));
+
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.FirstCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
+    }
+
+    @Test
+    void aVariantDeclaringAnOrderButNoValueIsStillAnnounced() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(), variant("LastCheckout", "@Variant(of = CheckoutFlow.class, order = 3)"));
+
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.LastCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.LastCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .contains("return Map.of()");
+    }
+
+    @Test
+    void aVariantDeclaringAConditionButNoValueIsStillAnnounced() {
+        JavaFileObject predicate = JavaFileObjects.forSourceString("com.example.impl.IsEnterprise", """
+                package com.example.impl;
+
+                import java.util.function.Predicate;
+
+                public class IsEnterprise implements Predicate<String> {
+                    @Override
+                    public boolean test(String s) { return "enterprise".equals(s); }
+                }
+                """);
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(), predicate, variant("EnterpriseCheckout",
+                        "@Variant(of = CheckoutFlow.class, when = @com.flagzen.Condition(matches = IsEnterprise.class))"));
+
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.EnterpriseCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
+    }
+
+    @Test
+    void aValueAnnotationJoinedByAnOrderOnlyAnnotationAnnouncesTheOrder() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(), variant("MixedCheckout",
+                        "@Variant(value = \"MIXED\", of = CheckoutFlow.class)\n@Variant(of = CheckoutFlow.class, order = 2)"));
+
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.MixedCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.MixedCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .contains("\"MIXED\"");
+    }
+
+    @Test
+    void anOrderOnlyAnnotationJoinedByAValueAnnotationAnnouncesTheOrder() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(), variant("ReversedCheckout",
+                        "@Variant(of = CheckoutFlow.class, order = 2)\n@Variant(value = \"REVERSED\", of = CheckoutFlow.class)"));
+
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.ReversedCheckout_CheckoutFlow_FlagZenContribution")
+                .contentsAsUtf8String()
+                .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
+    }
+
+    private static JavaFileObject variant(String simpleName, String annotation) {
+        return JavaFileObjects.forSourceString("com.example.impl." + simpleName, """
+                package com.example.impl;
+
+                import com.example.api.CheckoutFlow;
+                import com.flagzen.Variant;
+
+                %s
+                public class %s implements CheckoutFlow {
+                }
+                """.formatted(annotation, simpleName));
+    }
+
     private static JavaFileObject publicFeature() {
         return JavaFileObjects.forSourceString(
                 "com.example.api.CheckoutFlow",

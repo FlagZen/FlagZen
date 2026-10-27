@@ -56,7 +56,7 @@ Maps one or more flag values to a variant implementation class. A feature requir
 | `booleanValue` | `String`       | `""` (empty)         | Boolean variant value: `"true"` or `"false"`. Empty string means not set.                        |
 | `of`           | `Class<?>`     | `void.class`         | The feature interface this variant belongs to. Required.                                         |
 | `when`         | `@Condition`   | `@Condition` (empty) | Condition predicate for conditional dispatch. See [`@Condition`](#condition) below.              |
-| `order`        | `int`          | `Integer.MAX_VALUE`  | Evaluation order (ascending, first match wins). Required when mixing exact matches + conditions. |
+| `order`        | `int`          | `Integer.MAX_VALUE`  | Evaluation order (ascending, first match wins). Required when mixing exact matches + conditions. Not available cross-module: see below. |
 
 ### Constraints
 
@@ -68,6 +68,24 @@ Maps one or more flag values to a variant implementation class. A feature requir
 - Variant values must be unique across all `@Variant` annotations for the same feature
 - No two variants may share the same `order` value within a feature
 - Cannot be used on abstract classes or inner classes
+
+### Condition and order are same-module only (1.2.0)
+
+A feature that selects its variants by `when` or `order` has its variants **and** their
+predicates baked into its generated proxy when its own module is compiled. That proxy
+never reads a variant map, so a variant compiled in another module could never be
+evaluated. Two rules follow, both enforced at startup with a `FlagZenException` that
+names the contributing class, the feature, its flag key and the value:
+
+- A variant of a condition- or `order`-based feature must live in **the module that owns
+  the feature**.
+- A variant compiled in another module **may not declare `order` or `when`**. A
+  cross-module contribution travels as a variant value and a supplier, which can carry
+  neither.
+
+The remedies the message offers are the two above: move the class into the feature's own
+module, or remove `order` and `when` so the feature dispatches by variant value alone.
+An ordered variant living in its own feature's module is unaffected.
 
 ### Compile-Time Validation
 

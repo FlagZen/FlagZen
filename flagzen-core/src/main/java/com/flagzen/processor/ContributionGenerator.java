@@ -37,10 +37,18 @@ final class ContributionGenerator {
      * @param featurePackageName package of the target feature interface
      * @param featureSimpleName simple name of the target feature interface
      * @param variants the value-carrying variant models this class declares for that feature
+     * @param featureVisibleAtCompileTime whether the target feature's own source was being
+     *                                    compiled in the same round as this variant, which
+     *                                    is what decides whether the feature's proxy could
+     *                                    have baked this variant in
+     * @param conditionWithoutValue whether an annotation of this class for this feature
+     *                              declares a condition or order but no value, so it carries
+     *                              no supplier and is visible only through this flag
      */
     record ContributionModel(String variantPackageName, String variantQualifiedName,
                              String variantSimpleName, String featurePackageName,
-                             String featureSimpleName, List<VariantModel> variants) {
+                             String featureSimpleName, List<VariantModel> variants,
+                             boolean featureVisibleAtCompileTime, boolean conditionWithoutValue) {
 
         /**
          * Returns this model with another annotation's variants for the same
@@ -53,7 +61,19 @@ final class ContributionGenerator {
             List<VariantModel> combined = new ArrayList<>(variants);
             combined.addAll(additional.variants());
             return new ContributionModel(variantPackageName, variantQualifiedName, variantSimpleName,
-                    featurePackageName, featureSimpleName, List.copyOf(combined));
+                    featurePackageName, featureSimpleName, List.copyOf(combined),
+                    featureVisibleAtCompileTime, conditionWithoutValue || additional.conditionWithoutValue());
+        }
+
+        /**
+         * Returns true when any of this class's annotations for this feature declares a
+         * dispatch order or a condition. Read from the same models the suppliers are built
+         * from, so the announcement and the values it carries cannot disagree.
+         */
+        boolean declaresConditionOrOrder() {
+            return conditionWithoutValue || variants.stream()
+                    .anyMatch(variant -> variant.condition() != null
+                            || variant.order() != Integer.MAX_VALUE);
         }
 
         /** Returns the name of the generated contribution class. */
@@ -99,10 +119,24 @@ final class ContributionGenerator {
                         .returns(String.class)
                         .addStatement("return $S", model.variantQualifiedName())
                         .build())
+                .addMethod(buildFlagMethod("featureVisibleAtCompileTime",
+                        model.featureVisibleAtCompileTime()))
+                .addMethod(buildFlagMethod("declaresConditionOrOrder",
+                        model.declaresConditionOrOrder()))
                 .addMethod(buildVariantSuppliersMethod(model, variantType, supplierType, suppliersMapType))
                 .build();
 
         return JavaFile.builder(model.variantPackageName(), contributionClass).build();
+    }
+
+    /** Emits one boolean SPI method whose answer is fixed when this module is compiled. */
+    private MethodSpec buildFlagMethod(String name, boolean value) {
+        return MethodSpec.methodBuilder(name)
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(boolean.class)
+                .addStatement("return $L", value)
+                .build();
     }
 
     private MethodSpec buildVariantSuppliersMethod(ContributionModel model, ClassName variantType,

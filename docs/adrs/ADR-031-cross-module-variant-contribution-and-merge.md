@@ -130,6 +130,53 @@ the feature's compilation can never enumerate them.
    model and message rendering in as well would make the catalog the god object this
    design created it to avoid.
 
+16. **A contribution a condition-ordered feature can never evaluate is refused at
+   startup.** `FeatureCatalog` refuses a contribution `C` for feature `F` if and only if
+   `!C.featureVisibleAtCompileTime()` **and** (`F.orderedDispatch()` **or**
+   `C.declaresConditionOrOrder()`). Everything else merges exactly as rule 11 says.
+   Two unevaluable shapes are closed by that one rule: a target whose proxy is baked
+   and never reads the merged map, and a contribution declaring an order or condition
+   the `(value -> supplier)` carrier cannot hold. Both ends are needed, because
+   shipping only the target-side half would leave a declared order silently discarded
+   inside the very capability this feature adds. A `@Variant` that declares a condition
+   or order but no value carries no supplier, yet it is still announced -- with an empty
+   map and `declaresConditionOrOrder() == true` -- so from another module it is refused
+   rather than never seen.
+
+17. **Visibility, not module identity, is the discriminator.**
+   `VariantContribution.featureVisibleAtCompileTime()` reports one property: the
+   target's `@Feature` element was present in the SAME annotation-processing round as
+   the variant. That is exactly the condition under which the feature pass collected
+   the variant and `ProxyGenerator` baked it into the feature's own proxy. When it is
+   true for an ordered target, the contribution is IGNORED in silence -- it is that
+   feature's own variant announcing itself twice, dispatch for it is byte-identical to
+   v1.1.x, and refusing it would stop startup for every ordered feature that exists
+   today.
+
+18. **`featureVisibleAtCompileTime()` and `declaresConditionOrOrder()` are ABSTRACT**
+   members of `VariantContribution`, not defaults. ADR-025's default-method-only rule
+   binds `FeatureMetadata`, a released SPI; `VariantContribution` is new and unreleased
+   in 1.2.0 and every implementation is generated from source in the same build.
+   Neither member has a safe default: `true` for visibility silently drops a genuine
+   cross-module contribution, `false` wrongly refuses every same-module ordered
+   variant, and `false` for `declaresConditionOrOrder()` silently discards a declared
+   predicate. A stale compiled contribution fails loudly with `AbstractMethodError`.
+
+19. **`FeatureMetadata.orderedDispatch()`** is a new default method returning `false`,
+   generated from `FeatureModel.hasOrderedDispatch()` -- the same compile-time
+   predicate `ProxyGenerator` chooses the baked proxy by, so the metadata's self-report
+   and the proxy's shape cannot diverge. `metadataVersion()` is NOT bumped: version 3
+   names one complete generation of members and only part of it exists.
+
+20. **One refusal lists every unevaluable pair**, numbered and sorted by feature type
+   name then contributing class name, so the message is byte-identical across runs and
+   `ServiceLoader` provider order cannot reach it. It is decided once while the catalog
+   is built, before any proxy exists, so nothing on the dispatch path changes. This
+   refusal runs before admission (rule 14): a classpath carrying both kinds of problem
+   reports the unevaluable contributions first, and the admission problems after they
+   are fixed. Two refusals in sequence, not one, is the accepted cost of judging the
+   unevaluable pairs before admission reads their variant values.
+
 ### Why order-independence needs an explicit rule
 
 `ServiceLoader` provider order follows classpath order, which is unspecified across
@@ -211,11 +258,23 @@ in every environment.
   and the conflict warned about, because replacing a feature's own baked variant on a
   guess would change dispatch silently.
 
-One gap is not yet loud: a feature whose own module has an ordered (condition-based)
-variant gets an ordered proxy, which ignores the variant map, so a contribution to it is
-merged and then never consulted. The runtime cannot detect this until
-`FeatureMetadata.orderedDispatch()` exists; value 6 of this feature refuses such a
-contribution at startup.
+A contribution to a condition-ordered feature used to be merged and then never
+consulted, surfacing much later as an unmatched-variant error that named neither the
+module nor the limitation. Decisions 16-20 close that gap: it is now refused at
+startup, naming the contributing class, the feature, its flag, the value, the
+limitation and both remedies.
+
+One case remains admitted and is NOT pre-empted here: a target whose metadata predates
+this generator reports `orderedDispatch() == false`, so a contribution to it is merged
+and may still be ignored in silence. The runtime cannot tell "not ordered" from "not
+reported" without the version-3 bump, and that case belongs to the pre-version-3
+startup refusal of this feature's shared design
+(`docs/feature/flagzen-cross-module/architecture/brief.md`). Risk owner: the value that
+bumps the metadata version to 3.
+
+Also out of scope and unchanged: an in-module `@Variant(value = ..., when = ...)` where
+no variant declares an order produces a map-based proxy that ignores the predicate.
+That is pre-existing v1.1.x behaviour with no cross-module component.
 
 Not introduced here, because nothing would read them yet: the
 `GeneratedFeatureDescriptor`, the cross-module declaration key, the compile-time
@@ -240,6 +299,11 @@ nothing.
   per startup, unnamed incumbent, unknown target, late-populated metadata,
   duplicate-metadata refusal): `FeatureCatalogTest`. Generated contribution source and service file, including record
   variants and the unnamed package: `ContributionGenerationTest`.
+
+- The refusal of an unevaluable contribution (decisions 16-20), its one-message numbered
+  report, its classpath-independent order, and the ignore-when-visible branch that keeps
+  a same-module ordered variant dispatching:
+  `tests/acceptance/flagzen-cross-module/milestone-6-condition-ordered-refusal.feature`.
 
 - Cross-module dispatch and the refusal that still names the contributed value among the
   known variants: `tests/acceptance/flagzen-cross-module/milestone-1-cross-module-dispatch.feature`.

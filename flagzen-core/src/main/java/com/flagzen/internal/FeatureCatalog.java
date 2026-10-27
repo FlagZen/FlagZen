@@ -6,6 +6,7 @@ import com.flagzen.spi.VariantContribution;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +64,10 @@ public final class FeatureCatalog {
         Map<Class<?>, FeatureMetadata<?>> metadataByType = indexMetadata(metadata);
         Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature =
                 groupContributions(metadataByType, contributions);
+        // Decided before admission, because an unevaluable contribution is wrong whatever
+        // value it claims: a refusal about the claimed value would send the operator after
+        // a declaration that is not the problem.
+        refuseUnevaluableContributions(metadataByType, contributionsByFeature);
         // Admission is decided here, while the catalog is assembled, not on the merge path:
         // the claims are fully known from the metadata and the contributions alone, and a
         // conflict discovered later would reach the operator as a dispatch anomaly instead
@@ -219,6 +224,88 @@ public final class FeatureCatalog {
         // its metadata entry and its own contribution, which is every same-module variant.
         // A competing named claim cannot reach this point: admission refused it when the
         // catalog was built.
+    }
+
+    /**
+     * Refuses, in one message, every contribution on this classpath that the feature it
+     * targets could never evaluate.
+     *
+     * <p>A contribution is unevaluable when its target feature was NOT compiled alongside
+     * it and either side carries a predicate: the target dispatches by condition or order,
+     * so its proxy is baked and never reads the merged map, or the contribution itself
+     * declares an order or condition the (value -&gt; supplier) carrier cannot hold.
+     *
+     * <p>A contribution whose target WAS visible at compile time is left alone even for an
+     * ordered feature. It is the feature's own variant announcing itself a second time, is
+     * already baked into that feature's proxy, and dispatch for it stays byte-identical to
+     * v1.1.x. Refusing it would stop startup for every ordered feature that exists today.
+     */
+    private static void refuseUnevaluableContributions(
+            Map<Class<?>, FeatureMetadata<?>> metadataByType,
+            Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature) {
+        List<String> entries = new ArrayList<>();
+        contributionsByFeature.forEach((featureType, forFeature) -> {
+            FeatureMetadata<?> metadata = metadataByType.get(featureType);
+            forFeature.stream()
+                    .filter(contribution -> isUnevaluable(metadata, contribution))
+                    .map(contribution -> unevaluableEntry(metadata, contribution))
+                    .forEach(entries::add);
+        });
+        if (entries.isEmpty()) {
+            return;
+        }
+        // Sorted, not discovery-ordered: the entry text begins with the feature type name
+        // and continues with the contributing class name, so one sort gives exactly the
+        // reported order the operator can diff between two identical deployments.
+        entries.sort(Comparator.naturalOrder());
+        throw unevaluableContributions(entries);
+    }
+
+    private static boolean isUnevaluable(FeatureMetadata<?> metadata, VariantContribution<?> contribution) {
+        if (contribution.featureVisibleAtCompileTime()) {
+            return false;
+        }
+        return metadata.orderedDispatch() || contribution.declaresConditionOrOrder();
+    }
+
+    /**
+     * Renders one offending pair as a single line beginning with the feature type name, so
+     * the line is both the sort key and what the operator reads.
+     */
+    private static String unevaluableEntry(FeatureMetadata<?> metadata, VariantContribution<?> contribution) {
+        Set<String> keys = new TreeSet<>(contribution.variantSuppliers().keySet());
+        String values = keys.isEmpty() ? "(none, condition only)" : String.join(", ", keys);
+        String limitation = metadata.orderedDispatch()
+                ? "that feature chooses between its variants by condition or order"
+                : "the contributing variant declares its own dispatch order or condition";
+        return "%s (flag '%s') <- %s, value(s) %s: %s".formatted(
+                metadata.featureType().getName(), metadata.flagKey(),
+                contribution.contributingClassName(), values, limitation);
+    }
+
+    /**
+     * One refusal for every unevaluable contribution this classpath carries, numbered, so
+     * an operator fixes all of them before restarting rather than one per restart.
+     */
+    private static FlagZenException unevaluableContributions(List<String> entries) {
+        StringBuilder numbered = new StringBuilder();
+        for (int index = 0; index < entries.size(); index++) {
+            numbered.append("  ").append(index + 1).append(". ").append(entries.get(index)).append('\n');
+        }
+        return new FlagZenException("""
+                WHAT: %d variant(s) contributed from another module can never be evaluated by \
+                the feature they target:
+                %s\
+                WHY: a feature that dispatches by condition or order fixes its variants AND \
+                their predicates when its own module is compiled, and its generated proxy \
+                never reads a variant map; a contribution travels as a variant value and a \
+                supplier, which can carry neither an order nor a condition. Either way the \
+                contributed variant can never be evaluated, so merging it would leave it \
+                permanently unreachable in silence.
+                HOW: move the contributing class into the module that owns the feature, or \
+                remove the order and when attributes so the feature dispatches by variant \
+                value alone."""
+                .formatted(entries.size(), numbered));
     }
 
     private static void warnUnknownTarget(VariantContribution<?> contribution) {

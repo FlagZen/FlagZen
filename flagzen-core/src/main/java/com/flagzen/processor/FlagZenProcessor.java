@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -102,18 +103,30 @@ public class FlagZenProcessor extends AbstractProcessor {
      */
     private void processContributions(RoundEnvironment roundEnv) {
         Map<String, ContributionGenerator.ContributionModel> contributions = new LinkedHashMap<>();
+        // The features whose own source is being compiled in THIS round. A variant whose
+        // target is in this set was also collected by the feature pass above and baked into
+        // that feature's proxy; one outside it reaches the feature only as a compiled jar,
+        // and an ordered proxy there can never evaluate it.
+        Set<String> featuresCompiledHere = new LinkedHashSet<>();
+        for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
+            if (element instanceof TypeElement featureElement) {
+                featuresCompiledHere.add(featureElement.getQualifiedName().toString());
+            }
+        }
         for (Element element : roundEnv.getElementsAnnotatedWith(Variant.class)) {
-            collectContribution(element, element.getAnnotation(Variant.class), contributions);
+            collectContribution(element, element.getAnnotation(Variant.class),
+                    featuresCompiledHere, contributions);
         }
         for (Element element : roundEnv.getElementsAnnotatedWith(Variants.class)) {
             for (Variant variantAnnotation : element.getAnnotation(Variants.class).value()) {
-                collectContribution(element, variantAnnotation, contributions);
+                collectContribution(element, variantAnnotation, featuresCompiledHere, contributions);
             }
         }
         contributions.values().forEach(this::generateContribution);
     }
 
     private void collectContribution(Element element, Variant variantAnnotation,
+                                     Set<String> featuresCompiledHere,
                                      Map<String, ContributionGenerator.ContributionModel> contributions) {
         TypeElement variantElement = asContributingClass(element);
         if (variantElement == null) {
@@ -128,18 +141,29 @@ public class FlagZenProcessor extends AbstractProcessor {
         ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement);
         List<VariantModel> variants = buildValueVariantModels(variantAnnotation, featureType,
                 qualifiedName, conditionModel, variantAnnotation.order());
-        // A contribution is keyed by a variant value, so a condition-only @Variant and a
-        // malformed one contribute nothing. extractConditionModel above still reports a
-        // malformed @Condition: for a cross-module variant that is the only report, and for
+        // A malformed @Variant contributes nothing. extractConditionModel above still reports
+        // a malformed @Condition: for a cross-module variant that is the only report, and for
         // a same-module one the feature pass reports it a second time.
-        if (variants == null || variants.isEmpty()) {
+        if (variants == null) {
             return;
         }
-        mergeContribution(variantElement, featureElement, variants, contributions);
+        // A condition-only @Variant carries no value and so no supplier, but it is still
+        // announced: from another module it is exactly what a startup refusal must see, or
+        // it would be ignored without a word.
+        boolean conditionWithoutValue = variants.isEmpty()
+                && (conditionModel != null || variantAnnotation.order() != Integer.MAX_VALUE);
+        if (variants.isEmpty() && !conditionWithoutValue) {
+            return;
+        }
+        boolean featureVisible = featuresCompiledHere.contains(
+                featureElement.getQualifiedName().toString());
+        mergeContribution(variantElement, featureElement, variants, featureVisible,
+                conditionWithoutValue, contributions);
     }
 
     private void mergeContribution(TypeElement variantElement, TypeElement featureElement,
-                                   List<VariantModel> variants,
+                                   List<VariantModel> variants, boolean featureVisible,
+                                   boolean conditionWithoutValue,
                                    Map<String, ContributionGenerator.ContributionModel> contributions) {
         ContributionGenerator.ContributionModel model = new ContributionGenerator.ContributionModel(
                 getPackageName(variantElement),
@@ -147,7 +171,9 @@ public class FlagZenProcessor extends AbstractProcessor {
                 variantElement.getSimpleName().toString(),
                 getPackageName(featureElement),
                 featureElement.getSimpleName().toString(),
-                variants);
+                variants,
+                featureVisible,
+                conditionWithoutValue);
         // The pair is the generation unit: one class may be a @Variant for two features,
         // and a repeated @Variants entry may add further values for the same feature.
         contributions.merge(model.qualifiedContributionClassName(), model,

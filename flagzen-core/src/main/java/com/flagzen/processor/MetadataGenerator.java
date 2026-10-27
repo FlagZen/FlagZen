@@ -89,6 +89,16 @@ final class MetadataGenerator {
         metadataBuilder.addMethod(buildCreateProxyMethod(model, interfaceType, proxyType,
                 flagProviderType, variantsMapType, supplierType));
 
+        // orderedDispatch() -- read from the SAME predicate ProxyGenerator chooses the
+        // baked ordered proxy by, so the metadata's self-report cannot drift from the
+        // shape of the proxy it describes.
+        metadataBuilder.addMethod(MethodSpec.methodBuilder("orderedDispatch")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(boolean.class)
+                .addStatement("return $L", model.hasOrderedDispatch())
+                .build());
+
         // metadataVersion() -- version 2 marks notifier-aware generated metadata
         metadataBuilder.addMethod(MethodSpec.methodBuilder("metadataVersion")
                 .addAnnotation(Override.class)
