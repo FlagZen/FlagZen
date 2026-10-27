@@ -52,4 +52,4 @@ See [Getting Started](tutorials/getting-started.md) for the full walkthrough.
 
 ## About
 
-FlagZen is designed and maintained by [Craftosphere](https://craftosphere.com). The source code is on [GitHub](https://github.com/FlagZen/FlagZen) under the Apache License 2.0.
+FlagZen is designed and maintained by [Craftosphere](https://craftosphere.com){ target="_blank" rel="noopener" }. The source code is on [GitHub](https://github.com/FlagZen/FlagZen) under the Apache License 2.0.
