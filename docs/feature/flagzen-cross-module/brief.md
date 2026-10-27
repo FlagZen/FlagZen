@@ -156,6 +156,17 @@ When the application dispatches a RetryBudget method call
 Then the payments-impl variant serves the call
 ```
 
+### A REQUIRED feature declared cross-module compiles and refuses an unimplemented value at startup (confirmed)
+```gherkin
+Given the PlanTier @Feature uses REQUIRED fallback and declares Variant values BASIC and PREMIUM in the api module
+And the api module declares PlanTier as cross-module
+And a @Variant for "BASIC" is compiled in the billing-impl module
+When the api module is compiled
+Then compilation succeeds
+When the application starts
+Then startup stops naming PREMIUM as having no reachable implementation
+```
+
 ## Quint scenarios
 
 _Not run: no Quint model was executed for this brief._
@@ -169,6 +180,7 @@ _Not run: no Quint model was executed for this brief._
 -     A cross-module variant targeting a condition-ordered feature fails with an explicit error naming the limitation, instead of being silently ignored.
 -     Cross-module variants dispatch for int, long, boolean and double features, not only string features.
 -     A @DefaultVariant contributed from another module serves the fallback, and two modules contributing a default for one feature stop startup naming every contributor.
+-     A REQUIRED feature whose Variant enum values are implemented in other modules compiles once it is declared cross-module, and startup refuses it when a declared value still has no reachable implementation.
 
 ## Decisions
 -     CONFIRMED (existing authority, carried): zero runtime reflection on the dispatch path in flagzen-core, and no new runtime dependencies in core.
@@ -190,6 +202,7 @@ _Not run: no Quint model was executed for this brief._
 -     PROPOSAL for DESIGN (PO flag, not a blocker): keep the condition-ordered limitation a compile-time diagnostic wherever the contributing variant and its feature share a compilation, falling back to a startup error only for the genuinely cross-module case, so a source-level mistake is not reported only at runtime.
 -     OPEN: the second candidate actor, a host-application author whose consumers supply variants, has no persona or discovery evidence in docs/product/ and remains unconfirmed.
 -     NOTE: this feature adds no new walking skeleton. The flagzen feature's skeleton was established in M0; every value here extends it.
+-     CONFIRMED by Attila 2026-10-27: value 9 owns the cross-module declaration (dedicated flagzen:cross-module-variants key and project-wide option, per the DESIGN ruling) and the startup refusal half of the completeness rule. Added after DESIGN of values 1-8 showed no slice owned it, so a REQUIRED feature with a Variant enum implemented elsewhere could not compile.
 
 ## Values
 | Observation | Dependencies |
@@ -202,3 +215,4 @@ _Not run: no Quint model was executed for this brief._
 | A cross-module variant targeting a condition-ordered feature fails with an explicit error naming the limitation, instead of being silently ignored. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module. |
 | Cross-module variants dispatch for int, long, boolean and double features, not only string features. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module. |
 | A @DefaultVariant contributed from another module serves the fallback, and two modules contributing a default for one feature stop startup naming every contributor. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module., A duplicate variant value contributed by two modules, or a contributed value the feature's Variant enum does not declare, stops startup naming the contributing classes. |
+| A REQUIRED feature whose Variant enum values are implemented in other modules compiles once it is declared cross-module, and startup refuses it when a declared value still has no reachable implementation. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module., A declared variant value with no reachable implementation is reported before the first dispatch instead of failing at dispatch time. |

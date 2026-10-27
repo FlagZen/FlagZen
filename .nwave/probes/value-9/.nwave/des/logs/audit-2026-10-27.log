@@ -1,0 +1,4 @@
+{"event":"HOOK_INVOKED","handler":"pre_tool_use","hook_id":"5aaa4b1c-3489-4de9-b27e-8feb844669ba","input_summary":{"subagent_type":null},"run_context":"unknown","timestamp":"2026-10-27T15:49:36.977701+00:00"}
+{"decision":"allow","duration_ms":1.642291,"event":"HOOK_COMPLETED","exit_code":0,"handler":"pre_tool_use","hook_id":"5aaa4b1c-3489-4de9-b27e-8feb844669ba","run_context":"unknown","timestamp":"2026-10-27T15:49:36.978659+00:00"}
+{"event":"HOOK_INVOKED","handler":"pre_tool_use","hook_id":"c583b571-d991-43f9-b2da-8e24920aa2a4","input_summary":{"subagent_type":null},"run_context":"unknown","timestamp":"2026-10-27T15:54:09.625524+00:00"}
+{"decision":"allow","duration_ms":2.843,"event":"HOOK_COMPLETED","exit_code":0,"handler":"pre_tool_use","hook_id":"c583b571-d991-43f9-b2da-8e24920aa2a4","run_context":"unknown","timestamp":"2026-10-27T15:54:09.626221+00:00"}
