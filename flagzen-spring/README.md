@@ -31,7 +31,7 @@ public class OrderService {
 }
 ```
 
-The auto-configuration scans for `@Feature`-annotated interfaces, creates proxy beans via `FeatureProxyFactoryBean`, and registers a `FlagProvider` from the application context.
+The auto-configuration scans for `@Feature`-annotated interfaces, creates proxy beans via `FeatureProxyFactoryBean`, and uses the `FlagProvider` bean from the application context (falling back to an in-memory provider with a warning if there is none).
 
 See [flagzen-examples](../flagzen-examples) for a complete Spring Boot example.
 

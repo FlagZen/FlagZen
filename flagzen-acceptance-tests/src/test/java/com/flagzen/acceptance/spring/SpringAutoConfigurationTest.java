@@ -17,6 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.NoUniqueBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
@@ -156,6 +157,7 @@ class SpringAutoConfigurationTest {
                         assertThat(context).hasFailed();
                         assertThat(context.getStartupFailure())
                                 .rootCause()
+                                .isInstanceOf(NoUniqueBeanDefinitionException.class)
                                 .hasMessageContaining("FlagProvider");
                     });
         }

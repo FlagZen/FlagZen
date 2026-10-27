@@ -33,13 +33,21 @@ public class FlagZenAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public FeatureDispatcher featureDispatcher(
-            ObjectProvider<FlagProvider> flagProvider) {
-        FlagProvider provider = flagProvider.getIfAvailable(() ->
-            new InMemoryFlagProvider());
-        return new DefaultFeatureDispatcher(provider);
+            ObjectProvider<FlagProvider> flagProvider,
+            ObjectProvider<DispatchHook> dispatchHooks,
+            ObjectProvider<HookFailureHandler> hookFailureHandler) {
+        FlagProvider provider = flagProvider.getIfAvailable(() -> {
+            log.warn("No FlagProvider bean found; activating InMemoryFlagProvider fallback (dev/test only)");
+            return new InMemoryFlagProvider();
+        });
+        // dispatchHooks.orderedStream() and an optional hookFailureHandler are
+        // passed to the DefaultFeatureDispatcher (see "Dispatch Hooks")
+        ...
     }
 }
 ```
+
+The snippet is abridged. The `DispatchHook` and `HookFailureHandler` parameters exist since v1.2.0.
 
 ## Beans Created
 
@@ -88,12 +96,9 @@ public class FlagConfig {
 
 The `FlagZenAutoConfiguration` will automatically use this provider.
 
-### Multiple Providers (ServiceLoader)
+### Multiple Providers
 
-If multiple `FlagProvider` implementations are on the classpath, the first one discovered by `ServiceLoader` is used (order is undefined). To guarantee a specific provider:
-
-1. Register a `FlagProvider` bean explicitly (as above), or
-2. Exclude other providers from the classpath
+The auto-configuration does not use `ServiceLoader` to find a `FlagProvider`. It only looks at beans in the Spring context. If the context holds more than one `FlagProvider` bean and none is `@Primary`, Spring cannot pick one and fails to create the dispatcher with a `NoUniqueBeanDefinitionException` (standard Spring behavior for `ObjectProvider.getIfAvailable()`). Mark one bean `@Primary` (see Troubleshooting) or define only one.
 
 ## Feature Injection
 
@@ -315,7 +320,7 @@ class OrderServiceTest {
 WARN ... No FlagProvider bean found; activating InMemoryFlagProvider fallback (dev/test only)
 ```
 
-**Cause**: No `FlagProvider` bean is registered and no provider is found via `ServiceLoader`.
+**Cause**: No `FlagProvider` bean is registered in the Spring context. FlagZen does not look for providers anywhere else.
 
 **Fix**: Register a `FlagProvider` bean explicitly (see "Explicit FlagProvider" section above).
 
