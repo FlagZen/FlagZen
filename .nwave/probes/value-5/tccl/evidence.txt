@@ -1,0 +1,5 @@
+STEP1 baseline TCCL providers: [probe.app.AppMetadata|probe.app.AppFeature|identity=true|ifaceCL=jdk.internal.loader.ClassLoaders$AppClassLoader@7a8c5397]
+STEP2 with child TCCL providers: [probe.app.AppMetadata|probe.app.AppFeature|identity=true|ifaceCL=jdk.internal.loader.ClassLoaders$AppClassLoader@7a8c5397, probe.extra.ExtraMetadata|probe.extra.ExtraFeature|identity=true|ifaceCL=jdk.internal.loader.ClassLoaders$AppClassLoader@7a8c5397]
+STEP2 count=2
+STEP3 caught FlagZenException by app-loader identity: refusal naming probe.extra.ExtraFeature
+STEP4 after reset providers: [probe.app.AppMetadata|probe.app.AppFeature|identity=true|ifaceCL=jdk.internal.loader.ClassLoaders$AppClassLoader@7a8c5397]

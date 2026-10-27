@@ -1,0 +1,4 @@
+Exception in thread "main" com.flagzen.UnmatchedVariantException: No variant matches flag value 'CLASSIC' for key 'xmod-pp-checkout'. Known variants: 
+	at com.example.api3.PpCheckout_FlagZenProxy.resolveVariant(PpCheckout_FlagZenProxy.java:57)
+	at com.example.api3.PpCheckout_FlagZenProxy.execute(PpCheckout_FlagZenProxy.java:62)
+	at com.example.run3.PpRunner.main(PpRunner.java:16)

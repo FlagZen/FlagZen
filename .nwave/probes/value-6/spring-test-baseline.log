@@ -1,0 +1,55 @@
+> Task :flagzen-spring:cleanTest UP-TO-DATE
+> Task :flagzen-core:compileJava UP-TO-DATE
+> Task :flagzen-core:processResources UP-TO-DATE
+> Task :flagzen-core:classes UP-TO-DATE
+> Task :flagzen-core:jar UP-TO-DATE
+> Task :flagzen-spring:compileJava UP-TO-DATE
+> Task :flagzen-spring:processResources UP-TO-DATE
+> Task :flagzen-spring:classes UP-TO-DATE
+> Task :flagzen-spring:compileTestJava NO-SOURCE
+> Task :flagzen-spring:processTestResources NO-SOURCE
+> Task :flagzen-spring:testClasses UP-TO-DATE
+> Task :flagzen-spring:test NO-SOURCE
+> Task :flagzen-test:cleanTest UP-TO-DATE
+> Task :flagzen-test:compileJava UP-TO-DATE
+> Task :flagzen-test:processResources NO-SOURCE
+> Task :flagzen-test:classes UP-TO-DATE
+> Task :flagzen-test:compileTestJava
+> Task :flagzen-test:processTestResources
+> Task :flagzen-test:testClasses
+
+> Task :flagzen-test:test
+
+FlagSourceTest > resolvesFeatureFromPropertiesFile(TestFlagContext) PASSED
+
+MissingFlagSourceTest > throwsFlagZenExceptionWithFileNameAndSearchedLocations() PASSED
+
+MultiplePinTest > resolvesEachFeatureToItsPinnedVariant(TestFlagContext) PASSED
+
+ParameterInjectionTest > resolvesFeatureInterfaceParameterToProxy(CheckoutFlow) PASSED
+
+PinFlagAcceptanceTest > resolvesFeatureToPinnedVariantWithoutProviderSetup(TestFlagContext) PASSED
+
+PinFlagTest > supportsAnnotationDrivenPinning(TestFlagContext) PASSED
+
+PinFlagTest > resolvesFeatureToPinnedVariant(TestFlagContext) PASSED
+
+PinFlagTest > pinsProgrammaticallyViaTestFlagContext(TestFlagContext) PASSED
+
+PinIsolationTest > pinnedValuesAreIsolatedBetweenTestContexts() PASSED
+
+PinOverridesSourceTest > pinOverridesFileSourceValue(TestFlagContext) PASSED
+
+PinOverridesSourceTest > fileSourceValueUsedWithoutPin(TestFlagContext) PASSED
+
+PinPriorityPropertyTest > pinWinsForAnyFeatureType(String, String) > pin CREDIT_CARD for payment-method -> delegates to CreditCardPayment PASSED
+
+PinPriorityPropertyTest > pinWinsForAnyFeatureType(String, String) > pin DEBIT for payment-method -> delegates to DebitPayment PASSED
+
+PinPriorityPropertyTest > pinAlwaysWinsOverFileSource(String, String) > pin PREMIUM overrides file CLASSIC -> delegates to PremiumCheckout PASSED
+
+PinPriorityPropertyTest > pinAlwaysWinsOverFileSource(String, String) > pin CLASSIC overrides file CLASSIC -> delegates to ClassicCheckout PASSED
+
+BUILD SUCCESSFUL in 743ms
+11 actionable tasks: 3 executed, 8 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

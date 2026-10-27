@@ -1,0 +1,56 @@
+== 1. Boolean.parseBoolean is TOTAL and silently coercing ==
+  parseBoolean("true" ) = true
+  parseBoolean("false") = false
+  parseBoolean("TRUE" ) = true
+  parseBoolean("yes"  ) = false
+  parseBoolean("1"    ) = false
+  parseBoolean("banana") = false
+  parseBoolean(""     ) = false
+== 2. post-parse HashMap collision (the forEach put in createProxy) ==
+  2 distinct string keys -> 2 typed keys: {false=YesVariant, true=TrueVariant}
+  same two keys, other iteration order:      {false=YesVariant, true=TrueVariant}
+  ORDER-DEPENDENT WINNER = false
+  INT: 3 distinct string keys -> {1=PlusOneVariant}
+== 3. parseInt/parseLong/parseDouble on an unparseable key ==
+  parseInt("PREMIUM") -> java.lang.NumberFormatException: For input string: "PREMIUM"
+  parseInt("1_000") -> java.lang.NumberFormatException: For input string: "1_000"
+  parseInt("") -> java.lang.NumberFormatException: For input string: ""
+  parseDouble("PREMIUM") -> java.lang.NumberFormatException
+== 4. canonical round-trip of variantKeyLiteral (String.valueOf) ==
+  0.0                      -> 0.0                      Double.equals=true
+  -0.0                     -> -0.0                     Double.equals=true
+  1.0                      -> 1.0                      Double.equals=true
+  0.5                      -> 0.5                      Double.equals=true
+  0.001                    -> 0.001                    Double.equals=true
+  1.0E21                   -> 1.0E21                   Double.equals=true
+  0.3333333333333333       -> 0.3333333333333333       Double.equals=true
+  4.9E-324                 -> 4.9E-324                 Double.equals=true
+  1.7976931348623157E308   -> 1.7976931348623157E308   Double.equals=true
+  NaN                      -> NaN                      Double.equals=true
+  Infinity                 -> Infinity                 Double.equals=true
+  ALL doubles round-trip exactly through String.valueOf: true
+  Double.valueOf(0.0).equals(-0.0) = false
+  Double.valueOf(NaN).equals(NaN)  = true
+== 5. the proposed canonical-form predicate: String.valueOf(parse(k)).equals(k) ==
+  INT      "1"        canonical=ACCEPT
+  INT      "01"       canonical=REFUSE (canonical form is "1")
+  INT      "+1"       canonical=REFUSE (canonical form is "1")
+  INT      " 1"       canonical=REFUSE (NumberFormatException)
+  INT      "PREMIUM"  canonical=REFUSE (NumberFormatException)
+  INT      "-3"       canonical=ACCEPT
+  LONG     "9"        canonical=ACCEPT
+  LONG     "9L"       canonical=REFUSE (NumberFormatException)
+  BOOLEAN  "true"     canonical=ACCEPT
+  BOOLEAN  "false"    canonical=ACCEPT
+  BOOLEAN  "TRUE"     canonical=REFUSE (canonical form is "true")
+  BOOLEAN  "yes"      canonical=REFUSE (canonical form is "false")
+  BOOLEAN  ""         canonical=REFUSE (canonical form is "false")
+  DOUBLE   "0.5"      canonical=ACCEPT
+  DOUBLE   "1e2"      canonical=REFUSE (canonical form is "100.0")
+  DOUBLE   ".5"       canonical=REFUSE (canonical form is "0.5")
+  DOUBLE   "0.50"     canonical=REFUSE (canonical form is "0.5")
+  DOUBLE   "NaN"      canonical=ACCEPT
+  insertion [false, yes] -> {false=YesVariant}
+  insertion [yes, false] -> {false=FalseVariant}
+  HashMap iteration order of {1,01,+1} = [1, 01, +1]
+  3 INT string keys -> {1=PlusOneVariant}  (size 1)

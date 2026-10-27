@@ -1,0 +1,4 @@
+.nwave/probes/value-3/xmodpp/api/com/example/api3/PpCheckout.java:7: warning: [flagzen] PpCheckout.Variant.CLASSIC has no @Variant implementation (implemented: )
+public interface PpCheckout {
+       ^
+1 warning
