@@ -68,6 +68,12 @@ public final class FeatureCatalog {
         // conflict discovered later would reach the operator as a dispatch anomaly instead
         // of a refusal. Any problem is absorbing -- no catalog, so no proxy, is produced.
         VariantAdmission.admit(metadataByType, contributionsByFeature);
+        // Reported after the merge is decidable and before any proxy exists: a declared
+        // value no module implements is a fact of the assembled classpath, so an operator
+        // can learn it at startup rather than from the first dispatch that selects it.
+        VariantCompletenessReport.report(metadataByType.values(),
+                candidate -> mergeVariants(candidate,
+                        contributionsByFeature.getOrDefault(candidate.featureType(), List.of())).keySet());
         return new FeatureCatalog(metadataByType, contributionsByFeature);
     }
 

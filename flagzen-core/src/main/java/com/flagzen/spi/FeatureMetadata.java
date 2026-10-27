@@ -95,8 +95,11 @@ public interface FeatureMetadata<T> {
      * declaration order, or {@link Optional#empty()} when this metadata does
      * not report them.
      *
-     * <p>Read by the startup admission of contributed variants: a contribution claiming
-     * a value outside this list is refused, because such a value can never be dispatched.
+     * <p>Read by two startup consumers. The admission of contributed variants refuses a
+     * contribution claiming a value outside this list, because such a value can never be
+     * dispatched. The completeness report folds this list against the MERGED variant map
+     * and warns about every declared value no module implements; a metadata that reports
+     * nothing is skipped there without a record, since "unknown" is not "none".
      *
      * <p>Today an empty list and "not reported" both constrain nothing at startup --
      * exactly as at compile time, where the enum check runs only when the enum has
