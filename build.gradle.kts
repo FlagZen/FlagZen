@@ -42,6 +42,9 @@ subprojects {
         "flagzen-acceptance-tests",
         "fixtures-api",
         "fixtures-impl-a",
+        "fixtures-ordered-api",
+        "fixtures-ordered-impl",
+        "fixtures-conditioned-impl",
         "flagzen-examples",
         "flagzen-benchmarks"
     )
