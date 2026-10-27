@@ -1,0 +1,7 @@
+metadata discovered: [interface com.example.api.CheckoutFlow]
+contribution: com.example.impl.StreamlinedCheckout -> com.example.api.CheckoutFlow#STREAMLINED
+contributions discovered: 1
+own variantSuppliers (api module): []
+merged variant keys: [STREAMLINED]
+DISPATCH RESULT: streamlined
+PROBE PASS
