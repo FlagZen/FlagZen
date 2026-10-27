@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":flagzen-test"))
     implementation(project(":flagzen-env"))
     implementation(project(":flagzen-key-mapping"))
+    implementation(project(":flagzen-hooks"))
     // Spring and OpenFeature examples need optional deps
     compileOnly(project(":flagzen-spring"))
     compileOnly(project(":flagzen-openfeature"))

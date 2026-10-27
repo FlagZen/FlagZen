@@ -14,6 +14,7 @@ Runnable examples demonstrating FlagZen features. **This module is not published
 | `env` | Environment variable flag provider | [flagzen-env](../flagzen-env/README.md) |
 | `spring` | Spring Boot auto-wired feature proxies | [flagzen-spring](../flagzen-spring/README.md) |
 | `openfeature` | OpenFeature SDK adapter | [flagzen-openfeature](../flagzen-openfeature/README.md) |
+| `hooks` | `DispatchHook`, failure isolation, usage statistics, dead flags, hotspots, snapshot export | [flagzen-hooks](../flagzen-hooks/README.md) |
 
 ## Running
 
@@ -31,4 +32,5 @@ Or open individual example classes in your IDE and run them directly.
 - [flagzen-env](../flagzen-env/README.md) -- environment variable provider
 - [flagzen-spring](../flagzen-spring/README.md) -- Spring Boot integration
 - [flagzen-openfeature](../flagzen-openfeature/README.md) -- OpenFeature adapter
+- [flagzen-hooks](../flagzen-hooks/README.md) -- usage statistics and dead-flag detection
 - [Root README](../README.md) -- project overview and quick start

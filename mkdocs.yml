@@ -67,6 +67,7 @@ nav:
       - Use Condition Predicates: how-to/conditions.md
       - Write a Custom FlagProvider: how-to/custom-provider.md
       - Use Evaluation Context for Targeting: how-to/evaluation-context.md
+      - Observe Flag Usage with Hooks: how-to/hooks.md
   - Reference:
       - Annotations: reference/annotations.md
       - FlagProvider SPI: reference/flag-provider.md

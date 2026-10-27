@@ -35,6 +35,10 @@ The auto-configuration scans for `@Feature`-annotated interfaces, creates proxy 
 
 See [flagzen-examples](../flagzen-examples) for a complete Spring Boot example.
 
+### Dispatch hooks
+
+Declare `DispatchHook` beans and the auto-configuration registers them on the dispatcher, in Spring `@Order` order. An optional `HookFailureHandler` bean replaces the default logging handler. See [How-to: Observe Flag Usage with Hooks](../docs/site/how-to/hooks.md).
+
 ## API Overview
 
 | Type | Description |

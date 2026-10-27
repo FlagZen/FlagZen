@@ -32,6 +32,8 @@ The foundation module. Contains annotations, annotation processor, proxy generat
 - `ContextAccessor` SPI for ambient context sources
 - Annotation processor for code generation (value-based + condition-based dispatch)
 - Unified ordered dispatch: exact matches and conditions coexist with `@Variant(order = N)`
+- Hook SPI in `com.flagzen.spi` (v1.2.0): `DispatchHook`, `DispatchEvent`, `DispatchOutcome`, `HookFailureHandler`, registered through `FlagZen.dispatcher(c -> c.hook(...))`
+- Compile-time warning for `Variant` enum values without a `@Variant` implementation (v1.2.0)
 - `InMemoryFlagProvider` for dev/test
 - Generated proxy classes (`{Feature}_FlagZenProxy`)
 
@@ -238,6 +240,41 @@ dependencies {
 }
 ```
 
+## Observability
+
+### `flagzen-hooks`
+
+Usage statistics, dead-flag detection, and hotspot ranking built on the `DispatchHook` SPI.
+
+|  Attribute   |       Value       |
+| ------------ | ----------------- |
+| Group ID     | `com.flagzen`     |
+| Artifact ID  | `flagzen-hooks`   |
+| Version      | `1.2.0`           |
+| Depends On   | `flagzen-core`    |
+| Dependencies | None (pure JDK)   |
+| Java Version | 17+               |
+
+**What it provides**:
+
+- `UsageStatisticsCollector` — a `DispatchHook` that counts dispatches per feature, variant, and outcome, with last-dispatched timestamps
+- `UsageSnapshot` — immutable point-in-time view of the collected usage
+- `DeadFlagReport` — compiled features with zero observed dispatches (removal candidates)
+- `HotspotRanking` — features ranked by dispatch volume with per-variant counts
+- Bounded memory (features times declared variants) and exact counts under concurrency
+
+**When to use**: When you want usage statistics, to find flags that are safe to remove, or to see which flags carry the traffic. Writing your own `DispatchHook` needs only `flagzen-core`.
+
+**Gradle**:
+
+```gradle
+dependencies {
+    implementation("com.flagzen:flagzen-hooks:1.2.0")
+}
+```
+
+See [How to Observe and Analyze Flag Usage with Hooks](../how-to/hooks.md).
+
 ## Framework Integration
 
 ### `flagzen-spring`
@@ -257,6 +294,7 @@ Spring Boot auto-configuration for feature proxy injection.
 
 - `FlagZenAutoConfiguration` — Spring Boot auto-configuration
 - `FeatureDispatcher` bean registration
+- Automatic registration of `DispatchHook` beans (in Spring `@Order` order) and an optional `HookFailureHandler` bean (v1.2.0)
 - Feature proxy beans for `@Autowired` injection
 - `FeatureProxyRegistrar` for dynamic bean discovery
 
@@ -340,6 +378,7 @@ Runnable example applications demonstrating FlagZen usage patterns.
 
 **What it contains**:
 
+- Hooks example: dispatch logging hook, failure isolation, usage statistics, dead flags, and hotspots
 - Spring Boot example with environment variable provider
 - Standalone example with custom provider
 - Testing examples with `@PinFlag` and `@FlagSource`
@@ -361,6 +400,7 @@ flagzen-core (no external deps)
   ├── flagzen-mutiny (adds: smallrye-mutiny)
   ├── flagzen-launchdarkly (adds: launchdarkly-java-server-sdk)
   ├── flagzen-togglz (adds: togglz-core)
+  ├── flagzen-hooks (no external deps)
   └── flagzen-openfeature (adds: openfeature-sdk)
 ```
 
@@ -397,6 +437,7 @@ dependencies {
 | flagzen-launchdarkly | 17+  | N/A         | LaunchDarkly SDK 7.0+          | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-launchdarkly)  |
 | flagzen-togglz       | 17+  | N/A         | Togglz 4.x                     | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-togglz)        |
 | flagzen-openfeature  | 17+  | N/A         | OpenFeature SDK 1.0+           | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-openfeature)   |
+| flagzen-hooks        | 17+  | N/A         | Pure JDK, no external deps     | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-hooks)         |
 
 ## Minimal Setup
 

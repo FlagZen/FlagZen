@@ -153,6 +153,29 @@ public class FlagConfig {
 
 The auto-configuration's `@ConditionalOnMissingBean` ensures your custom bean is used instead.
 
+## Dispatch Hooks (v1.2.0)
+
+The auto-configured `FeatureDispatcher` picks up hook beans:
+
+- Every `DispatchHook` bean is registered on the dispatcher. Registration order follows Spring ordering (`@Order` or `Ordered`), not bean declaration order
+- One optional `HookFailureHandler` bean replaces the default logging failure handler
+- Without hook beans, the dispatcher behaves exactly as in v1.1.x
+
+```java
+@Bean
+@Order(1)
+DispatchHook loggingHook() {
+    return event -> log.info("flag {} -> {}", event.featureKey(), event.variantValue());
+}
+
+@Bean
+HookFailureHandler hookFailureHandler() {
+    return (hook, event, failure) -> log.error("hook {} failed", hook.getClass().getName(), failure);
+}
+```
+
+If you define your own `FeatureDispatcher` bean, the auto-configuration backs off and registers no hooks. Build your dispatcher with `FlagZen.dispatcher(...)` and the hooks yourself. See [How to Observe and Analyze Flag Usage with Hooks](../how-to/hooks.md).
+
 ## Conditional Beans
 
 All beans are conditional on the presence of `FeatureDispatcher` on the classpath:

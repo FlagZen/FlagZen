@@ -135,6 +135,46 @@ FeatureDispatcher dispatcher = FeatureDispatcher.discover();
 
 If no provider is found, throws `NoProviderException`.
 
+### Hooks and Failure Handling (v1.2.0)
+
+**`FlagZen.dispatcher(Consumer<FlagZenConfiguration> configurer)`**
+
+Creates a dispatcher from a configuration lambda. Besides the provider, the configuration registers dispatch hooks and a hook-failure handler.
+
+| Method | Description |
+| --- | --- |
+| `provider(FlagProvider)` | Sets the flag provider. Required |
+| `hook(DispatchHook)` | Registers a hook. Throws `NullPointerException` for `null`. May be called repeatedly |
+| `hookFailureHandler(HookFailureHandler)` | Replaces the default failure handler. Throws `NullPointerException` for `null` |
+
+```java
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
+        .provider(provider)
+        .hook(first)
+        .hook(second)
+        .hookFailureHandler((hook, event, failure) -> failures.add(failure)));
+```
+
+**Hook SPI types** (package `com.flagzen.spi`, module `flagzen-core`):
+
+| Type | Description |
+| --- | --- |
+| `DispatchHook` | Functional interface: `void onDispatch(DispatchEvent event)` |
+| `DispatchEvent` | Record: `featureKey`, `outcome`, `variantValue` (non-null only for `RESOLVED`), `rawFlagValue` (nullable, unbounded cardinality) |
+| `DispatchOutcome` | Enum: `RESOLVED`, `DEFAULT_VARIANT`, `NOOP_FALLBACK`, `UNMATCHED_VALUE`, `FLAG_MISSING`. May gain constants in minor releases |
+| `HookFailureHandler` | Functional interface: `void onHookFailure(DispatchHook hook, DispatchEvent event, Throwable failure)` |
+
+**Delivery contract**:
+
+- One event per proxy method call, delivered to every registered hook in registration order
+- Synchronous, on the dispatching thread. The hook set is fixed once the dispatcher is built
+- Hooks observe only. They cannot change the served variant
+- A throwing hook never alters dispatch. The failure goes to the `HookFailureHandler`, and the remaining hooks still receive the event
+- The default handler logs at `WARNING` through `System.Logger` named `com.flagzen.hooks`
+- A throwing handler is swallowed. A `VirtualMachineError` from a hook or a handler propagates to the caller
+
+See [How to Observe and Analyze Flag Usage with Hooks](../how-to/hooks.md) and [`flagzen-hooks`](modules.md#flagzen-hooks) for ready-made statistics consumers.
+
 ## Proxy Behavior
 
 ### Dynamic Dispatch on Every Method Call
@@ -290,3 +330,4 @@ class CheckoutTest {
 - `FlagProvider` — pluggable flag value source
 - `EvaluationContext` — context for targeted resolution
 - `ContextAccessor` — ambient context source SPI
+- `DispatchHook` — dispatch observation SPI ([how-to](../how-to/hooks.md))
