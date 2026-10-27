@@ -175,7 +175,22 @@ jobs:
     status: identified
     feature: flagzen-hooks
 
+  - id: JOB-015
+    statement: "When my @Feature interface lives in a shared api module and its variant implementations live in the feature modules that own them, I want the flag to dispatch to those variants while keeping module-internal implementations package-private, so I can adopt polymorphic flag dispatch without collapsing my module boundaries or widening my public API."
+    level: operational
+    type: functional
+    outcomes:
+      - "A @Variant compiled in a different module from its @Feature is dispatched"
+      - "Package-private variant implementations stay dispatchable, in the feature's package or their own"
+      - "A contribution FlagZen cannot honor (conflict, undeclared value, duplicate default, condition-ordered feature) stops startup with the contributor named, never silently"
+    validated_by: "M11 in docs/progress.md (planned v1.2.0) and docs/site/explanation/zero-reflection.md, which already promises cross-module variants 'via startup validation'; distinct circumstance (modular codebase) from JOB-001. Added by maintainer decision 2026-10-27 in flagzen-cross-module DISCUSS. No scored discovery opportunity exists; score omitted rather than invented."
+    status: identified
+    feature: flagzen-cross-module
+
 changelog:
+  - date: "2026-10-27"
+    feature: "flagzen-cross-module"
+    change: "Appended JOB-015 (adopt flag dispatch in a modular codebase without breaking module boundaries) from flagzen-cross-module DISCUSS, confirmed by the maintainer as a new job rather than an extension of JOB-001. The completeness diagnostic of the same feature traces to the existing JOB-004."
   - date: "2026-07-03"
     feature: "flagzen-hooks"
     change: "Scope decision settled (feature-level, epic-mode declined per ESC-5): set feature: flagzen-hooks on JOB-007 and JOB-014. Both jobs are delivered by the single M8 feature; journey docs/product/journeys/flag-observability.yaml added."

@@ -205,7 +205,7 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 ### M11: Cross-Module and Edge Cases — `flagzen-cross-module`
 
-**Status: NOT STARTED** | **Release: v1.2.0** | Depends on: M0
+**Status: IN PROGRESS** (DISCUSS complete 2026-10-27 on `feature/flagzen-cross-module`) | **Release: v1.2.0** | Depends on: M0 | [Artifacts](feature/flagzen-cross-module/)
 
 - [ ] Cross-module variant discovery at runtime
 - [ ] Package-private variant class support
