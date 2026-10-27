@@ -176,6 +176,16 @@ Then startup stops naming LegacyCheckout and the contributing class
 And the message tells the developer to recompile the feature's module with FlagZen 1.2
 ```
 
+### A package-private variant in another package of the same module dispatches (confirmed)
+```gherkin
+Given the CheckoutFlow @Feature interface is in package com.shop.api of the shop module
+And HiddenCheckout is a package-private @Variant for "HIDDEN" in package com.shop.impl of the same module
+When the shop module is compiled
+Then compilation succeeds
+When the flag provider returns "HIDDEN" for "checkout-flow" and the application dispatches a CheckoutFlow method call
+Then the HiddenCheckout behavior serves the call
+```
+
 ## Quint scenarios
 
 _Not run: no Quint model was executed for this brief._
@@ -191,6 +201,7 @@ _Not run: no Quint model was executed for this brief._
 -     A @DefaultVariant contributed from another module serves the fallback, and two modules contributing a default for one feature stop startup naming every contributor.
 -     A REQUIRED feature whose Variant enum values are implemented in other modules compiles once it is declared cross-module, and startup refuses it when a declared value still has no reachable implementation.
 -     A variant contribution targeting a feature compiled by a FlagZen version older than 1.2.0 stops startup naming the feature and the contributing class, instead of merging without the cross-module checks.
+-     A package-private @Variant class in a different package of the feature's own module compiles and stays dispatchable.
 
 ## Decisions
 -     CONFIRMED (existing authority, carried): zero runtime reflection on the dispatch path in flagzen-core, and no new runtime dependencies in core.
@@ -215,6 +226,7 @@ _Not run: no Quint model was executed for this brief._
 -     CONFIRMED by Attila 2026-10-27: value 9 owns the cross-module declaration (dedicated flagzen:cross-module-variants key and project-wide option, per the DESIGN ruling) and the startup refusal half of the completeness rule. Added after DESIGN of values 1-8 showed no slice owned it, so a REQUIRED feature with a Variant enum implemented elsewhere could not compile.
 -     CONFIRMED by Attila 2026-10-27: value 10 owns the startup refusal of a contribution that targets pre-version-3 metadata (DESIGN ruling Q2). Added after DESIGN of value 9 reported it unowned; it is buildable only once value 9 generates version-3 metadata.
 -     CONFIRMED by Attila 2026-10-27 (binding note for DISTILL and DELIVER): FeatureMetadata.declaredVariantValues() is Optional<List<String>> defaulting to Optional.empty(), as value 4 bound it, because an empty list cannot distinguish 'not reported' from 'declares no values'. Value 5's List<String> binding is superseded on this point; its oracle and craft use the Optional carrier.
+-     CONFIRMED by Attila 2026-10-27: value 11 covers a package-private @Variant in another package of the feature's own module. Measured during value 1 review: today the feature's generated metadata references such a variant directly and the module fails to compile; identical before 1.2.0. Values 2 (same package) and 3 (other module) do not cover it.
 
 ## Values
 | Observation | Dependencies |
@@ -229,3 +241,4 @@ _Not run: no Quint model was executed for this brief._
 | A @DefaultVariant contributed from another module serves the fallback, and two modules contributing a default for one feature stop startup naming every contributor. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module., A duplicate variant value contributed by two modules, or a contributed value the feature's Variant enum does not declare, stops startup naming the contributing classes. |
 | A REQUIRED feature whose Variant enum values are implemented in other modules compiles once it is declared cross-module, and startup refuses it when a declared value still has no reachable implementation. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module., A declared variant value with no reachable implementation is reported before the first dispatch instead of failing at dispatch time. |
 | A variant contribution targeting a feature compiled by a FlagZen version older than 1.2.0 stops startup naming the feature and the contributing class, instead of merging without the cross-module checks. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module., A REQUIRED feature whose Variant enum values are implemented in other modules compiles once it is declared cross-module, and startup refuses it when a declared value still has no reachable implementation. |
+| A package-private @Variant class in a different package of the feature's own module compiles and stays dispatchable. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module., A @Variant class that is package-private in the feature's own package stays dispatchable, with the behavior locked by a test for the first time. |
