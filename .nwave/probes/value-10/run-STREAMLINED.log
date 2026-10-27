@@ -1,0 +1,4 @@
+SEEN metadata=com.example.legacy.LegacyCheckoutMetadata feature=com.example.legacy.LegacyCheckout metadataVersion=2 ownVariants=[CLASSIC]
+TODAY flag=STREAMLINED threw=java.lang.IllegalStateException: unmatched: STREAMLINED
+MERGED-NO-CHECK flag=STREAMLINED dispatch=streamlined-from-other-module
+TARGET metadataVersion=2
