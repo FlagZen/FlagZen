@@ -13,7 +13,6 @@ import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 /**
  * Single owner of the answer to "what features exist on this classpath".
@@ -45,21 +44,31 @@ public final class FeatureCatalog {
      * dispatch.
      *
      * @return the catalog of discovered features
-     * @throws FlagZenException if two differently named metadata classes describe one feature
+     * @throws FlagZenException if two differently named metadata classes describe one
+     *         feature, or if contributions cannot be admitted: two classes claim one variant
+     *         value, or a contributed value is not declared by the feature's Variant enum
      */
     public static FeatureCatalog load() {
         return of(ServiceLoader.load(FeatureMetadata.class), ServiceLoader.load(VariantContribution.class));
     }
 
     /**
-     * Builds the catalog from already-discovered providers. {@link #load()} is the only
-     * production caller; tests use it to exercise the merge without a classpath.
+     * Builds the catalog from already-discovered providers, refusing them exactly as
+     * {@link #load()} does. {@link #load()} is the only production caller; tests use it to
+     * exercise discovery, admission and the merge without a classpath.
      */
     @SuppressWarnings("rawtypes")
     static FeatureCatalog of(Iterable<? extends FeatureMetadata> metadata,
                              Iterable<? extends VariantContribution> contributions) {
         Map<Class<?>, FeatureMetadata<?>> metadataByType = indexMetadata(metadata);
-        return new FeatureCatalog(metadataByType, groupContributions(metadataByType, contributions));
+        Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature =
+                groupContributions(metadataByType, contributions);
+        // Admission is decided here, while the catalog is assembled, not on the merge path:
+        // the claims are fully known from the metadata and the contributions alone, and a
+        // conflict discovered later would reach the operator as a dispatch anomaly instead
+        // of a refusal. Any problem is absorbing -- no catalog, so no proxy, is produced.
+        VariantAdmission.admit(metadataByType, contributionsByFeature);
+        return new FeatureCatalog(metadataByType, contributionsByFeature);
     }
 
     /**
@@ -180,20 +189,17 @@ public final class FeatureCatalog {
         }
 
         String incumbent = names.get(variantValue);
-        if (claimant.equals(incumbent)) {
-            // The same class reaching the catalog by both routes: its metadata entry and
-            // its own contribution. This is every same-module variant.
-            return;
-        }
         if (incumbent == null) {
+            // Metadata generated before FlagZen 1.2.0 names none of its variants, so
+            // admission could not compare this claim against it and the conflict reaches
+            // here instead. Kept loud, and the incumbent kept, because replacing a
+            // feature's own baked variant on a guess would change dispatch silently.
             warnUnnamedIncumbent(contribution, variantValue);
-            return;
         }
-        warnCompetingClaims(contribution, variantValue, incumbent, claimant);
-        if (claimant.compareTo(incumbent) < 0) {
-            suppliers.put(variantValue, supplier);
-            names.put(variantValue, claimant);
-        }
+        // Otherwise the incumbent is this same class reaching the catalog by both routes --
+        // its metadata entry and its own contribution, which is every same-module variant.
+        // A competing named claim cannot reach this point: admission refused it when the
+        // catalog was built.
     }
 
     private static void warnUnknownTarget(VariantContribution<?> contribution) {
@@ -221,21 +227,6 @@ public final class FeatureCatalog {
                 .formatted(variantValue, contribution.featureType().getName(),
                         contribution.contributingClassName(),
                         contribution.featureType().getName(), variantValue));
-    }
-
-    private static void warnCompetingClaims(VariantContribution<?> contribution, String variantValue,
-                                            String incumbent, String claimant) {
-        List<String> competing = Stream.of(incumbent, claimant).sorted().toList();
-        String kept = competing.get(0);
-        LOGGER.log(System.Logger.Level.WARNING, () -> """
-                WHAT: two different classes claim variant value '%s' of feature %s: %s. \
-                Keeping %s.
-                WHY: only one class can serve a variant value, and the choice must not \
-                depend on classpath order, so the first name in sorted order is kept -- \
-                the same result in every environment.
-                HOW: remove one of the two @Variant declarations for '%s'."""
-                .formatted(variantValue, contribution.featureType().getName(),
-                        String.join(" and ", competing), kept, variantValue));
     }
 
     @SuppressWarnings("rawtypes")

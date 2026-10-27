@@ -280,7 +280,8 @@ public class FlagZenProcessor extends AbstractProcessor {
 
         FeatureModel model = new FeatureModel(
                 packageName, interfaceName, flagKey,
-                fallbackStrategy, featureType, methods, variants, defaultVariantClassName
+                fallbackStrategy, featureType, methods, variants, defaultVariantClassName,
+                variantEnumValues
         );
 
         generateCode(model, featureElement);

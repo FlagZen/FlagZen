@@ -63,11 +63,11 @@ the feature's compilation can never enumerate them.
    metadata map is the first operand; each contribution's entries are then claimed. An
    identical contributing class name deduplicates silently -- that is every same-module
    variant, which now reaches the catalog by both routes. Differing names for one value
-   keep the lexicographically smallest and report both, sorted.
+   are refused at startup; see decision 11.
 
 5. **`FeatureMetadata.variantClassNames()`**, a new default method returning `Map.of()`,
    supplies the names behind a feature's own suppliers. It is the one thing the dedupe
-   needs and the only member added in this slice.
+   needs.
 
 6. **The feature's own map stays inside the union**, rather than being emptied in favour
    of contributions. If a shaded jar drops the contribution service file, behaviour
@@ -94,6 +94,41 @@ the feature's compilation can never enumerate them.
    aggregating output written at `processingOver`, beside the metadata service file. No
    Gradle incremental-processing marker may be added: it would leave stale contribution
    entries behind after a variant is deleted.
+
+11. **A (feature, variant value) claimed by two differently named classes is refused at
+   startup.** The claims are folded into a SET of contributing class names per (feature,
+   value): set union is associative, commutative and idempotent, so an identical name
+   discovered twice deduplicates and the result cannot depend on `ServiceLoader` order.
+   Two names is a refusal naming both, sorted. This replaces the interim warning plus
+   smallest-name-wins rule, which was still a silent choice of winner.
+
+12. **A contributed value the feature does not declare is refused at startup.** The
+   membership rule mirrors the compile-time one exactly: it applies only where the
+   feature's `Variant` enum has constants, because `FlagZenProcessor` runs
+   `validateVariantValuesAgainstEnum` only then. A feature declaring no enum therefore
+   constrains nothing at startup either, and the population the rule constrains is
+   exactly the population the compiler constrains.
+
+13. **`FeatureMetadata.declaredVariantValues()`**, a new default method returning
+   `Optional.empty()`, reports the feature's own enum constants in declaration order.
+   The `Optional` keeps "this metadata does not report declared values" -- metadata
+   generated before 1.2.0 -- apart from "this feature declares none". Startup admission
+   treats both alike today, as the compile-time enum check does; the distinction is kept
+   so a later consumer is not blocked by a lossy default. A `List`, not a `Set`,
+   because the refusal reports these values back in the order the operator reads them
+   in the source. `metadataVersion()` is NOT the discriminator: hand-written metadata
+   mints its own version number, so nothing may be concluded from it.
+
+14. **One refusal, every problem.** Admission runs in one fold while the catalog is
+   assembled, before any proxy exists, and raises exactly one `FlagZenException`
+   listing the problems numbered, ordered by feature type name, then variant value,
+   then kind, with class names sorted inside each. Reporting only the first would hand
+   the operator one startup cycle per defect.
+
+15. **`VariantAdmission` owns the admission algebra and its wording**, separate from
+   `FeatureCatalog`, which already owns discovery and the merge. Folding the problem
+   model and message rendering in as well would make the catalog the god object this
+   design created it to avoid.
 
 ### Why order-independence needs an explicit rule
 
@@ -163,18 +198,18 @@ in every environment.
   with such an incumbent cannot be compared; the incumbent is kept and the conflict
   reported.
 
-### Interim, owned by the compile-time half of this feature
+### Still a warning, not yet a refusal
 
-This slice ships the runtime half. Two conflicts are currently reported as WARNINGs
-through `System.Logger("com.flagzen")` and are to be replaced by startup refusals:
-
-- two differently named classes claiming one (feature, variant value);
-- a contribution whose target feature has no metadata on the classpath, which is kept
-  out of the merged map and never dereferenced.
-
-Both are loud rather than silent. The KEPT class is independent of discovery order. The
-warning text is byte-identical across runs for two claimants; with three or more, which
-pairs are reported depends on discovery order.
+- A contribution whose target feature has no metadata on the classpath is kept out of
+  the merged map, never dereferenced, and reported as a WARNING through
+  `System.Logger("com.flagzen")` naming the feature and the contributor. No value
+  observation covers it yet, so promoting it to a refusal would ship public behaviour
+  no oracle watches. This is a named gap in the decomposition, not a weakening of the
+  admission guarantee.
+- A contribution competing with an incumbent that metadata generated before 1.2.0 does
+  not name cannot be compared, by either the merge or admission. The incumbent is kept
+  and the conflict warned about, because replacing a feature's own baked variant on a
+  guess would change dispatch silently.
 
 One gap is not yet loud: a feature whose own module has an ordered (condition-based)
 variant gets an ordered proxy, which ignores the variant map, so a contribution to it is
@@ -182,26 +217,34 @@ merged and then never consulted. The runtime cannot detect this until
 `FeatureMetadata.orderedDispatch()` exists; value 6 of this feature refuses such a
 contribution at startup.
 
-Not introduced here, because nothing in this slice would read them: the
+Not introduced here, because nothing would read them yet: the
 `GeneratedFeatureDescriptor`, the cross-module declaration key, the compile-time
 diagnostic split, the startup completeness report, and the `metadataVersion()` bump to 3.
+In particular there is no compile-time diagnostic for an undeclared contributed value;
+startup is the only place that judges it, and api-version skew -- a module compiled
+against an edition that declared a value the running edition retired -- is a composition
+no compile-time check in any module could ever see.
 Contributions are generated for `@Variant` and `@Variants` only: cross-module
 `@WhenTrue`/`@WhenFalse` arrive with typed contributions (value 7) and cross-module
 `@DefaultVariant` with value 8.
-The version number is deliberately not bumped while only one of version 3's members
-exists -- a bump now would make "version 3" name two different contracts. Nothing
-branches on the version in this slice: absent or empty `variantClassNames()` simply
-contributes no name to compare against.
+The version number is deliberately not bumped while only part of version 3's members
+exist -- a bump now would make "version 3" name two different contracts. Nothing
+branches on the version: absent `variantClassNames()` contributes no name to compare
+against, and absent `declaredVariantValues()` is `Optional.empty()`, which constrains
+nothing.
 
 ## Verification
 
-- Merge rules (union, same-class dedupe, order-independent competing claims, unnamed
-  incumbent, unknown target, late-populated metadata, duplicate-metadata refusal):
-  `FeatureCatalogTest`. Generated contribution source and service file, including record
+- Merge and admission rules (union, same-class dedupe, order-independent competing-claim
+  refusal, undeclared-value refusal, unreported-versus-empty declared values, one refusal
+  per startup, unnamed incumbent, unknown target, late-populated metadata,
+  duplicate-metadata refusal): `FeatureCatalogTest`. Generated contribution source and service file, including record
   variants and the unnamed package: `ContributionGenerationTest`.
 
 - Cross-module dispatch and the refusal that still names the contributed value among the
   known variants: `tests/acceptance/flagzen-cross-module/milestone-1-cross-module-dispatch.feature`.
+- Both startup refusals, their order-independence and the single-refusal promise:
+  `tests/acceptance/flagzen-cross-module/milestone-4-contribution-refusal.feature`.
 - Same-module dispatch with the contribution present and deduplicated, producing no
   warning: measured against the `flagzen-examples` output.
 - Hand-written pre-1.2 metadata that overrides neither `variantClassNames()` nor

@@ -3,7 +3,9 @@ package com.flagzen.spi;
 import com.flagzen.FallbackStrategy;
 import com.flagzen.internal.DispatchHookNotifier;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -86,6 +88,29 @@ public interface FeatureMetadata<T> {
      */
     default Map<String, String> variantClassNames() {
         return Map.of();
+    }
+
+    /**
+     * Returns the variant values this feature's own {@code Variant} enum declares, in
+     * declaration order, or {@link Optional#empty()} when this metadata does
+     * not report them.
+     *
+     * <p>Read by the startup admission of contributed variants: a contribution claiming
+     * a value outside this list is refused, because such a value can never be dispatched.
+     *
+     * <p>Today an empty list and "not reported" both constrain nothing at startup --
+     * exactly as at compile time, where the enum check runs only when the enum has
+     * constants. The {@link Optional} keeps the two apart anyway: metadata generated
+     * before FlagZen 1.2.0 reports nothing at all, and a consumer that must tell
+     * "declares none" from "does not report" is not blocked by a lossy default.
+     *
+     * <p>A {@link List} rather than a set, because the refusal reports these
+     * values back to the operator in the order they read them in the source.
+     *
+     * @return the declared variant values in declaration order, or empty when not reported
+     */
+    default Optional<List<String>> declaredVariantValues() {
+        return Optional.empty();
     }
 
     /**

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import java.util.logging.Handler;
@@ -101,24 +102,99 @@ class FeatureCatalogTest {
     }
 
     @Test
-    void competingClaimsKeepTheSortedFirstClassRegardlessOfDiscoveryOrder() {
-        var featureOwned = FeatureCatalog.of(
+    void competingClaimsAreRefusedNamingBothSortedWhateverTheDiscoveryOrder() {
+        assertThatThrownBy(() -> FeatureCatalog.of(
                 List.of(metadata(Map.of("CLASSIC", CLASSIC), Map.of("CLASSIC", "b.Classic"))),
-                List.of(contribution("a.Classic", Map.of("CLASSIC", RIVAL))));
-        var contributedFirst = FeatureCatalog.of(
-                List.of(metadata(Map.of(), Map.of())),
-                List.of(contribution("b.Classic", Map.of("CLASSIC", CLASSIC)),
-                        contribution("a.Classic", Map.of("CLASSIC", RIVAL))));
-        var contributedReversed = FeatureCatalog.of(
-                List.of(metadata(Map.of(), Map.of())),
-                List.of(contribution("a.Classic", Map.of("CLASSIC", RIVAL)),
-                        contribution("b.Classic", Map.of("CLASSIC", CLASSIC))));
+                List.of(contribution("a.Classic", Map.of("CLASSIC", RIVAL)))))
+                .isInstanceOf(FlagZenException.class)
+                .hasMessageContaining("'CLASSIC'")
+                .hasMessageContaining("a.Classic, b.Classic")
+                .hasMessageContaining("remove one of the contributions");
 
-        assertThat(featureOwned.variantSuppliersFor(Checkout.class).get("CLASSIC")).isSameAs(RIVAL);
-        assertThat(contributedFirst.variantSuppliersFor(Checkout.class).get("CLASSIC")).isSameAs(RIVAL);
-        assertThat(contributedReversed.variantSuppliersFor(Checkout.class).get("CLASSIC")).isSameAs(RIVAL);
-        assertThat(warnings).hasSize(3).allSatisfy(warning -> assertThat(warning.getMessage())
-                .contains("'CLASSIC'", "a.Classic and b.Classic", "Keeping a.Classic"));
+        String declaredOrder = refusalOf(List.of(contribution("b.Classic", Map.of("CLASSIC", CLASSIC)),
+                contribution("a.Classic", Map.of("CLASSIC", RIVAL))));
+        String reversedOrder = refusalOf(List.of(contribution("a.Classic", Map.of("CLASSIC", RIVAL)),
+                contribution("b.Classic", Map.of("CLASSIC", CLASSIC))));
+
+        assertThat(reversedOrder).isEqualTo(declaredOrder);
+    }
+
+    @Test
+    void aContributedValueTheFeatureDoesNotDeclareIsRefusedNamingTheDeclaredValuesInOrder() {
+        assertThatThrownBy(() -> FeatureCatalog.of(
+                List.of(declaringMetadata(List.of("CLASSIC", "STREAMLINED"))),
+                List.of(contribution("impl.Legacy", Map.of("LEGACY", RIVAL)))))
+                .isInstanceOf(FlagZenException.class)
+                .hasMessageContaining("'LEGACY'")
+                .hasMessageContaining("impl.Legacy")
+                .hasMessageContaining("CLASSIC, STREAMLINED")
+                .hasMessageContaining("add the value to the Variant enum");
+    }
+
+    @Test
+    void metadataThatReportsNoDeclaredValuesConstrainsNothing() {
+        // "Not reported" -- metadata generated before FlagZen 1.2.0 -- and "declares an
+        // empty Variant enum" both admit any contributed value, matching the compile-time
+        // rule, which runs the enum check only for an enum with constants.
+        var unreported = FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())),
+                List.of(contribution("impl.Legacy", Map.of("LEGACY", RIVAL))));
+        var declaresNone = FeatureCatalog.of(List.of(declaringMetadata(List.of())),
+                List.of(contribution("impl.Legacy", Map.of("LEGACY", RIVAL))));
+
+        assertThat(unreported.variantSuppliersFor(Checkout.class)).containsOnlyKeys("LEGACY");
+        assertThat(declaresNone.variantSuppliersFor(Checkout.class)).containsOnlyKeys("LEGACY");
+    }
+
+    @Test
+    void oneRefusalReportsEveryAdmissionProblemOrderedByVariantValue() {
+        assertThatThrownBy(() -> FeatureCatalog.of(
+                List.of(declaringMetadata(List.of("CLASSIC", "STREAMLINED"))),
+                List.of(contribution("a.Streamlined", Map.of("STREAMLINED", STREAMLINED)),
+                        contribution("b.Streamlined", Map.of("STREAMLINED", RIVAL)),
+                        contribution("impl.Legacy", Map.of("LEGACY", RIVAL)))))
+                .isInstanceOf(FlagZenException.class)
+                .satisfies(refusal -> assertThat(refusal.getSuppressed()).isEmpty())
+                .satisfies(refusal -> assertThat(refusal.getMessage().indexOf("1) "))
+                        .isLessThan(refusal.getMessage().indexOf("2) ")))
+                .satisfies(refusal -> assertThat(refusal.getMessage().indexOf("'LEGACY'"))
+                        .isLessThan(refusal.getMessage().indexOf("'STREAMLINED'")));
+    }
+
+    @Test
+    void problemsOfSeveralFeaturesAreOrderedByFeatureTypeWhateverTheDiscoveryOrder() {
+        // Variant values order these two problems the opposite way from the feature type
+        // names, so only the feature-type dimension of the ordering can put ZED first.
+        List<VariantContribution<?>> contributions = List.of(
+                new StubContribution<>(Unpublished.class, "a.Alpha", Map.of("ALPHA", () -> () -> "a")),
+                new StubContribution<>(Unpublished.class, "b.Alpha", Map.of("ALPHA", () -> () -> "b")),
+                contribution("a.Zed", Map.of("ZED", CLASSIC)),
+                contribution("b.Zed", Map.of("ZED", RIVAL)));
+        FeatureMetadata<?> checkout = metadata(Map.of(), Map.of());
+        FeatureMetadata<?> unpublished = new StubMetadata<>(Unpublished.class);
+
+        String checkoutFirst = refusalOf(List.of(checkout, unpublished), contributions);
+        String unpublishedFirst = refusalOf(List.of(unpublished, checkout), contributions);
+
+        assertThat(unpublishedFirst).isEqualTo(checkoutFirst);
+        assertThat(checkoutFirst.indexOf("'ZED'")).isLessThan(checkoutFirst.indexOf("'ALPHA'"));
+    }
+
+    private static String refusalOf(List<FeatureMetadata<?>> metadata, List<VariantContribution<?>> contributions) {
+        try {
+            FeatureCatalog.of(metadata, contributions);
+            throw new AssertionError("the competing claims were admitted");
+        } catch (FlagZenException refusal) {
+            return refusal.getMessage();
+        }
+    }
+
+    private static String refusalOf(List<VariantContribution<Checkout>> contributions) {
+        try {
+            FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())), contributions);
+            throw new AssertionError("the competing claims were admitted");
+        } catch (FlagZenException refusal) {
+            return refusal.getMessage();
+        }
     }
 
     @Test
@@ -202,7 +278,23 @@ class FeatureCatalogTest {
 
     private static FeatureMetadata<Checkout> metadata(Map<String, Supplier<Checkout>> variants,
                                                       Map<String, String> classNames) {
+        return metadata(variants, classNames, Optional.empty());
+    }
+
+    /** Metadata that REPORTS the values its feature declares, as FlagZen >= 1.2.0 generates. */
+    private static FeatureMetadata<Checkout> declaringMetadata(List<String> declaredValues) {
+        return metadata(Map.of(), Map.of(), Optional.of(declaredValues));
+    }
+
+    private static FeatureMetadata<Checkout> metadata(Map<String, Supplier<Checkout>> variants,
+                                                      Map<String, String> classNames,
+                                                      Optional<List<String>> declaredValues) {
         return new FeatureMetadata<>() {
+            @Override
+            public Optional<List<String>> declaredVariantValues() {
+                return declaredValues;
+            }
+
             @Override
             public Class<Checkout> featureType() {
                 return Checkout.class;
@@ -277,6 +369,35 @@ class FeatureCatalogTest {
         public Checkout createProxy(FlagProvider flagProvider, Map<String, Supplier<Checkout>> suppliers,
                                     Supplier<Checkout> defaultVariant) {
             return delegate.createProxy(flagProvider, suppliers, defaultVariant);
+        }
+    }
+
+    /** Metadata for any feature type, with no variants of its own. */
+    private record StubMetadata<T>(Class<T> featureType) implements FeatureMetadata<T> {
+        @Override
+        public String flagKey() {
+            return featureType.getSimpleName().toLowerCase();
+        }
+
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return FallbackStrategy.EXCEPTION;
+        }
+
+        @Override
+        public Map<String, Supplier<T>> variantSuppliers() {
+            return Map.of();
+        }
+
+        @Override
+        public Supplier<T> defaultVariantSupplier() {
+            return null;
+        }
+
+        @Override
+        public T createProxy(FlagProvider flagProvider, Map<String, Supplier<T>> suppliers,
+                             Supplier<T> defaultVariant) {
+            throw new UnsupportedOperationException("the catalog never creates proxies");
         }
     }
 

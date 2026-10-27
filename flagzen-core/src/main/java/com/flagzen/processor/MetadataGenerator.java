@@ -14,7 +14,9 @@ import com.squareup.javapoet.TypeSpec;
 
 import javax.lang.model.element.Modifier;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -72,6 +74,9 @@ final class MetadataGenerator {
 
         // variantClassNames() -- what the merge dedupes a same-module contribution against
         metadataBuilder.addMethod(buildVariantClassNamesMethod(model));
+
+        // declaredVariantValues() -- what startup judges a contributed value against
+        metadataBuilder.addMethod(buildDeclaredVariantValuesMethod(model));
 
         // defaultVariantSupplier()
         metadataBuilder.addMethod(buildDefaultVariantSupplierMethod(model, supplierType));
@@ -161,6 +166,39 @@ final class MetadataGenerator {
         }
         mapBuilder.add(")");
         builder.addStatement(mapBuilder.build());
+        return builder.build();
+    }
+
+    /**
+     * Builds {@code declaredVariantValues()}: the constants of the feature's own
+     * {@code Variant} enum, in declaration order.
+     *
+     * <p>Reported as {@code Optional.of(...)} even when the feature declares no enum, so
+     * "this feature declares no variant values" stays distinguishable from "this metadata
+     * does not report them", which is what metadata generated before FlagZen 1.2.0 means.
+     * Startup admission treats both alike today; the distinction is kept for consumers
+     * that need it.
+     */
+    private MethodSpec buildDeclaredVariantValuesMethod(FeatureModel model) {
+        ParameterizedTypeName returnType = ParameterizedTypeName.get(
+                ClassName.get(Optional.class),
+                ParameterizedTypeName.get(ClassName.get(List.class), ClassName.get(String.class)));
+        MethodSpec.Builder builder = MethodSpec.methodBuilder("declaredVariantValues")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(returnType);
+
+        CodeBlock.Builder values = CodeBlock.builder().add("return $T.of($T.of(", Optional.class, List.class);
+        boolean first = true;
+        for (String declaredValue : model.declaredVariantValues()) {
+            if (!first) {
+                values.add(", ");
+            }
+            first = false;
+            values.add("$S", declaredValue);
+        }
+        values.add("))");
+        builder.addStatement(values.build());
         return builder.build();
     }
 
