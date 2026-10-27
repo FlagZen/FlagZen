@@ -13,6 +13,7 @@ import com.squareup.javapoet.ParameterizedTypeName;
 import com.squareup.javapoet.TypeSpec;
 
 import javax.lang.model.element.Modifier;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -69,6 +70,9 @@ final class MetadataGenerator {
         // variantSuppliers()
         metadataBuilder.addMethod(buildVariantSuppliersMethod(model, supplierType, variantsMapType));
 
+        // variantClassNames() -- what the merge dedupes a same-module contribution against
+        metadataBuilder.addMethod(buildVariantClassNamesMethod(model));
+
         // defaultVariantSupplier()
         metadataBuilder.addMethod(buildDefaultVariantSupplierMethod(model, supplierType));
 
@@ -117,6 +121,46 @@ final class MetadataGenerator {
             builder.addStatement(mapBuilder.build());
         }
 
+        return builder.build();
+    }
+
+    /**
+     * Builds {@code variantClassNames()}: the class behind each of this feature's own
+     * variant suppliers, under the same canonical keys {@code variantSuppliers()} uses.
+     *
+     * <p>Every same-module variant now reaches the catalog twice -- once baked into this
+     * map and once as a generated contribution. This method is what lets the merge
+     * recognise the second as the same class rather than a competing claim.
+     */
+    private MethodSpec buildVariantClassNamesMethod(FeatureModel model) {
+        ParameterizedTypeName namesMapType = ParameterizedTypeName.get(
+                ClassName.get(Map.class), ClassName.get(String.class), ClassName.get(String.class));
+        MethodSpec.Builder builder = MethodSpec.methodBuilder("variantClassNames")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(namesMapType);
+
+        Map<String, String> namesByKey = new LinkedHashMap<>();
+        for (VariantModel variant : model.variants()) {
+            namesByKey.putIfAbsent(variant.variantKeyLiteral(), variant.qualifiedClassName());
+        }
+
+        if (namesByKey.isEmpty()) {
+            builder.addStatement("return $T.of()", Map.class);
+            return builder.build();
+        }
+
+        CodeBlock.Builder mapBuilder = CodeBlock.builder().add("return $T.of(", Map.class);
+        boolean first = true;
+        for (Map.Entry<String, String> entry : namesByKey.entrySet()) {
+            if (!first) {
+                mapBuilder.add(",");
+            }
+            first = false;
+            mapBuilder.add("\n    $S, $S", entry.getKey(), entry.getValue());
+        }
+        mapBuilder.add(")");
+        builder.addStatement(mapBuilder.build());
         return builder.build();
     }
 

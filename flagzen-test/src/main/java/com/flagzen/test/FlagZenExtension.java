@@ -1,7 +1,7 @@
 package com.flagzen.test;
 
+import com.flagzen.internal.FeatureCatalog;
 import com.flagzen.internal.InMemoryFlagProvider;
-import com.flagzen.spi.FeatureMetadata;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -9,7 +9,6 @@ import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
 
 import java.lang.reflect.Method;
-import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -60,14 +59,25 @@ public class FlagZenExtension implements BeforeEachCallback, AfterEachCallback, 
         context.getStore(NAMESPACE).remove(CONTEXT_KEY);
     }
 
-    private static final Set<Class<?>> FEATURE_TYPES = discoverFeatureTypes();
+    /**
+     * Discovered on first use, outside any class initializer, so a catalog refusal reaches
+     * the test as the {@code FlagZenException} it is rather than as an
+     * {@code ExceptionInInitializerError}, and a later call retries. Two threads racing the
+     * first call may both discover; the results are equal.
+     */
+    private static volatile Set<Class<?>> featureTypes;
 
     /**
      * Checks whether the given type is a feature interface with registered metadata.
      * Used to determine if a test parameter can be resolved as a feature proxy.
      */
     public static boolean isFeatureType(Class<?> type) {
-        return FEATURE_TYPES.contains(type);
+        Set<Class<?>> discovered = featureTypes;
+        if (discovered == null) {
+            discovered = discoverFeatureTypes();
+            featureTypes = discovered;
+        }
+        return discovered.contains(type);
     }
 
     @Override
@@ -86,12 +96,9 @@ public class FlagZenExtension implements BeforeEachCallback, AfterEachCallback, 
         return context.resolve(type);
     }
 
-    @SuppressWarnings("rawtypes")
     private static Set<Class<?>> discoverFeatureTypes() {
         Set<Class<?>> types = ConcurrentHashMap.newKeySet();
-        for (FeatureMetadata metadata : ServiceLoader.load(FeatureMetadata.class)) {
-            types.add(metadata.featureType());
-        }
+        types.addAll(FeatureCatalog.load().featureTypes());
         return types;
     }
 

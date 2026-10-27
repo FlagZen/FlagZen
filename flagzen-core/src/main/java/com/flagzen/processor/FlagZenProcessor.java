@@ -32,7 +32,9 @@ import javax.tools.StandardLocation;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -44,7 +46,9 @@ public class FlagZenProcessor extends AbstractProcessor {
 
     private final ProxyGenerator proxyGenerator = new ProxyGenerator();
     private final MetadataGenerator metadataGenerator = new MetadataGenerator();
+    private final ContributionGenerator contributionGenerator = new ContributionGenerator();
     private final List<String> metadataClassNames = new ArrayList<>();
+    private final List<String> contributionClassNames = new ArrayList<>();
     private VariantValidator validator;
 
     @Override
@@ -76,13 +80,127 @@ public class FlagZenProcessor extends AbstractProcessor {
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
         if (roundEnv.processingOver()) {
             writeServiceFile();
+            writeContributionServiceFile();
             return true;
         }
 
         for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
             processFeatureElement(element, roundEnv);
         }
+        processContributions(roundEnv);
         return true;
+    }
+
+    /**
+     * Emits one {@code VariantContribution} per (variant class, target feature) pair for
+     * every value-carrying {@code @Variant} in this round.
+     *
+     * <p>Additive and branch-free: it keys off the {@code @Variant} elements, never off
+     * the {@code @Feature} elements, which is exactly why it fires in a module that
+     * contains no feature source at all. A same-module variant is emitted identically and
+     * deduplicates against the feature's own metadata at startup by class name.
+     */
+    private void processContributions(RoundEnvironment roundEnv) {
+        Map<String, ContributionGenerator.ContributionModel> contributions = new LinkedHashMap<>();
+        for (Element element : roundEnv.getElementsAnnotatedWith(Variant.class)) {
+            collectContribution(element, element.getAnnotation(Variant.class), contributions);
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(Variants.class)) {
+            for (Variant variantAnnotation : element.getAnnotation(Variants.class).value()) {
+                collectContribution(element, variantAnnotation, contributions);
+            }
+        }
+        contributions.values().forEach(this::generateContribution);
+    }
+
+    private void collectContribution(Element element, Variant variantAnnotation,
+                                     Map<String, ContributionGenerator.ContributionModel> contributions) {
+        TypeElement variantElement = asContributingClass(element);
+        if (variantElement == null) {
+            return;
+        }
+        TypeElement featureElement = resolveContributionTarget(variantAnnotation, variantElement);
+        if (featureElement == null) {
+            return;
+        }
+        FeatureType featureType = featureElement.getAnnotation(Feature.class).type();
+        String qualifiedName = variantElement.getQualifiedName().toString();
+        ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement);
+        List<VariantModel> variants = buildValueVariantModels(variantAnnotation, featureType,
+                qualifiedName, conditionModel, variantAnnotation.order());
+        // A contribution is keyed by a variant value, so a condition-only @Variant and a
+        // malformed one contribute nothing. extractConditionModel above still reports a
+        // malformed @Condition: for a cross-module variant that is the only report, and for
+        // a same-module one the feature pass reports it a second time.
+        if (variants == null || variants.isEmpty()) {
+            return;
+        }
+        mergeContribution(variantElement, featureElement, variants, contributions);
+    }
+
+    private void mergeContribution(TypeElement variantElement, TypeElement featureElement,
+                                   List<VariantModel> variants,
+                                   Map<String, ContributionGenerator.ContributionModel> contributions) {
+        ContributionGenerator.ContributionModel model = new ContributionGenerator.ContributionModel(
+                getPackageName(variantElement),
+                variantElement.getQualifiedName().toString(),
+                variantElement.getSimpleName().toString(),
+                getPackageName(featureElement),
+                featureElement.getSimpleName().toString(),
+                variants);
+        // The pair is the generation unit: one class may be a @Variant for two features,
+        // and a repeated @Variants entry may add further values for the same feature.
+        contributions.merge(model.qualifiedContributionClassName(), model,
+                ContributionGenerator.ContributionModel::withAdditionalVariants);
+    }
+
+    /**
+     * Returns the {@code @Variant}-annotated element as a class or record, or null when it
+     * is neither. Reports nothing: a misplaced annotation is the feature pass's diagnostic
+     * to make.
+     */
+    private TypeElement asContributingClass(Element element) {
+        if (element.getKind() != ElementKind.CLASS && element.getKind() != ElementKind.RECORD) {
+            return null;
+        }
+        return (TypeElement) element;
+    }
+
+    /**
+     * Resolves the target feature of a {@code @Variant}, whether it was compiled in this
+     * module or read from a dependency's jar. {@code @Feature} has CLASS retention, so the
+     * target's flag type is readable either way.
+     *
+     * <p>Returns null -- silently -- for a variant that names no target, targets a
+     * non-feature type, or does not implement the feature. Each of those is already the
+     * feature pass's diagnostic in the same-module case; duplicating it here would report
+     * one defect twice.
+     */
+    private TypeElement resolveContributionTarget(Variant variantAnnotation, TypeElement variantElement) {
+        TypeMirror targetFeature = extractVariantOf(variantAnnotation);
+        if (targetFeature == null) {
+            return null;
+        }
+        TypeElement featureElement = (TypeElement) processingEnv.getTypeUtils().asElement(targetFeature);
+        if (featureElement == null || featureElement.getAnnotation(Feature.class) == null) {
+            return null;
+        }
+        if (!implementsInterface(variantElement, featureElement)) {
+            return null;
+        }
+        return featureElement;
+    }
+
+    private void generateContribution(ContributionGenerator.ContributionModel model) {
+        try {
+            contributionGenerator.generateContribution(model).writeTo(processingEnv.getFiler());
+            contributionClassNames.add(model.qualifiedContributionClassName());
+        } catch (IOException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Failed to generate variant contribution for " + model.variantQualifiedName()
+                            + ": " + e.getMessage());
+        }
     }
 
     private void processFeatureElement(Element element, RoundEnvironment roundEnv) {
@@ -227,6 +345,37 @@ public class FlagZenProcessor extends AbstractProcessor {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.WARNING,
                     "Failed to write service file: " + e.getMessage()
+            );
+        }
+    }
+
+    /**
+     * Writes the contribution service file beside the metadata one.
+     *
+     * <p>An aggregating output: it names every contribution generated across all rounds,
+     * which is why this processor must stay non-incremental. A Gradle incremental marker
+     * would leave a deleted variant's entry behind in this file.
+     */
+    private void writeContributionServiceFile() {
+        if (contributionClassNames.isEmpty()) {
+            return;
+        }
+        try {
+            FileObject serviceFile = processingEnv.getFiler().createResource(
+                    StandardLocation.CLASS_OUTPUT,
+                    "",
+                    "META-INF/services/com.flagzen.spi.VariantContribution"
+            );
+            try (Writer writer = serviceFile.openWriter()) {
+                for (String className : contributionClassNames) {
+                    writer.write(className);
+                    writer.write("\n");
+                }
+            }
+        } catch (IOException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.WARNING,
+                    "Failed to write variant contribution service file: " + e.getMessage()
             );
         }
     }
@@ -436,41 +585,70 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
 
+        List<VariantModel> valueVariants = buildValueVariantModels(variantAnnotation, featureType,
+                qualifiedName, conditionModel, order);
+        if (valueVariants == null) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "@Variant on " + variantSimpleName + ": empty variant values are not permitted",
+                    variantElement
+            );
+            return;
+        }
+        variants.addAll(valueVariants);
+    }
+
+    /**
+     * Builds the value-carrying variant models for one {@code @Variant} annotation.
+     *
+     * <p>Sole owner of the per-type key construction, so the feature pass and the
+     * cross-module contribution pass cannot derive two different canonical key forms
+     * for the same annotation. Reports nothing: the caller owns the diagnostic, which is
+     * why an empty string value is signalled by a null return rather than a message.
+     *
+     * @return the models, or null when a declared string value is empty
+     */
+    private List<VariantModel> buildValueVariantModels(Variant variantAnnotation, FeatureType featureType,
+                                                       String qualifiedName, ConditionModel conditionModel,
+                                                       int order) {
+        List<VariantModel> models = new ArrayList<>();
         if (featureType == FeatureType.INT) {
             for (int intVal : variantAnnotation.intValue()) {
-                variants.add(new VariantModel(qualifiedName, "", intVal, Long.MIN_VALUE,
+                models.add(new VariantModel(qualifiedName, "", intVal, Long.MIN_VALUE,
                         Double.NaN, 0.0, false, featureType, conditionModel, order));
             }
-        } else if (featureType == FeatureType.LONG) {
+            return models;
+        }
+        if (featureType == FeatureType.LONG) {
             for (long longVal : variantAnnotation.longValue()) {
-                variants.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, longVal,
+                models.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, longVal,
                         Double.NaN, 0.0, false, FeatureType.LONG, conditionModel, order));
             }
-        } else if (featureType == FeatureType.DOUBLE) {
+            return models;
+        }
+        if (featureType == FeatureType.DOUBLE) {
             for (CloseTo closeTo : variantAnnotation.doubleValue()) {
-                variants.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
+                models.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
                         closeTo.value(), closeTo.delta(), false, FeatureType.DOUBLE, conditionModel, order));
             }
-        } else if (featureType == FeatureType.BOOLEAN) {
+            return models;
+        }
+        if (featureType == FeatureType.BOOLEAN) {
             String boolStr = variantAnnotation.booleanValue();
             if (!boolStr.isEmpty()) {
-                variants.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
+                models.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
                         Double.NaN, 0.0, Boolean.parseBoolean(boolStr), FeatureType.BOOLEAN,
                         conditionModel, order));
             }
-        } else {
-            for (String stringValue : variantAnnotation.value()) {
-                if (stringValue.isEmpty()) {
-                    processingEnv.getMessager().printMessage(
-                            Diagnostic.Kind.ERROR,
-                            "@Variant on " + variantSimpleName + ": empty variant values are not permitted",
-                            variantElement
-                    );
-                    return;
-                }
-                variants.add(new VariantModel(qualifiedName, stringValue, conditionModel, order));
-            }
+            return models;
         }
+        for (String stringValue : variantAnnotation.value()) {
+            if (stringValue.isEmpty()) {
+                return null;
+            }
+            models.add(new VariantModel(qualifiedName, stringValue, conditionModel, order));
+        }
+        return models;
     }
 
     private ConditionModel extractConditionModel(Variant variantAnnotation,

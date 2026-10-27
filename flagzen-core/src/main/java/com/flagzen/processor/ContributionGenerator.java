@@ -1,0 +1,136 @@
+package com.flagzen.processor;
+
+import com.flagzen.spi.VariantContribution;
+import com.squareup.javapoet.ClassName;
+import com.squareup.javapoet.CodeBlock;
+import com.squareup.javapoet.JavaFile;
+import com.squareup.javapoet.MethodSpec;
+import com.squareup.javapoet.ParameterizedTypeName;
+import com.squareup.javapoet.TypeSpec;
+
+import javax.lang.model.element.Modifier;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+
+/**
+ * Generates {Variant}_{Feature}_FlagZenContribution classes using JavaPoet.
+ *
+ * <p>The class is emitted in the VARIANT's own package, which is what makes a
+ * package-private variant reachable through a compiled {@code X::new} supplier. It is
+ * emitted identically whether the feature is in the same module or another one: the
+ * contribution carries no knowledge of module boundaries, so there is no
+ * generation-time branch to get wrong.
+ */
+final class ContributionGenerator {
+
+    /**
+     * Compile-time model of one (variant class, target feature) contribution.
+     *
+     * @param variantPackageName package of the contributing variant class, which is also
+     *                           the package the contribution is emitted into
+     * @param variantQualifiedName fully qualified contributing variant class name
+     * @param variantSimpleName simple name of the contributing variant class
+     * @param featurePackageName package of the target feature interface
+     * @param featureSimpleName simple name of the target feature interface
+     * @param variants the value-carrying variant models this class declares for that feature
+     */
+    record ContributionModel(String variantPackageName, String variantQualifiedName,
+                             String variantSimpleName, String featurePackageName,
+                             String featureSimpleName, List<VariantModel> variants) {
+
+        /**
+         * Returns this model with another annotation's variants for the same
+         * (variant, feature) pair appended.
+         *
+         * @param additional the later model for the same pair
+         * @return the combined model
+         */
+        ContributionModel withAdditionalVariants(ContributionModel additional) {
+            List<VariantModel> combined = new ArrayList<>(variants);
+            combined.addAll(additional.variants());
+            return new ContributionModel(variantPackageName, variantQualifiedName, variantSimpleName,
+                    featurePackageName, featureSimpleName, List.copyOf(combined));
+        }
+
+        /** Returns the name of the generated contribution class. */
+        String contributionClassName() {
+            return variantSimpleName + "_" + featureSimpleName + "_FlagZenContribution";
+        }
+
+        /** Returns the fully qualified name of the generated contribution class. */
+        String qualifiedContributionClassName() {
+            return variantPackageName.isEmpty()
+                    ? contributionClassName()
+                    : variantPackageName + "." + contributionClassName();
+        }
+    }
+
+    JavaFile generateContribution(ContributionModel model) {
+        ClassName featureType = ClassName.get(model.featurePackageName(), model.featureSimpleName());
+        ClassName variantType = ClassName.get(model.variantPackageName(), model.variantSimpleName());
+        ParameterizedTypeName supplierType = ParameterizedTypeName.get(
+                ClassName.get(Supplier.class), featureType);
+        ParameterizedTypeName suppliersMapType = ParameterizedTypeName.get(
+                ClassName.get(Map.class), ClassName.get(String.class), supplierType);
+
+        TypeSpec contributionClass = TypeSpec.classBuilder(model.contributionClassName())
+                .addJavadoc("Generated announcement that $L contributes variants of $L.\n",
+                        model.variantSimpleName(), model.featureSimpleName())
+                .addModifiers(Modifier.PUBLIC)
+                .addSuperinterface(ParameterizedTypeName.get(
+                        ClassName.get(VariantContribution.class), featureType))
+                .addMethod(MethodSpec.constructorBuilder()
+                        .addJavadoc("Required by $T.\n", java.util.ServiceLoader.class)
+                        .addModifiers(Modifier.PUBLIC)
+                        .build())
+                .addMethod(MethodSpec.methodBuilder("featureType")
+                        .addAnnotation(Override.class)
+                        .addModifiers(Modifier.PUBLIC)
+                        .returns(ParameterizedTypeName.get(ClassName.get(Class.class), featureType))
+                        .addStatement("return $T.class", featureType)
+                        .build())
+                .addMethod(MethodSpec.methodBuilder("contributingClassName")
+                        .addAnnotation(Override.class)
+                        .addModifiers(Modifier.PUBLIC)
+                        .returns(String.class)
+                        .addStatement("return $S", model.variantQualifiedName())
+                        .build())
+                .addMethod(buildVariantSuppliersMethod(model, variantType, supplierType, suppliersMapType))
+                .build();
+
+        return JavaFile.builder(model.variantPackageName(), contributionClass).build();
+    }
+
+    private MethodSpec buildVariantSuppliersMethod(ContributionModel model, ClassName variantType,
+                                                   ParameterizedTypeName supplierType,
+                                                   ParameterizedTypeName suppliersMapType) {
+        // Same canonical key form the feature's own metadata uses: VariantModel owns it.
+        // Sole place contributed keys are deduplicated -- the generated Map.of would
+        // reject a repeated key at class-initialisation time, turning a declaration
+        // mistake into a runtime failure far from its cause.
+        Set<String> keys = new LinkedHashSet<>();
+        model.variants().forEach(variant -> keys.add(variant.variantKeyLiteral()));
+
+        CodeBlock.Builder mapBuilder = CodeBlock.builder().add("return $T.of(", Map.class);
+        boolean first = true;
+        for (String key : keys) {
+            if (!first) {
+                mapBuilder.add(",");
+            }
+            first = false;
+            mapBuilder.add("\n    $S, ($T) $T::new", key, supplierType, variantType);
+        }
+        mapBuilder.add(")");
+
+        return MethodSpec.methodBuilder("variantSuppliers")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(suppliersMapType)
+                .addStatement(mapBuilder.build())
+                .build();
+    }
+}
