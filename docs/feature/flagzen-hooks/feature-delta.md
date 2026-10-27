@@ -840,8 +840,13 @@ Hook-free v1.2 vs the committed v1.1.x baseline (same machine, 2 runs for varian
 
 Verdict: the strict "no statistically significant regression" reading FAILS (CIs are ultra-tight; even the control moved "significantly", showing environmental drift ~2%, but the +0.3-0.4 ns on proxy dispatch is consistent across runs and plausibly real — the generated code now carries a notifier field + guarded NOOP call). Absolute cost: ~0.4 ns on a ~3.7 ns operation; any real provider lookup dwarfs it. The provisional 50 ns hook-present budget is 10-14x the entire dispatch (session log D4). ROUTED TO ATTILA: accept the measured cost as the KPI-2 verdict (recommended: the gate's intent was "no meaningful hot-path cost", which holds), or investigate the emission codegen for a zero-cost hook-free shape.
 
+**Decision (Attila, 2026-10-27): ACCEPTED.** The measured +0.3-0.4 ns/op hook-free cost is the KPI-2 verdict; no zero-cost codegen investigation. The gate's intent ("no meaningful hot-path cost") holds. Recorded in the v1.2.0 CHANGELOG entry.
+
+**ADR-027 amendment (Attila, 2026-10-27): APPLIED.** Session-log D12 (handler-thrown `VirtualMachineError` was swallowed) fixed test-first; ADR-027 amended.
+
 ## Wave: DELIVER / [REF] Deferred / Open (post-M8)
 
+- Hook-present 50 ns budget (ADR-030 D2, session-log D4): 10-14x the whole dispatch cost; left informational and non-gating by decision 2026-10-27 — revisit with a no-op-hook JMH measurement before tightening
 - PROVIDER_ERROR outcome kind (v1.3, additive enum)
 - Spring auto-registration of UsageStatisticsCollector (rejected P2, additive)
 - Condition-shadow warning taxonomy (rejected W2, needs demand)
