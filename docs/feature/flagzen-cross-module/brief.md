@@ -192,7 +192,6 @@ _Not run: no Quint model was executed for this brief._
 
 ## Observations
 -     A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module.
--     A @Variant class that is package-private in a different module from its @Feature stays dispatchable.
 -     A duplicate variant value contributed by two modules, or a contributed value the feature's Variant enum does not declare, stops startup naming the contributing classes.
 -     A declared variant value with no reachable implementation is reported before the first dispatch instead of failing at dispatch time.
 -     A cross-module variant targeting a condition-ordered feature fails with an explicit error naming the limitation, instead of being silently ignored.
@@ -227,12 +226,12 @@ _Not run: no Quint model was executed for this brief._
 -     CONFIRMED by Attila 2026-10-27 (binding note for DISTILL and DELIVER): FeatureMetadata.declaredVariantValues() is Optional<List<String>> defaulting to Optional.empty(), as value 4 bound it, because an empty list cannot distinguish 'not reported' from 'declares no values'. Value 5's List<String> binding is superseded on this point; its oracle and craft use the Optional carrier.
 -     CONFIRMED by Attila 2026-10-27: value 11 covers a package-private @Variant in another package of the feature's own module. Measured during value 1 review: today the feature's generated metadata references such a variant directly and the module fails to compile; identical before 1.2.0. Values 2 (same package) and 3 (other module) do not cover it.
 -     CONFIRMED by Attila 2026-10-27: the former value 'A @Variant class that is package-private in the feature's own package stays dispatchable, with the behavior locked by a test for the first time' is folded into the value for package-private variants in another package of the feature's own module. It describes behaviour that already works, so its oracle cannot fail before implementation and DES refuses a non-failing oracle; its scenario becomes that value's same-package guard.
+-     Applied 2026-10-27 under Attila's ruling for already-working values: the value 'A @Variant class that is package-private in a different module from its @Feature stays dispatchable' is delivered by value 1's mechanism, so its oracle passed before implementation. It is folded into the value for package-private variants in another package of the feature's own module, whose oracle carries it as the cross-module guard.
 
 ## Values
 | Observation | Dependencies |
 | --- | --- |
 | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module. |  |
-| A @Variant class that is package-private in a different module from its @Feature stays dispatchable. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module. |
 | A duplicate variant value contributed by two modules, or a contributed value the feature's Variant enum does not declare, stops startup naming the contributing classes. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module. |
 | A declared variant value with no reachable implementation is reported before the first dispatch instead of failing at dispatch time. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module. |
 | A cross-module variant targeting a condition-ordered feature fails with an explicit error naming the limitation, instead of being silently ignored. | A string-valued @Feature compiled in one Gradle module dispatches to a @Variant compiled in a different module. |
