@@ -99,6 +99,12 @@ final class MetadataGenerator {
                 .addStatement("return $L", model.hasOrderedDispatch())
                 .build());
 
+        // valueType() -- the only runtime channel for the declared value type, read from
+        // the SAME compile-time fact the typed map conversion below is generated from. The
+        // parse itself is written twice -- here as generated literals, and in VariantKey for
+        // the startup guard -- so the two must be kept in step by hand.
+        metadataBuilder.addMethod(buildValueTypeMethod(model));
+
         // metadataVersion() -- version 2 marks notifier-aware generated metadata
         metadataBuilder.addMethod(MethodSpec.methodBuilder("metadataVersion")
                 .addAnnotation(Override.class)
@@ -210,6 +216,22 @@ final class MetadataGenerator {
         values.add("))");
         builder.addStatement(values.build());
         return builder.build();
+    }
+
+    /**
+     * Builds {@code valueType()}: the {@code FeatureType} this feature's {@code @Feature}
+     * declares, reported as {@code Optional.of(...)} so a consumer can tell it apart from
+     * metadata that reports no type at all.
+     */
+    private MethodSpec buildValueTypeMethod(FeatureModel model) {
+        return MethodSpec.methodBuilder("valueType")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(ParameterizedTypeName.get(ClassName.get(Optional.class),
+                        ClassName.get(FeatureType.class)))
+                .addStatement("return $T.of($T.$L)", Optional.class, FeatureType.class,
+                        model.featureType().name())
+                .build();
     }
 
     private MethodSpec buildDelegatingCreateProxyMethod(ClassName interfaceType,

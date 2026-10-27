@@ -177,6 +177,63 @@ the feature's compilation can never enumerate them.
    are fixed. Two refusals in sequence, not one, is the accepted cost of judging the
    unevaluable pairs before admission reads their variant values.
 
+21. **A contributed key is admitted only in the canonical form of a value of the target
+   feature's declared type**, judged before the merged map leaves the catalog.
+   `com.flagzen.spi.VariantKey` is the sole owner of that form: a key is canonical when
+   the string form of the value it denotes equals the key itself. `VariantModel`
+   derives nothing of its own any more and delegates, so a feature's own baked keys and
+   the keys the runtime admits cannot be two spellings of one value. `VariantKey` is
+   public rather than internal so a hand-written `VariantContribution` can BUILD a
+   correct key instead of only being refused for a wrong one.
+
+   The rule exists because the merge's order-independence (rule 20) does NOT survive
+   the conversion downstream of it. `Integer.parseInt`, `Long.parseLong` and
+   `Double.parseDouble` throw `NumberFormatException` from inside the generated
+   `createProxy`; `Boolean.parseBoolean` throws nothing and coerces `yes`, `1`, `banana`
+   and `` to `false`; `{"1", "01", "+1"}` collapse to the single typed entry `1`; and
+   `{"false", "yes"}` yields whichever class insertion order reached first, with no
+   diagnostic. One rule closes all three, because it restores injectivity of the parse
+   rather than adding a second guard per symptom. `BOOLEAN` is deliberately not judged
+   with `Boolean.parseBoolean`, which is total: only `true` and `false` are values of
+   the type, and anything else denotes no value at all.
+
+22. **`FeatureMetadata.valueType()` returns `Optional<FeatureType>`, empty by default**,
+   and is the ONLY runtime channel for the declared type: `@Feature` is CLASS-retention,
+   so `Class.forName` on a feature interface returns no annotations and no reflective
+   lookup could recover it. The dispatch path acquires no reflection from it. Empty
+   rather than `STRING`, because unknown must stay distinguishable from string -- a
+   `STRING` default would let the guard assert a fact the runtime does not hold about
+   1.1.x-generated and hand-written metadata, and `yes` is a perfectly canonical
+   `STRING` key, so the wrong default would both refuse valid keys and miss real
+   defects. When `valueType()` is empty the guard is SKIPPED, not warned, mirroring the
+   completeness skip-not-warn rule for the same reason. `metadataVersion()` stays
+   unbumped per rule 19; nothing branches on the number, and the guard branches on
+   `Optional.isPresent`, which is the honest three-state reading.
+
+23. **The value-type mismatch diagnostic needs no `GeneratedFeatureDescriptor`**, which
+   corrects an assumption of this feature's shared design. Measured: `@Feature` is
+   readable off a precompiled classpath `TypeElement` the round never saw as source, so
+   the contribution pass resolves the target's declared `FeatureType` at compile time,
+   builds the `VariantModel` for the right attribute and reaches the existing
+   `VariantValidator.hasTypeMismatch` unchanged. It runs only when the target was NOT
+   compiled in the same round, because the feature pass already reports it otherwise.
+   The descriptor remains needed only for facts `@Feature` does not carry -- the
+   declared values, the cross-module declaration and the completeness contract -- which
+   stay with the values that own them.
+
+24. **`@WhenTrue` and `@WhenFalse` are announced as contributions** alongside
+   `@Variant(booleanValue = ...)`. The sugar is the form the documentation and the
+   annotation reference teach for a boolean feature, so leaving it silent would make
+   "boolean features extend across modules" false for the way most authors write one.
+   `VariantModel.ofBoolean` already yields the canonical `true`/`false` key, so this
+   adds no second key path. A sugar annotation without `of` infers its target from the
+   single `@Feature` interface the class implements, read from the implemented
+   interfaces rather than from this round's feature elements -- which is what makes it
+   work in a module compiling no feature source at all. Admitted gap: a sugar annotation
+   whose target feature is not `BOOLEAN` is dropped without a diagnostic when that
+   feature was compiled in another module; in the feature's own module the feature pass
+   reports it.
+
 ### Why order-independence needs an explicit rule
 
 `ServiceLoader` provider order follows classpath order, which is unspecified across
@@ -283,9 +340,26 @@ In particular there is no compile-time diagnostic for an undeclared contributed 
 startup is the only place that judges it, and api-version skew -- a module compiled
 against an edition that declared a value the running edition retired -- is a composition
 no compile-time check in any module could ever see.
-Contributions are generated for `@Variant` and `@Variants` only: cross-module
-`@WhenTrue`/`@WhenFalse` arrive with typed contributions (value 7) and cross-module
-`@DefaultVariant` with value 8.
+Cross-module `@DefaultVariant` is still not generated and belongs to value 8.
+`@WhenTrue`/`@WhenFalse` are now announced (rule 24).
+
+Admitted and unchanged for a cross-module `DOUBLE` contribution: it carries only the
+canonical key, so it reaches the map-based proxy, whose `variants.get(rawValue)` is an
+exact `Double.equals` match. A declared `@CloseTo` delta is honoured only by the ordered
+path, which `FeatureModel.hasOrderedDispatch()` selects solely when a variant declares an
+explicit `order()`. That is pre-existing v1.1.x behaviour, documented rather than
+silently inherited; `Double.valueOf(0.0).equals(-0.0)` being false and
+`Double.valueOf(NaN).equals(NaN)` being true are pre-existing too. Measured: the
+canonical key itself round-trips exactly through `Double.parseDouble` and
+`String.valueOf` for `0.0`, `-0.0`, `1.0`, `0.5`, `1e-3`, `1e21`, `1/3`, `MIN_VALUE`,
+`MAX_VALUE`, `NaN` and infinity, so it can never be the cause of a miss.
+
+Admitted unknowns, with risk owner. A hand-written `FeatureMetadata` whose `valueType()`
+contradicts its own proxy's typed map is admitted: the guard trusts `valueType()` as the
+single source of truth, and consistency stays that author's obligation -- which the
+public `VariantKey` is the affordance for. `float` is not a member of `FeatureType` and is
+out of scope. GraalVM native-image equivalence remains unmeasured, unchanged from the
+shared design, because native-image is not installed on this host.
 The version number is deliberately not bumped while only part of version 3's members
 exist -- a bump now would make "version 3" name two different contracts. Nothing
 branches on the version: absent `variantClassNames()` contributes no name to compare
@@ -309,6 +383,12 @@ nothing.
   known variants: `tests/acceptance/flagzen-cross-module/milestone-1-cross-module-dispatch.feature`.
 - Both startup refusals, their order-independence and the single-refusal promise:
   `tests/acceptance/flagzen-cross-module/milestone-4-contribution-refusal.feature`.
+- Typed cross-module dispatch for INT, LONG, BOOLEAN and DOUBLE, the `@WhenTrue` /
+  `@WhenFalse` sugar across modules, the canonical-key refusals (non-canonical spelling,
+  a key the type cannot hold at all, and a boolean key no value can take) with the
+  canonical key admitted by the same route as the discriminator, and the cross-module
+  value-type mismatch failing the contributing module's own build:
+  `tests/acceptance/flagzen-cross-module/milestone-7-typed-cross-module-dispatch.feature`.
 - Same-module dispatch with the contribution present and deduplicated, producing no
   warning: measured against the `flagzen-examples` output.
 - Hand-written pre-1.2 metadata that overrides neither `variantClassNames()` nor

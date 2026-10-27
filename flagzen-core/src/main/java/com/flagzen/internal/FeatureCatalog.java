@@ -1,8 +1,10 @@
 package com.flagzen.internal;
 
+import com.flagzen.FeatureType;
 import com.flagzen.FlagZenException;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.VariantContribution;
+import com.flagzen.spi.VariantKey;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -68,6 +70,10 @@ public final class FeatureCatalog {
         // value it claims: a refusal about the claimed value would send the operator after
         // a declaration that is not the problem.
         refuseUnevaluableContributions(metadataByType, contributionsByFeature);
+        // Decided before admission for the same reason: a key the feature's declared type
+        // cannot hold is wrong whatever value it was meant to claim, and judging it against
+        // the declared values first would name a declaration that is not the problem.
+        refuseNonCanonicalKeys(metadataByType, contributionsByFeature);
         // Admission is decided here, while the catalog is assembled, not on the merge path:
         // the claims are fully known from the metadata and the contributions alone, and a
         // conflict discovered later would reach the operator as a dispatch anomaly instead
@@ -261,6 +267,105 @@ public final class FeatureCatalog {
         throw unevaluableContributions(entries);
     }
 
+    /**
+     * Refuses, in one message, every contributed key on this classpath that is not the
+     * canonical form of a value of the target feature's declared type.
+     *
+     * <p>Runs before the merged map ever leaves this catalog, because the parse into the
+     * declared type happens LATER -- inside the feature's own generated proxy factory --
+     * where nothing knows which module supplied the key. Admitting a non-canonical key
+     * therefore has three failure modes and no good one: {@code Integer.parseInt} throws a
+     * {@link NumberFormatException} naming only the string, {@code Boolean.parseBoolean}
+     * throws nothing and binds the variant to {@code false}, and two spellings of one value
+     * collapse to a single typed entry chosen by insertion order.
+     *
+     * <p>One rule closes all three, because it restores injectivity of the parse: a key is
+     * admitted when the canonical string form of the value it denotes equals the key
+     * itself. The merge's order-independence then survives the conversion instead of being
+     * guarded symptom by symptom.
+     *
+     * <p>A feature whose metadata reports no declared type is SKIPPED, not warned: that is
+     * every metadata generated before FlagZen 1.2.0 and every hand-written one, and
+     * "unknown type" is not "string type". Their keys pass through exactly as they did.
+     */
+    private static void refuseNonCanonicalKeys(
+            Map<Class<?>, FeatureMetadata<?>> metadataByType,
+            Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature) {
+        List<String> entries = new ArrayList<>();
+        contributionsByFeature.forEach((featureType, forFeature) -> {
+            FeatureMetadata<?> metadata = metadataByType.get(featureType);
+            metadata.valueType().ifPresent(declaredType ->
+                    forFeature.forEach(contribution ->
+                            collectNonCanonicalKeys(metadata, declaredType, contribution, entries)));
+        });
+        if (entries.isEmpty()) {
+            return;
+        }
+        // Sorted on the rendered line, which begins with the feature type name and
+        // continues with the contributing class: one sort makes the report byte-identical
+        // across runs, so two identical deployments produce diffable messages.
+        entries.sort(Comparator.naturalOrder());
+        throw nonCanonicalKeys(entries);
+    }
+
+    private static void collectNonCanonicalKeys(FeatureMetadata<?> metadata, FeatureType declaredType,
+                                                VariantContribution<?> contribution, List<String> entries) {
+        // A null key cannot be sorted by a TreeSet; it is still a non-canonical key to
+        // refuse, so it is ordered first rather than allowed to crash the catalog build.
+        contribution.variantSuppliers().keySet().stream()
+                .sorted(Comparator.nullsFirst(Comparator.naturalOrder()))
+                .filter(key -> !VariantKey.isCanonical(declaredType, key))
+                .map(key -> nonCanonicalEntry(metadata, declaredType, contribution, key))
+                .forEach(entries::add);
+    }
+
+    /**
+     * Renders one offending key as a single line beginning with the feature type name.
+     *
+     * <p>Two shapes, because the two cases have opposite fixes. A key that DENOTES a value
+     * of the declared type but spells it differently is reported beside that value's
+     * canonical form: the contribution is right about which value it serves and wrong only
+     * about how it writes it. A key that denotes no value of the type at all is reported
+     * beside the type, which is the population it was judged against -- the operator then
+     * sees a module compiled against an edition where the flag had another type.
+     */
+    private static String nonCanonicalEntry(FeatureMetadata<?> metadata, FeatureType declaredType,
+                                            VariantContribution<?> contribution, String key) {
+        String problem = VariantKey.canonicalFormOf(declaredType, key)
+                .map(canonical -> "key '%s' is not the canonical form of the %s value it denotes; the canonical form is '%s'"
+                        .formatted(key, declaredType, canonical))
+                .orElseGet(() -> "key '%s' is not a value of the declared value type %s at all"
+                        .formatted(key, declaredType));
+        return "%s (flag '%s') <- %s: %s".formatted(
+                metadata.featureType().getName(), metadata.flagKey(),
+                contribution.contributingClassName(), problem);
+    }
+
+    /**
+     * One refusal for every non-canonical key this classpath carries, numbered, so an
+     * operator fixes all of them before restarting rather than one per restart.
+     */
+    private static FlagZenException nonCanonicalKeys(List<String> entries) {
+        String numbered = numbered(entries);
+        return new FlagZenException("""
+                WHAT: %d variant key(s) contributed from another module are not the canonical \
+                form of a value of the feature's declared value type:
+                %s\
+                WHY: a contributed variant travels as a STRING key and is parsed into the \
+                feature's declared type inside that feature's own generated proxy factory, \
+                where nothing knows which module supplied it. A non-canonical key either \
+                fails that parse as an unexplained NumberFormatException, or -- for a \
+                boolean -- parses silently to false and binds the variant to a value nobody \
+                wrote, or denotes the same value as another key and lets classpath order \
+                decide which class serves it.
+                HOW: contribute the canonical form of the value for the feature's declared \
+                type, which com.flagzen.spi.VariantKey derives: use the typed @Variant \
+                attribute matching the feature's declared type and recompile the \
+                contributing module against the current edition of the feature, or, for a \
+                hand-written VariantContribution, build the key with VariantKey."""
+                .formatted(entries.size(), numbered));
+    }
+
     private static boolean isUnevaluable(FeatureMetadata<?> metadata, VariantContribution<?> contribution) {
         if (contribution.featureVisibleAtCompileTime()) {
             return false;
@@ -287,11 +392,17 @@ public final class FeatureCatalog {
      * One refusal for every unevaluable contribution this classpath carries, numbered, so
      * an operator fixes all of them before restarting rather than one per restart.
      */
-    private static FlagZenException unevaluableContributions(List<String> entries) {
+    /** Renders refusal entries as an indented, 1-based numbered list, one per line. */
+    private static String numbered(List<String> entries) {
         StringBuilder numbered = new StringBuilder();
         for (int index = 0; index < entries.size(); index++) {
             numbered.append("  ").append(index + 1).append(". ").append(entries.get(index)).append('\n');
         }
+        return numbered.toString();
+    }
+
+    private static FlagZenException unevaluableContributions(List<String> entries) {
+        String numbered = numbered(entries);
         return new FlagZenException("""
                 WHAT: %d variant(s) contributed from another module can never be evaluated by \
                 the feature they target:

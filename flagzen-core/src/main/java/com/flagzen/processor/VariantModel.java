@@ -1,6 +1,7 @@
 package com.flagzen.processor;
 
 import com.flagzen.FeatureType;
+import com.flagzen.spi.VariantKey;
 
 /**
  * Compile-time model of a @Variant-annotated class.
@@ -66,14 +67,18 @@ record VariantModel(String qualifiedClassName, String variantValue, int intVaria
      * For LONG features, returns the long value as a string.
      * For DOUBLE features, returns the double value as a string.
      * For BOOLEAN features, returns "true" or "false".
+     *
+     * <p>Derives nothing itself: {@link VariantKey} owns the canonical form, so the keys
+     * baked into a feature's own metadata and the keys the runtime admits from another
+     * module's contribution cannot be two different spellings of one value.
      */
     String variantKeyLiteral() {
         return switch (featureType) {
-            case INT -> String.valueOf(intVariantValue);
-            case LONG -> String.valueOf(longVariantValue);
-            case DOUBLE -> String.valueOf(doubleVariantValue);
-            case BOOLEAN -> String.valueOf(booleanVariantValue);
-            default -> variantValue;
+            case INT -> VariantKey.ofInt(intVariantValue);
+            case LONG -> VariantKey.ofLong(longVariantValue);
+            case DOUBLE -> VariantKey.ofDouble(doubleVariantValue);
+            case BOOLEAN -> VariantKey.ofBoolean(booleanVariantValue);
+            default -> VariantKey.ofString(variantValue);
         };
     }
 }

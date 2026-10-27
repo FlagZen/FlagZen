@@ -48,7 +48,12 @@ public interface VariantContribution<T> {
      * <p>One class can carry several keys, because one {@code @Variant} annotation may
      * declare several values for the same feature.
      *
+     * <p>For a typed feature each key must be the canonical form of a value of the
+     * feature's declared type, as {@link VariantKey} renders it; startup refuses any
+     * other form.
+     *
      * @return the contributed suppliers by variant key
+     * @see VariantKey
      */
     Map<String, Supplier<T>> variantSuppliers();
 

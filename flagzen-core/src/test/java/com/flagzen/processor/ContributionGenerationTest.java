@@ -9,6 +9,7 @@ import javax.tools.StandardLocation;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit test: every @Variant class announces itself through one generated
@@ -202,6 +203,80 @@ class ContributionGenerationTest {
                 public class %s implements CheckoutFlow {
                 }
                 """.formatted(annotation, simpleName));
+    }
+
+    @Test
+    void whenTrueAndWhenFalseVariantsAreAnnouncedUnderTheirBooleanKeys() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(booleanFeature("Toggle"), booleanFeature("Banner"),
+                        sugar("ToggleOn", "@com.flagzen.WhenTrue(of = Toggle.class)", "Toggle"),
+                        sugar("ToggleOff", "@com.flagzen.WhenFalse", "Toggle, java.io.Serializable"));
+
+        assertThat(compilation).succeeded();
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.ToggleOn_Toggle_FlagZenContribution")
+                .contentsAsUtf8String()
+                .contains("\"true\", (Supplier<Toggle>) ToggleOn::new");
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.ToggleOff_Toggle_FlagZenContribution")
+                .contentsAsUtf8String()
+                .contains("\"false\", (Supplier<Toggle>) ToggleOff::new");
+    }
+
+    @Test
+    void repeatedSugarAnnotationsAnnounceOneContributionPerFeature() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(booleanFeature("Toggle"), booleanFeature("Banner"),
+                        sugar("BothOn", "@com.flagzen.WhenTrue(of = Toggle.class)\n@com.flagzen.WhenTrue(of = Banner.class)",
+                                "Toggle, Banner"),
+                        sugar("BothOff", "@com.flagzen.WhenFalse(of = Toggle.class)\n@com.flagzen.WhenFalse(of = Banner.class)",
+                                "Toggle, Banner"));
+
+        assertThat(compilation).succeeded();
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.BothOn_Banner_FlagZenContribution")
+                .contentsAsUtf8String()
+                .contains("\"true\", (Supplier<Banner>) BothOn::new");
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.BothOff_Toggle_FlagZenContribution")
+                .contentsAsUtf8String()
+                .contains("\"false\", (Supplier<Toggle>) BothOff::new");
+    }
+
+    @Test
+    void aSugarVariantImplementingTwoFeaturesWithoutNamingOneIsNotAnnounced() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(booleanFeature("Toggle"), booleanFeature("Banner"),
+                        sugar("Ambiguous", "@com.flagzen.WhenTrue", "Toggle, Banner"));
+
+        assertTrue(compilation.generatedSourceFiles().stream()
+                .noneMatch(file -> file.getName().contains("Ambiguous_")));
+    }
+
+    private static JavaFileObject booleanFeature(String name) {
+        return JavaFileObjects.forSourceString("com.example.impl." + name, """
+                package com.example.impl;
+
+                import com.flagzen.Feature;
+                import com.flagzen.FeatureType;
+
+                @Feature(value = "%s", type = FeatureType.BOOLEAN)
+                public interface %s {
+                }
+                """.formatted(name.toLowerCase(), name));
+    }
+
+    private static JavaFileObject sugar(String simpleName, String annotation, String implemented) {
+        return JavaFileObjects.forSourceString("com.example.impl." + simpleName, """
+                package com.example.impl;
+
+                %s
+                public class %s implements %s {
+                }
+                """.formatted(annotation, simpleName, implemented));
     }
 
     private static JavaFileObject publicFeature() {

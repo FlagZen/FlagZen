@@ -1,6 +1,7 @@
 package com.flagzen.spi;
 
 import com.flagzen.FallbackStrategy;
+import com.flagzen.FeatureType;
 import com.flagzen.internal.DispatchHookNotifier;
 
 import java.util.List;
@@ -135,6 +136,34 @@ public interface FeatureMetadata<T> {
      */
     default boolean orderedDispatch() {
         return false;
+    }
+
+    /**
+     * Returns the value type this feature declares its flag dispatches on, or
+     * {@link Optional#empty()} when this metadata does not report one.
+     *
+     * <p>Read by the startup admission of contributed variant keys. A merged variant map is
+     * keyed by strings and then parsed into this type inside the feature's own generated
+     * proxy factory, so a key that is not the canonical form of a value of this type is
+     * decidable before any proxy exists -- and admitting it is never harmless: it crashes
+     * the proxy factory, binds a variant to a value nobody wrote, or collides with another
+     * key that parses to the same value.
+     *
+     * <p>This is the ONLY runtime channel for the declared type. {@code @Feature} is
+     * {@link java.lang.annotation.RetentionPolicy#CLASS}, so the feature interface carries
+     * no readable annotation at runtime and no reflective lookup could recover it; the
+     * dispatch path therefore acquires no reflection from this member.
+     *
+     * <p>Empty rather than {@code STRING} by default, because "unknown" is not "string".
+     * Metadata generated before FlagZen 1.2.0 and every hand-written implementation report
+     * nothing, and their keys pass through untouched: declaring a key non-canonical for a
+     * type the runtime does not know would refuse valid keys -- {@code "yes"} is a
+     * perfectly canonical {@code STRING} key -- and miss real defects elsewhere.
+     *
+     * @return the declared value type, or empty when not reported
+     */
+    default Optional<FeatureType> valueType() {
+        return Optional.empty();
     }
 
     /**

@@ -122,7 +122,109 @@ public class FlagZenProcessor extends AbstractProcessor {
                 collectContribution(element, variantAnnotation, featuresCompiledHere, contributions);
             }
         }
+        collectSugarContributions(roundEnv, featuresCompiledHere, contributions);
         contributions.values().forEach(this::generateContribution);
+    }
+
+    /**
+     * Announces the {@code @WhenTrue} and {@code @WhenFalse} sugar alongside
+     * {@code @Variant(booleanValue = ...)}.
+     *
+     * <p>Not an optional extra: the sugar is the form the documentation and the annotation
+     * reference teach for a boolean feature, so leaving it silent would make "boolean
+     * features extend across modules" false for the way most authors write one.
+     * {@code VariantModel.ofBoolean} already yields the canonical {@code "true"} or
+     * {@code "false"} key, so this needs no second key path.
+     */
+    private void collectSugarContributions(RoundEnvironment roundEnv, Set<String> featuresCompiledHere,
+                                           Map<String, ContributionGenerator.ContributionModel> contributions) {
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrue.class)) {
+            collectSugarContribution(element, extractWhenTrueOf(element.getAnnotation(WhenTrue.class)),
+                    true, featuresCompiledHere, contributions);
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrues.class)) {
+            for (WhenTrue annotation : element.getAnnotation(WhenTrues.class).value()) {
+                collectSugarContribution(element, extractWhenTrueOf(annotation), true,
+                        featuresCompiledHere, contributions);
+            }
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalse.class)) {
+            collectSugarContribution(element, extractWhenFalseOf(element.getAnnotation(WhenFalse.class)),
+                    false, featuresCompiledHere, contributions);
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalses.class)) {
+            for (WhenFalse annotation : element.getAnnotation(WhenFalses.class).value()) {
+                collectSugarContribution(element, extractWhenFalseOf(annotation), false,
+                        featuresCompiledHere, contributions);
+            }
+        }
+    }
+
+    /**
+     * Collects one sugar annotation's contribution. Reports nothing: a misplaced or
+     * non-boolean sugar annotation is the feature pass's diagnostic in the same-module
+     * case, and reporting it here as well would name one defect twice.
+     */
+    private void collectSugarContribution(Element element, TypeMirror declaredTarget, boolean booleanValue,
+                                          Set<String> featuresCompiledHere,
+                                          Map<String, ContributionGenerator.ContributionModel> contributions) {
+        TypeElement variantElement = asContributingClass(element);
+        if (variantElement == null) {
+            return;
+        }
+        TypeElement featureElement = resolveSugarTarget(declaredTarget, variantElement);
+        if (featureElement == null) {
+            return;
+        }
+        if (featureElement.getAnnotation(Feature.class).type() != FeatureType.BOOLEAN) {
+            return;
+        }
+        // A class that does not implement its named target cannot supply one: the generated
+        // X::new would not compile as a Supplier of the feature.
+        if (!implementsInterface(variantElement, featureElement)) {
+            return;
+        }
+        List<VariantModel> variants = List.of(VariantModel.ofBoolean(
+                variantElement.getQualifiedName().toString(), booleanValue));
+        mergeContribution(variantElement, featureElement, variants,
+                featuresCompiledHere.contains(featureElement.getQualifiedName().toString()),
+                false, contributions);
+    }
+
+    /**
+     * Resolves the feature a sugar annotation targets: the one its {@code of} names, or,
+     * when it names none, the single {@code @Feature} interface the class implements.
+     *
+     * <p>The inference reads the implemented interfaces rather than this round's feature
+     * elements, which is what makes it work in a module that compiles no feature source at
+     * all. Returns null when the target is not a feature, or when an {@code of}-less class
+     * implements more than one feature and the author's intent is therefore not stated.
+     */
+    private TypeElement resolveSugarTarget(TypeMirror declaredTarget, TypeElement variantElement) {
+        if (declaredTarget != null) {
+            return asFeatureInterface(declaredTarget);
+        }
+        TypeElement onlyFeature = null;
+        for (TypeMirror implemented : variantElement.getInterfaces()) {
+            TypeElement candidate = asFeatureInterface(implemented);
+            if (candidate == null) {
+                continue;
+            }
+            if (onlyFeature != null) {
+                return null;
+            }
+            onlyFeature = candidate;
+        }
+        return onlyFeature;
+    }
+
+    private TypeElement asFeatureInterface(TypeMirror mirror) {
+        Element element = processingEnv.getTypeUtils().asElement(mirror);
+        if (!(element instanceof TypeElement typeElement)
+                || typeElement.getAnnotation(Feature.class) == null) {
+            return null;
+        }
+        return typeElement;
     }
 
     private void collectContribution(Element element, Variant variantAnnotation,
@@ -136,7 +238,23 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (featureElement == null) {
             return;
         }
-        FeatureType featureType = featureElement.getAnnotation(Feature.class).type();
+        Feature featureAnnotation = featureElement.getAnnotation(Feature.class);
+        FeatureType featureType = featureAnnotation.type();
+        boolean featureVisible = featuresCompiledHere.contains(
+                featureElement.getQualifiedName().toString());
+        // The target's declared type is readable off its COMPILED @Feature, which has CLASS
+        // retention, so the same diagnostic the feature's own module makes is available in a
+        // module that only sees the api jar. Run only when the feature was NOT compiled
+        // here: the feature pass above already reports it otherwise, and reporting it twice
+        // would make one mistake read as two.
+        //
+        // Without it the mismatch is not merely unreported: a @Variant declaring the wrong
+        // attribute carries no value for the declared type, so it announces nothing and the
+        // author's class is silently absent from every dispatch.
+        if (!featureVisible && validator.hasTypeMismatch(variantAnnotation, featureType,
+                variantElement.getSimpleName().toString(), featureAnnotation.value(), variantElement)) {
+            return;
+        }
         String qualifiedName = variantElement.getQualifiedName().toString();
         ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement);
         List<VariantModel> variants = buildValueVariantModels(variantAnnotation, featureType,
@@ -155,8 +273,6 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (variants.isEmpty() && !conditionWithoutValue) {
             return;
         }
-        boolean featureVisible = featuresCompiledHere.contains(
-                featureElement.getQualifiedName().toString());
         mergeContribution(variantElement, featureElement, variants, featureVisible,
                 conditionWithoutValue, contributions);
     }

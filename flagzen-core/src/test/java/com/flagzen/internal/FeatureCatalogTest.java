@@ -1,6 +1,7 @@
 package com.flagzen.internal;
 
 import com.flagzen.FallbackStrategy;
+import com.flagzen.FeatureType;
 import com.flagzen.FlagZenException;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
@@ -296,6 +297,51 @@ class FeatureCatalogTest {
                 .isLessThan(zedFirst.indexOf("2. " + Checkout.class.getName() + " (flag 'checkout') <- impl.Zed"));
     }
 
+    @Test
+    void aContributedKeyThatIsNotTheCanonicalFormOfTheValueTypeIsRefused() {
+        FeatureMetadata<?> intFeature = new IntCheckoutMetadata(metadata(Map.of(), Map.of()));
+
+        String refusal = refusalOf(List.of(intFeature), List.of(
+                contribution("impl.Padded", Map.of("01", CLASSIC)),
+                contribution("impl.Named", Map.of("PREMIUM", RIVAL))));
+
+        assertThat(refusal)
+                .contains("<- impl.Padded: key '01' is not the canonical form of the INT value it denotes; "
+                        + "the canonical form is '1'")
+                .contains("<- impl.Named: key 'PREMIUM' is not a value of the declared value type INT at all");
+        assertThat(refusal.indexOf("1. " + Checkout.class.getName() + " (flag 'checkout') <- impl.Named"))
+                .isNotNegative()
+                .isLessThan(refusal.indexOf("2. " + Checkout.class.getName() + " (flag 'checkout') <- impl.Padded"));
+    }
+
+    @Test
+    void aNullContributedKeyIsRefusedRatherThanCrashingTheCatalogBuild() {
+        Map<String, Supplier<Checkout>> withNullKey = new java.util.HashMap<>();
+        withNullKey.put(null, CLASSIC);
+        withNullKey.put("1", RIVAL);
+
+        String refusal = refusalOf(List.of(new IntCheckoutMetadata(metadata(Map.of(), Map.of()))),
+                List.of(contribution("impl.Broken", withNullKey)));
+
+        assertThat(refusal).contains("<- impl.Broken: key 'null' is not a value of the declared value type INT at all");
+    }
+
+    @Test
+    void aCanonicalContributedKeyIsAdmitted() {
+        var catalog = FeatureCatalog.of(List.of(new IntCheckoutMetadata(metadata(Map.of(), Map.of()))),
+                List.of(contribution("impl.One", Map.of("1", CLASSIC))));
+
+        assertThat(catalog.variantSuppliersFor(Checkout.class)).containsOnlyKeys("1");
+    }
+
+    @Test
+    void metadataReportingNoValueTypeIsNotJudged() {
+        var catalog = FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())),
+                List.of(contribution("impl.Padded", Map.of("01", CLASSIC))));
+
+        assertThat(catalog.variantSuppliersFor(Checkout.class)).containsOnlyKeys("01");
+    }
+
     private static String refusalOf(List<FeatureMetadata<?>> metadata, List<VariantContribution<?>> contributions) {
         try {
             FeatureCatalog.of(metadata, contributions);
@@ -480,6 +526,45 @@ class FeatureCatalogTest {
         @Override
         public Supplier<Checkout> defaultVariantSupplier() {
             return delegate.defaultVariantSupplier();
+        }
+
+        @Override
+        public Checkout createProxy(FlagProvider flagProvider, Map<String, Supplier<Checkout>> suppliers,
+                                    Supplier<Checkout> defaultVariant) {
+            return delegate.createProxy(flagProvider, suppliers, defaultVariant);
+        }
+    }
+
+    /** The same feature, declaring an INT value type. */
+    private record IntCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
+        @Override
+        public Class<Checkout> featureType() {
+            return delegate.featureType();
+        }
+
+        @Override
+        public String flagKey() {
+            return delegate.flagKey();
+        }
+
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return delegate.fallbackStrategy();
+        }
+
+        @Override
+        public Map<String, Supplier<Checkout>> variantSuppliers() {
+            return delegate.variantSuppliers();
+        }
+
+        @Override
+        public Supplier<Checkout> defaultVariantSupplier() {
+            return delegate.defaultVariantSupplier();
+        }
+
+        @Override
+        public Optional<FeatureType> valueType() {
+            return Optional.of(FeatureType.INT);
         }
 
         @Override
