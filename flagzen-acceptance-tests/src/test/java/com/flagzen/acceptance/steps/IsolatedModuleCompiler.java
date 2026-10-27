@@ -1,0 +1,230 @@
+package com.flagzen.acceptance.steps;
+
+import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Acceptance support: compiles a fixture "module" on its own, into its own class
+ * output directory, and installs a class loader over a chosen set of those
+ * directories as the thread context class loader.
+ *
+ * <p>Why this exists rather than two more Gradle subprojects: the admission refusal
+ * under test is GLOBAL -- it is raised while the feature catalog is built, for every
+ * feature the classpath carries. A permanently installed bad fixture would therefore
+ * refuse startup for every other runtime-dispatch scenario in this suite. Each
+ * scenario instead builds the classpath it wants to be judged on, and takes it away
+ * again afterwards.
+ *
+ * <p>Isolation is additive, not substitutive: the loader's parent is the application
+ * loader, so {@link java.util.ServiceLoader} sees the suite's ordinary fixtures AND
+ * the isolated ones, while {@code com.flagzen} classes stay loaded exactly once.
+ *
+ * <p>Both inputs this class needs are DECLARED by the build as system properties and
+ * never read from the ambient environment: {@code java.class.path} is not consulted,
+ * because Gradle is free to shorten a test worker's class path to a manifest-only jar.
+ */
+final class IsolatedModuleCompiler implements AutoCloseable {
+
+    /** Class path the isolated compilations compile and run the processor against. */
+    private static final String COMPILER_CLASSPATH_PROPERTY = "flagzen.acceptance.compilerClasspath";
+
+    /** Directory the isolated compilations write their sources and classes into. */
+    private static final String WORK_DIR_PROPERTY = "flagzen.acceptance.isolatedWorkDir";
+
+    private static final String PROCESSOR = "com.flagzen.processor.FlagZenProcessor";
+
+    private final String compilerClasspath = declaredProperty(COMPILER_CLASSPATH_PROPERTY);
+    private final Path workDir = freshWorkDir();
+
+    private URLClassLoader isolatedLoader;
+    private ClassLoader previousContextLoader;
+
+    /**
+     * Compiles one fixture module and returns its class output directory.
+     *
+     * @param moduleName    directory-safe name, also the scenario's name for the module
+     * @param sources       source file path (relative, slash-separated) to source text
+     * @param extraClasspath class output directories of the modules this one compiles against
+     * @return the class output directory of this module
+     */
+    Path compile(String moduleName, Map<String, String> sources, List<Path> extraClasspath) {
+        Path moduleRoot = workDir.resolve(moduleName);
+        Path sourceRoot = moduleRoot.resolve("src");
+        Path classOutput = moduleRoot.resolve("classes");
+        Path generatedOutput = moduleRoot.resolve("generated");
+
+        List<String> sourceFiles = new ArrayList<>();
+        try {
+            Files.createDirectories(classOutput);
+            Files.createDirectories(generatedOutput);
+            for (Map.Entry<String, String> source : sources.entrySet()) {
+                Path file = sourceRoot.resolve(source.getKey());
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, source.getValue());
+                sourceFiles.add(file.toString());
+            }
+        } catch (IOException e) {
+            throw new AssertionError(brokenSubstrate(
+                    "fixture module '%s' could not be written under %s".formatted(moduleName, moduleRoot)), e);
+        }
+
+        List<String> command = new ArrayList<>(List.of(
+                javacExecutable(),
+                // Implicit annotation processing is off on JDK 25: without -proc:full the
+                // processor never runs and the module would silently produce no metadata
+                // and no contribution, which would look like a product defect.
+                "-proc:full",
+                "-processor", PROCESSOR,
+                "-processorpath", compilerClasspath,
+                "-classpath", classpathWith(extraClasspath),
+                "-d", classOutput.toString(),
+                "-s", generatedOutput.toString()));
+        command.addAll(sourceFiles);
+
+        runCompiler(moduleName, command);
+        return classOutput;
+    }
+
+    /**
+     * Installs a class loader over the given class output directories as the thread
+     * context class loader, which is what FlagZen's startup discovery reads.
+     *
+     * @param classOutputDirs the directories to expose, in order
+     */
+    void installAsContextClassLoader(List<Path> classOutputDirs) {
+        // Re-installable: the determinism observation starts the application a second
+        // time over the SAME directories in the opposite order, so a previous loader is
+        // released and the original context loader restored before the new one is built.
+        close();
+        URL[] urls = classOutputDirs.stream()
+                .map(IsolatedModuleCompiler::toUrl)
+                .toArray(URL[]::new);
+        isolatedLoader = new URLClassLoader(urls, getClass().getClassLoader());
+        previousContextLoader = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(isolatedLoader);
+    }
+
+    /**
+     * Loads a class from the isolated modules.
+     *
+     * @param qualifiedName the fully qualified class name
+     * @return the loaded class
+     */
+    Class<?> loadIsolated(String qualifiedName) {
+        try {
+            return isolatedLoader.loadClass(qualifiedName);
+        } catch (ClassNotFoundException e) {
+            throw new AssertionError(brokenSubstrate(
+                    "isolated class %s was not produced by any compiled fixture module".formatted(qualifiedName)), e);
+        }
+    }
+
+    /** Restores the previous context class loader and releases the isolated one. */
+    @Override
+    public void close() {
+        if (previousContextLoader != null) {
+            Thread.currentThread().setContextClassLoader(previousContextLoader);
+            previousContextLoader = null;
+        }
+        if (isolatedLoader != null) {
+            try {
+                isolatedLoader.close();
+            } catch (IOException e) {
+                // Nothing the scenario can do; the loader is being discarded anyway.
+            }
+            isolatedLoader = null;
+        }
+    }
+
+    private void runCompiler(String moduleName, List<String> command) {
+        try {
+            Process process = new ProcessBuilder(command)
+                    .redirectErrorStream(true)
+                    .start();
+            String output = new String(process.getInputStream().readAllBytes());
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                throw new AssertionError(brokenSubstrate("""
+                        fixture module '%s' did not compile (javac exit %d):
+                        %s"""
+                        .formatted(moduleName, exitCode, output)));
+            }
+        } catch (IOException e) {
+            throw new AssertionError(brokenSubstrate(
+                    "javac could not be launched for fixture module '%s'".formatted(moduleName)), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(brokenSubstrate(
+                    "compilation of fixture module '%s' was interrupted".formatted(moduleName)), e);
+        }
+    }
+
+    private String classpathWith(List<Path> extraClasspath) {
+        StringBuilder classpath = new StringBuilder(compilerClasspath);
+        for (Path entry : extraClasspath) {
+            classpath.append(java.io.File.pathSeparator).append(entry);
+        }
+        return classpath.toString();
+    }
+
+    private static String javacExecutable() {
+        return Path.of(System.getProperty("java.home"), "bin", "javac").toString();
+    }
+
+    private static URL toUrl(Path directory) {
+        try {
+            return directory.toUri().toURL();
+        } catch (java.net.MalformedURLException e) {
+            throw new AssertionError(brokenSubstrate("directory %s is not addressable".formatted(directory)), e);
+        }
+    }
+
+    private static Path freshWorkDir() {
+        Path root = Path.of(declaredProperty(WORK_DIR_PROPERTY))
+                .resolve("scenario-" + System.nanoTime());
+        try {
+            Files.createDirectories(root);
+        } catch (IOException e) {
+            throw new AssertionError(brokenSubstrate("work directory %s could not be created".formatted(root)), e);
+        }
+        return root;
+    }
+
+    private static String declaredProperty(String name) {
+        String value = System.getProperty(name);
+        if (value == null || value.isBlank()) {
+            throw new AssertionError("""
+                    WHAT: the declared input system property '%s' is absent from this test JVM.
+                    WHY: this oracle compiles fixture modules of its own, and both the \
+                    compiler class path and the work directory must be DECLARED by the build. \
+                    Reading java.class.path instead would be an ambient read that silently \
+                    breaks when Gradle shortens the worker class path to a manifest-only jar.
+                    HOW: set '%s' as a systemProperty on the Test task in \
+                    flagzen-acceptance-tests/build.gradle.kts."""
+                    .formatted(name, name));
+        }
+        return value;
+    }
+
+    /**
+     * Marks a failure of the oracle's own substrate. Such a failure is BROKEN, not RED:
+     * it says nothing about whether the product admits or refuses a contribution.
+     */
+    private static String brokenSubstrate(String what) {
+        return """
+                WHAT: %s
+                WHY: this is a failure of the oracle's own fixture substrate, not an \
+                observation about FlagZen's admission of contributed variants -- no verdict \
+                about the product may be read from it.
+                HOW: repair the acceptance support (IsolatedModuleCompiler and the fixture \
+                sources in CrossModuleRefusalSteps) and re-run; do not change production \
+                code in response to this message."""
+                .formatted(what);
+    }
+}

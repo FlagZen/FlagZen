@@ -30,6 +30,16 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Declared inputs for the cross-module admission oracle, which compiles fixture
+    // modules of its own (see IsolatedModuleCompiler). Both are passed explicitly rather
+    // than read from the ambient environment: java.class.path is not usable here because
+    // Gradle may shorten a test worker's class path to a manifest-only jar, and an
+    // ambient work directory would leave class output outside `clean`'s reach.
+    systemProperty("flagzen.acceptance.compilerClasspath", sourceSets.test.get().runtimeClasspath.asPath)
+    systemProperty(
+        "flagzen.acceptance.isolatedWorkDir",
+        layout.buildDirectory.dir("isolated-modules").get().asFile.absolutePath
+    )
     systemProperty("cucumber.features", listOf(
         rootProject.projectDir.resolve("tests/acceptance/flagzen").absolutePath,
         rootProject.projectDir.resolve("tests/acceptance/flagzen-eval-context").absolutePath,
