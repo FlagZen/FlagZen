@@ -84,32 +84,16 @@ public OptionalInt getInt(String key, EvaluationContext context) {
 }
 ```
 
-### 4. Register via ServiceLoader (optional)
-
-For automatic discovery on the classpath, register your provider in `META-INF/services/`:
-
-Create file: `src/main/resources/META-INF/services/com.flagzen.spi.FlagProvider`
-
-```text
-com.myapp.flags.CustomFlagProvider
-```
-
-Then FlagZen can discover it automatically:
-
-```java
-FlagProvider provider = ServiceLoader.load(FlagProvider.class).findFirst().orElseThrow();
-```
-
-### 5. Use the provider
+### 4. Use the provider
 
 ```java
 FlagProvider provider = new CustomFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 flow.execute(); // Dispatches based on your provider's flags
 ```
 
-### 6. Use with Spring Boot
+### 5. Use with Spring Boot
 
 Define it as a Spring bean:
 

@@ -308,27 +308,13 @@ public class ContextAwareFlagProvider implements FlagProvider {
 
 ## Discovery and Registration
 
-### ServiceLoader Discovery
-
-Implementations are discovered via `java.util.ServiceLoader`:
-
-1. Create a `META-INF/services/com.flagzen.spi.FlagProvider` file in your JAR
-2. List one fully qualified class name per line
-3. The file is discovered automatically when the provider module is on the classpath
-
-Example `META-INF/services/com.flagzen.spi.FlagProvider`:
-
-```text
-com.flagzen.env.EnvironmentVariableFlagProvider
-```
-
 ### Programmatic Registration
 
-Register a provider explicitly when constructing `FeatureDispatcher`:
+FlagZen does not discover `FlagProvider` implementations through `ServiceLoader`. Pass the provider explicitly when you create the dispatcher:
 
 ```java
 FlagProvider provider = new MyFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
 ## Exception Handling

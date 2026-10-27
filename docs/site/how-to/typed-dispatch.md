@@ -48,7 +48,7 @@ Set the flag in your provider as a string representation of the type:
 
 ```java
 provider.set("max-retries", "10");  // String is parsed to int
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 RetryStrategy strategy = dispatcher.resolve(RetryStrategy.class);
 strategy.getMaxRetries(); // 10 -> AggressiveRetry variant
 ```

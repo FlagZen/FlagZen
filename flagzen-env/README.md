@@ -22,7 +22,7 @@ Requires Java 17+. Transitively depends on [flagzen-key-mapping](../flagzen-key-
 // Default: reads FLAGZEN_* env vars, SCREAMING_SNAKE_CASE
 FlagProvider provider = new EnvironmentVariableFlagProvider();
 
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 ```
 

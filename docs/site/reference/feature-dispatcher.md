@@ -45,13 +45,12 @@ Resolves a feature interface to a dispatch proxy implementing that interface.
 **Exceptions**
 
 - `IllegalArgumentException`: if `featureType` is null
-- `NoProviderException`: if no `FlagProvider` is available
 - `UnmatchedVariantException`: if no variant matches and `fallback = FallbackStrategy.EXCEPTION`
 
 **Example**
 
 ```java
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(flagProvider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider));
 
 // First call: proxy created and cached
 CheckoutFlow flow1 = dispatcher.resolve(CheckoutFlow.class);
@@ -99,7 +98,7 @@ Resolves a feature interface to a dispatch proxy using a provided evaluation con
 **Example**
 
 ```java
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(flagProvider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider));
 
 EvaluationContext context = EvaluationContext.builder()
     .targetingKey("user-7291")
@@ -116,24 +115,16 @@ String result = flow.execute(); // provider can make targeted decision based on 
 
 ### Factory Methods
 
-**`FeatureDispatcher.withProvider(FlagProvider provider)`**
+**`FlagZen.dispatcher(Consumer<FlagZenConfiguration> configurer)`**
 
-Creates a dispatcher with an explicit flag provider.
+Creates a dispatcher with an explicit flag provider. This is the only way to create a dispatcher.
 
 ```java
 FlagProvider provider = new InMemoryFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
-**`FeatureDispatcher.discover()`**
-
-Creates a dispatcher using the first `FlagProvider` discovered via `ServiceLoader`.
-
-```java
-FeatureDispatcher dispatcher = FeatureDispatcher.discover();
-```
-
-If no provider is found, throws `NoProviderException`.
+FlagZen does not discover a `FlagProvider` on its own. You always pass one with `provider(...)`. If the configuration sets no provider, `FlagZen.dispatcher` throws `FlagZenException` ("No FlagProvider configured. Call provider() on FlagZenConfiguration."). Generated `FeatureMetadata` is the only thing discovered via `ServiceLoader`.
 
 ### Hooks and Failure Handling (v1.2.0)
 
@@ -198,7 +189,7 @@ public class PremiumCheckout implements CheckoutFlow {
 }
 
 FlagProvider provider = new InMemoryFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 
 provider.set("checkout-flow", "CLASSIC");
@@ -275,16 +266,16 @@ public class ClassicCheckout implements CheckoutFlow {
 }
 
 FlagProvider provider = new InMemoryFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 
 provider.set("checkout-flow", "UNKNOWN");
 flow.execute(); // throws UnmatchedVariantException
 ```
 
-### `NoProviderException`
+### `FlagZenException`
 
-Thrown when no `FlagProvider` is available (e.g., when using `discover()` with no providers on classpath).
+Thrown by `FlagZen.dispatcher(...)` when the configuration sets no `FlagProvider`.
 
 ## Integration
 

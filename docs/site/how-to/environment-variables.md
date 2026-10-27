@@ -25,7 +25,7 @@ dependencies {
 
 ```java
 FlagProvider provider = new EnvironmentVariableFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 ```
 

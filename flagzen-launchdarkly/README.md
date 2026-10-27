@@ -21,7 +21,7 @@ The LaunchDarkly Java Server SDK (7.x) is included transitively. Requires Java 1
 ```java
 LDClient ldClient = new LDClient("sdk-your-key");
 FlagProvider provider = LaunchDarklyFlagProvider.create(ldClient);
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
 ### With evaluation context

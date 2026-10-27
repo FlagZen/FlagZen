@@ -21,7 +21,7 @@ Togglz Core (4.x) is included transitively. Requires Java 17+.
 ```java
 FeatureManager featureManager = // your existing FeatureManager
 FlagProvider provider = TogglzFlagProvider.create(featureManager);
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
 ### String values via strategy parameter

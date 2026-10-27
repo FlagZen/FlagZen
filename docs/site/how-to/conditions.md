@@ -132,7 +132,7 @@ No changes to runtime code. Condition-based features resolve the same way as val
 FlagProvider provider = new InMemoryFlagProvider();
 provider.set("max-retries", "10");
 
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 RetryStrategy strategy = dispatcher.resolve(RetryStrategy.class);
 strategy.execute(request); // Dispatches to AggressiveRetry
 ```

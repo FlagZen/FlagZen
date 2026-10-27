@@ -42,7 +42,7 @@ Wrap your `FeatureManager` with `TogglzFlagProvider`:
 ```java
 FeatureManager featureManager = // your existing FeatureManager
 FlagProvider provider = TogglzFlagProvider.create(featureManager);
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 DarkMode darkMode = dispatcher.resolve(DarkMode.class);
 ```
 

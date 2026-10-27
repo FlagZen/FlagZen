@@ -142,7 +142,7 @@ At runtime, you create a `FeatureDispatcher`:
 
 ```java
 FlagProvider provider = new InMemoryFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
 When you resolve a feature:
@@ -261,18 +261,11 @@ public class MyCustomProvider implements FlagProvider {
 }
 ```
 
-2. Register via `ServiceLoader`:
-
-```text
-# In META-INF/services/com.flagzen.spi.FlagProvider
-com.example.MyCustomProvider
-```
-
-3. Or register explicitly:
+2. Register it explicitly (FlagZen does not discover providers through `ServiceLoader`):
 
 ```java
 FlagProvider provider = new MyCustomProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
 ### ContextAccessor SPI
