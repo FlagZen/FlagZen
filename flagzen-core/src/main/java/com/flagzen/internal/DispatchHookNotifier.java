@@ -17,7 +17,8 @@ import java.util.List;
  * routed to the configured {@link HookFailureHandler}; only {@link VirtualMachineError}s
  * are rethrown (JVM integrity must never be swallowed). After a failure the remaining
  * hooks still receive the event, in registration order. A throwing failure handler is
- * swallowed outright -- no recursion, ever.
+ * swallowed outright -- no recursion, ever -- except for {@link VirtualMachineError}s,
+ * which propagate from the handler just as they do from a hook.
  *
  * <p>Referenced by generated code through the 4-argument
  * {@code FeatureMetadata.createProxy} SPI; not part of the public API surface otherwise.
@@ -176,8 +177,10 @@ public final class DispatchHookNotifier {
     private void reportContained(DispatchHook hook, DispatchEvent event, Throwable failure) {
         try {
             failureHandler.onHookFailure(hook, event, failure);
+        } catch (VirtualMachineError jvmFailure) {
+            throw jvmFailure;
         } catch (Throwable handlerFailure) {
-            // ADR-027: a throwing failure handler is swallowed outright -- no recursion, ever.
+            // ADR-027: any other handler failure is swallowed outright -- no recursion, ever.
         }
     }
 }

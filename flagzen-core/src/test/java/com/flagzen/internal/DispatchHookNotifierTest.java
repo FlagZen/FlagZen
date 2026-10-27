@@ -236,6 +236,26 @@ class DispatchHookNotifierTest {
     }
 
     @Test
+    void virtualMachineErrorFromTheFailureHandlerPropagatesAndAbortsDelivery() {
+        DispatchHook throwingHook = event -> {
+            throw new NullPointerException("hook bug");
+        };
+        List<DispatchEvent> received = new ArrayList<>();
+        OutOfMemoryError jvmFailure = new OutOfMemoryError("simulated");
+        HookFailureHandler fatalHandler = (hook, event, failure) -> {
+            throw jvmFailure;
+        };
+        DispatchHookNotifier notifier =
+                DispatchHookNotifier.of(List.of(throwingHook, received::add), fatalHandler);
+
+        Throwable observedByCaller = catchThrowable(
+                () -> notifier.dispatched("checkout-flow", DispatchOutcome.RESOLVED, "STREAMLINED", "STREAMLINED"));
+
+        assertThat(observedByCaller).isSameAs(jvmFailure);
+        assertThat(received).isEmpty();
+    }
+
+    @Test
     void singleArgumentFactoryDefaultsToTheLoggingFailureHandler() {
         // Behavioral pin: without an explicit handler the notifier still contains
         // failures (default handler = LoggingHookFailureHandler, covered separately).

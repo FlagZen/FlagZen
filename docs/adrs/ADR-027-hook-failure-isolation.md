@@ -20,7 +20,7 @@ All isolation lives in `DispatchHookNotifier` (ADR-024):
 
 1. **Catch policy**: each hook invocation is wrapped; catch `Throwable`, **rethrow only `VirtualMachineError`** (OOM, StackOverflow, internal errors -- JVM integrity must never be swallowed). Other `Error`s are contained: a `NoClassDefFoundError` from a misdeployed hook jar is precisely the "broken hook" story.
 2. **Containment**: after a failure, remaining hooks still receive the event (registration order preserved).
-3. **Surfacing**: failures go to a `HookFailureHandler` functional interface -- `(DispatchHook hook, DispatchEvent event, Throwable failure)` -- configurable via `FlagZenConfiguration.hookFailureHandler(...)`. Default implementation logs the hook class name and exception at WARNING through JDK `System.Logger` (`"com.flagzen.hooks"`), which is zero-dependency and bridges to SLF4J/Log4j/JUL via standard providers. A throwing failure handler is swallowed outright -- no recursion, ever.
+3. **Surfacing**: failures go to a `HookFailureHandler` functional interface -- `(DispatchHook hook, DispatchEvent event, Throwable failure)` -- configurable via `FlagZenConfiguration.hookFailureHandler(...)`. Default implementation logs the hook class name and exception at WARNING through JDK `System.Logger` (`"com.flagzen.hooks"`), which is zero-dependency and bridges to SLF4J/Log4j/JUL via standard providers. A throwing failure handler is swallowed outright -- no recursion, ever -- except for `VirtualMachineError`, which is rethrown exactly as in point 1 (amended 2026-10-27, see below).
 4. **Delivery model**: synchronous, in registration order, on the dispatching thread. No timeouts, no executor: a library spawning or managing threads is a liability, and interruption cannot be imposed on arbitrary user code safely. "Hooks must be fast" is a documented SPI contract; the hook-present JMH budget (ADR-030) is its measurement. The KPI-3 property covers resolution correctness; latency added by a deliberately slow hook is the hook owner's responsibility.
 5. Default handler logs **every** failure -- no deduplication or rate limiting in v1. Hidden suppression state surprises operators; users needing dedup plug their own handler.
 
@@ -72,3 +72,9 @@ All isolation lives in `DispatchHookNotifier` (ADR-024):
 
 - A hook throwing on every event on a hot path produces one WARNING per dispatch -- log spam until the operator fixes or replaces the handler (accepted trade-off, documented).
 - A deliberately slow hook slows dispatch; the library does not protect against it beyond documentation and benchmark visibility.
+
+## Amendment (2026-10-27): handler-thrown `VirtualMachineError`
+
+The original point 3 swallowed *everything* a failure handler threw, including a `VirtualMachineError`, while point 1 rethrows a hook-thrown one. An `OutOfMemoryError` raised inside the handler -- plausible, since the handler typically logs and allocates -- was therefore hidden, contradicting point 1's rationale that JVM integrity must never be swallowed. Found during the M8 slice-02 review (decision D12 of the 2026-07-16 delivery session).
+
+`reportContained` now rethrows `VirtualMachineError` before swallowing. The no-recursion guarantee is unchanged: a rethrow propagates to the dispatch caller and never re-enters the handler.

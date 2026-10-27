@@ -11,7 +11,8 @@ package com.flagzen.spi;
  * the default handler logs the hook class and exception at WARNING through
  * {@code System.Logger} ({@code "com.flagzen.hooks"}).
  *
- * <p>A throwing failure handler is swallowed outright -- no recursion, ever.
+ * <p>A throwing failure handler is swallowed outright -- no recursion, ever. The one
+ * exception is a {@link VirtualMachineError}, which propagates to the dispatch caller.
  *
  * <p>Invoked synchronously on the dispatching thread, once per hook failure.
  */
