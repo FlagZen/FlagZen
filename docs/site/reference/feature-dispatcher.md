@@ -176,6 +176,42 @@ building a dispatcher, for instance — sees it twice. Visibility depends on the
 logging configuration: a configuration that routes `com.flagzen` below `WARNING`
 suppresses it, as it does FlagZen's other startup warnings.
 
+### Startup Refusal: a Contributed Variant Whose Target Module Is Too Old
+
+**Any module whose `@Feature` a variant in another module contributes to must be compiled
+with FlagZen 1.2.0 or later.** This is the one requirement to check before you move a
+variant across a module boundary: the feature's module, not only the contributing one.
+
+Metadata generated before 1.2.0 cannot report its declared variant values, its value type,
+or whether it dispatches by condition order — the facts every cross-module check reads.
+Constructing a dispatcher over such a target plus a contribution aimed at it therefore
+throws `FlagZenException` instead of merging:
+
+```text
+WHAT: 1 variant(s) contributed from another module target a feature whose own module was
+compiled by an older FlagZen:
+  1. com.example.LegacyCheckout (flag 'legacy-checkout') <- impl.StreamlinedLegacyCheckout,
+     value(s) STREAMLINED: the target's metadata reports version 2, below version 3
+WHY: ...
+HOW: recompile the module owning each feature listed above with FlagZen 1.2.0 or later ...
+```
+
+The refusal is raised while the catalog is assembled, before any proxy exists, so the
+application is never handed a dispatcher built on a contribution nothing could check.
+Every stale target on the classpath is reported in **one** numbered refusal, sorted by
+feature then contributing class, so a half-finished upgrade is one piece of work rather
+than one restart per module — and the text is byte-identical whatever order the classpath
+is read in.
+
+The check is evaluated **per contribution, never per feature**. A feature compiled by an
+older FlagZen that no other module contributes to keeps dispatching its own variants
+exactly as it did; nothing about upgrading FlagZen itself requires recompiling it.
+
+Hand-written `FeatureMetadata` states its own `metadataVersion()`. If it claims 3 without
+implementing the version-3 methods, contributions to it are admitted and the cross-module
+checks silently read empty answers — keeping that number truthful is the author's
+obligation.
+
 ## Proxy Behavior
 
 ### Dynamic Dispatch on Every Method Call

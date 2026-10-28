@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -29,6 +30,17 @@ import java.util.function.Supplier;
 public final class FeatureCatalog {
 
     private static final System.Logger LOGGER = System.getLogger("com.flagzen");
+
+    /**
+     * The lowest {@link FeatureMetadata#metadataVersion()} whose metadata implements the four
+     * members every cross-module check reads: {@code declaredVariantValues}, {@code valueType},
+     * {@code orderedDispatch} and {@code crossModuleDeclared}.
+     *
+     * <p>Deliberately NOT the dispatcher's hook-aware threshold. That one answers whether a
+     * proxy can emit events; this one answers whether a contribution may enter the merge at
+     * all. Collapsing them would couple hook observability to cross-module admission.
+     */
+    private static final int CHECKED_METADATA_VERSION = 3;
 
     private final Map<Class<?>, FeatureMetadata<?>> metadataByType;
     private final Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature;
@@ -88,6 +100,11 @@ public final class FeatureCatalog {
                 groupContributions(metadataByType, contributions);
         Map<Class<?>, List<DefaultVariantContribution<?>>> defaultsByFeature =
                 groupDefaults(metadataByType, defaults);
+        // Decided FIRST, before every value-level judgement: a target that cannot report its
+        // declared values, its value type or its ordered-ness is a problem about the (contribution,
+        // target) pair itself, and every later check would otherwise read an empty answer off that
+        // metadata and conclude nothing is wrong.
+        refuseStaleTargets(metadataByType, contributionsByFeature);
         // Decided before admission, because an unevaluable contribution is wrong whatever
         // value it claims: a refusal about the claimed value would send the operator after
         // a declaration that is not the problem.
@@ -311,16 +328,127 @@ public final class FeatureCatalog {
 
         String incumbent = names.get(variantValue);
         if (incumbent == null) {
-            // Metadata generated before FlagZen 1.2.0 names none of its variants, so
-            // admission could not compare this claim against it and the conflict reaches
-            // here instead. Kept loud, and the incumbent kept, because replacing a
-            // feature's own baked variant on a guess would change dispatch silently.
+            // Metadata that claims the checked version without naming its variants --
+            // hand-written metadata, which the version check cannot see through -- gives
+            // admission nothing to compare this claim against, so the conflict reaches here.
+            // Older generated metadata never does: its contributions are refused earlier.
+            // Kept loud, and the incumbent kept, because replacing a feature's own baked
+            // variant on a guess would change dispatch silently.
             warnUnnamedIncumbent(contribution, variantValue);
         }
         // Otherwise the incumbent is this same class reaching the catalog by both routes --
         // its metadata entry and its own contribution, which is every same-module variant.
         // A competing named claim cannot reach this point: admission refused it when the
         // catalog was built.
+    }
+
+    /**
+     * Refuses, in one message, every contribution on this classpath whose target feature's
+     * metadata was generated before the cross-module checks existed.
+     *
+     * <p>Keyed on {@link FeatureMetadata#metadataVersion()}, which ADR-025 defines as the
+     * SPI's own contract marker, and this decides a PROPERTY rather than a name: metadata
+     * reporting below {@value #CHECKED_METADATA_VERSION} genuinely does not implement
+     * {@code declaredVariantValues}, {@code valueType}, {@code orderedDispatch} or
+     * {@code crossModuleDeclared} -- which are exactly the four facts every cross-module
+     * check reads. Admitting such a contribution would run none of them: its value would
+     * never be matched against the feature's declared values, its key never against the
+     * declared value type, and on a condition-ordered target -- whose own proxy is baked and
+     * never reads the merged map -- it would be dropped from dispatch without a word.
+     *
+     * <p>Evaluated per CONTRIBUTION, never per metadata. A feature compiled by an older
+     * FlagZen that nothing contributes to is exactly as serviceable as it was in v1.1.x: no
+     * contribution, so this rule is never reached.
+     *
+     * <p>Honest limit, carried rather than closed: hand-written metadata mints its own
+     * version number, so one claiming {@value #CHECKED_METADATA_VERSION} without
+     * implementing the version-3 members is ADMITTED here, and every downstream check then
+     * reads an empty answer off it. The SPI cannot exclude that state; the risk owner is the
+     * author of the hand-written metadata.
+     *
+     * <p>Distinct from the hook-staleness warning in {@code DefaultFeatureDispatcher}, which
+     * answers a different question (can this proxy emit events), at a different time (first
+     * proxy creation) and with a different severity. The two thresholds stay separate so
+     * hook observability is never coupled to cross-module admission.
+     */
+    private static void refuseStaleTargets(
+            Map<Class<?>, FeatureMetadata<?>> metadataByType,
+            Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature) {
+        List<String> entries = new ArrayList<>();
+        contributionsByFeature.forEach((featureType, forFeature) -> {
+            FeatureMetadata<?> metadata = metadataByType.get(featureType);
+            if (metadata.metadataVersion() >= CHECKED_METADATA_VERSION) {
+                return;
+            }
+            forFeature.stream()
+                    .map(contribution -> staleTargetEntry(metadata, contribution))
+                    .forEach(entries::add);
+        });
+        // EVERY stale-target problem is collected in one pass and reported together: an
+        // operator finishing a half-done upgrade has one independently actionable item per
+        // stale module, and stopping at the first would cost them a restart each.
+        refuseSorted(entries, FeatureCatalog::staleTargets);
+    }
+
+    /**
+     * Throws one refusal for the given entry lines, sorted, or returns when there are none.
+     * Each line begins with the feature type name and continues with the contributing
+     * class, so one sort makes the message a function of WHAT is wrong -- byte-identical
+     * whatever order ServiceLoader read the providers in. Every refusal rule goes through
+     * here so none can skip the sort.
+     */
+    private static void refuseSorted(List<String> entries, Function<List<String>, FlagZenException> refusal) {
+        if (entries.isEmpty()) {
+            return;
+        }
+        List<String> sorted = new ArrayList<>(entries);
+        sorted.sort(Comparator.naturalOrder());
+        throw refusal.apply(sorted);
+    }
+
+    /**
+     * A contribution's keys for a refusal line, sorted, a null key included as "null" rather
+     * than crashing the sort. A contribution with no keys is a condition-only variant.
+     */
+    private static String renderedKeys(VariantContribution<?> contribution) {
+        List<String> keys = contribution.variantSuppliers().keySet().stream()
+                .sorted(Comparator.nullsFirst(Comparator.naturalOrder()))
+                .map(String::valueOf)
+                .toList();
+        return keys.isEmpty() ? "(none, condition only)" : String.join(", ", keys);
+    }
+
+    /** Renders one refused pair as a single line beginning with the feature type name. */
+    private static String staleTargetEntry(FeatureMetadata<?> metadata, VariantContribution<?> contribution) {
+        String values = renderedKeys(contribution);
+        return "%s (flag '%s') <- %s, value(s) %s: the target's metadata reports version %d, below version %d"
+                .formatted(metadata.featureType().getName(), metadata.flagKey(),
+                        contribution.contributingClassName(), values,
+                        metadata.metadataVersion(), CHECKED_METADATA_VERSION);
+    }
+
+    /**
+     * One refusal for every contribution aimed at a stale target, numbered, so an operator
+     * finishes the whole upgrade before restarting rather than one module per restart.
+     */
+    private static FlagZenException staleTargets(List<String> entries) {
+        String numbered = numbered(entries);
+        return new FlagZenException("""
+                WHAT: %d variant(s) contributed from another module target a feature whose own \
+                module was compiled by an older FlagZen:
+                %s\
+                WHY: such a target can report neither its declared variant values nor its \
+                value type, nor whether it dispatches by condition order -- and those are \
+                exactly the facts the cross-module checks read. Merging the contribution would \
+                therefore accept it with none of the cross-module checks run: its value would \
+                never be matched against the feature's declared values and its key never \
+                against the declared value type. On a condition-ordered feature the \
+                contribution would be silently ignored, because that feature's own proxy is \
+                baked when its module is compiled and never reads the merged variant map.
+                HOW: recompile the module owning each feature listed above with FlagZen 1.2.0 \
+                or later, so its metadata can state those facts; or remove the contribution \
+                from the module that cannot be checked against it."""
+                .formatted(entries.size(), numbered));
     }
 
     /**
@@ -348,14 +476,7 @@ public final class FeatureCatalog {
                     .map(contribution -> unevaluableEntry(metadata, contribution))
                     .forEach(entries::add);
         });
-        if (entries.isEmpty()) {
-            return;
-        }
-        // Sorted, not discovery-ordered: the entry text begins with the feature type name
-        // and continues with the contributing class name, so one sort gives exactly the
-        // reported order the operator can diff between two identical deployments.
-        entries.sort(Comparator.naturalOrder());
-        throw unevaluableContributions(entries);
+        refuseSorted(entries, FeatureCatalog::unevaluableContributions);
     }
 
     /**
@@ -389,14 +510,7 @@ public final class FeatureCatalog {
                     forFeature.forEach(contribution ->
                             collectNonCanonicalKeys(metadata, declaredType, contribution, entries)));
         });
-        if (entries.isEmpty()) {
-            return;
-        }
-        // Sorted on the rendered line, which begins with the feature type name and
-        // continues with the contributing class: one sort makes the report byte-identical
-        // across runs, so two identical deployments produce diffable messages.
-        entries.sort(Comparator.naturalOrder());
-        throw nonCanonicalKeys(entries);
+        refuseSorted(entries, FeatureCatalog::nonCanonicalKeys);
     }
 
     private static void collectNonCanonicalKeys(FeatureMetadata<?> metadata, FeatureType declaredType,
@@ -469,8 +583,7 @@ public final class FeatureCatalog {
      * the line is both the sort key and what the operator reads.
      */
     private static String unevaluableEntry(FeatureMetadata<?> metadata, VariantContribution<?> contribution) {
-        Set<String> keys = new TreeSet<>(contribution.variantSuppliers().keySet());
-        String values = keys.isEmpty() ? "(none, condition only)" : String.join(", ", keys);
+        String values = renderedKeys(contribution);
         String limitation = metadata.orderedDispatch()
                 ? "that feature chooses between its variants by condition or order"
                 : "the contributing variant declares its own dispatch order or condition";

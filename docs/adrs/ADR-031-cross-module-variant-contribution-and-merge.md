@@ -329,13 +329,59 @@ the feature's compilation can never enumerate them.
     `UnmatchedVariantException` under REQUIRED. The failure is loud; no wrong variant is
     ever served silently.
 
-35. **The `metadataVersion()` stamp is NOT yet bumped to 3.** Every version-3 member is
+35. *(Superseded by decision 36, which ships the reader this decision was waiting for.)*
+    **The `metadataVersion()` stamp is NOT yet bumped to 3.** Every version-3 member is
     generated, but the stamp's first reader -- the refusal of a contribution whose target
     metadata predates version 3 -- is not implemented, and the existing green generation
     oracle pins 2. Producing a stamp no consumer reads would be an unjustified datum, so
     the bump belongs to the slice that introduces that reader. A pre-version-3 default is
     already excluded from every dispute by decision 28, which is the guarantee that
     mattered here.
+
+36. **A contribution whose target feature's metadata reports a version below 3 is refused
+    at catalog build**, naming the flag key, the fully qualified feature interface, the
+    contributing class, the version the target reported and the remedy. This is the reader
+    decision 35 was waiting for: the stamp now reaches 3 in generated metadata, and
+    `FeatureCatalog` is its first consumer. The rule decides a PROPERTY, not a name --
+    metadata below version 3 genuinely does not implement `declaredVariantValues`,
+    `valueType`, `orderedDispatch` or `crossModuleDeclared`, which are exactly the four
+    facts every cross-module check reads, so admitting the contribution would run NONE of
+    them. The worst outcome it prevents is measured rather than argued: handing such a
+    target the merged map yields a contributed variant that dispatches with no check
+    behind it, and on a condition-ordered target -- which reports `false` because it
+    cannot report at all -- the contribution is dropped from dispatch in silence. No
+    structural alternative is sound: default methods make "was this member overridden"
+    undetectable without reflective inspection of declaring classes at startup, which
+    would weaken the zero-reflection statement for no gain.
+
+37. **The rule is evaluated per CONTRIBUTION, never per metadata**, which is the v1.1.x
+    compatibility promise: a feature compiled by an older FlagZen that nothing contributes
+    to is exactly as serviceable as before, because the check is reached only from a
+    discovered contribution. Every stale-target problem on a classpath is collected in one
+    pass and raised as ONE `FlagZenException`, numbered and sorted by feature type name
+    then contributing class name, so an operator finishing a half-done upgrade sees the
+    whole job rather than one module per restart, and the text is a function of what is
+    wrong and never of `ServiceLoader`'s classpath-dependent order. Target-compatibility
+    problems are decided BEFORE every value-level judgement: each later check would
+    otherwise read an empty answer off that same metadata and conclude nothing is wrong.
+
+38. **The threshold lives with this rule and is deliberately NOT the dispatcher's
+    hook-aware threshold.** `warnWhenHooksCannotObserve` answers a different question --
+    can this proxy emit events -- at a different time, first proxy creation, with a
+    different severity. Collapsing the two constants would couple hook observability to
+    cross-module admission.
+
+39. **ADMITTED RESIDUE with a named owner.** Hand-written metadata mints its own version
+    number, so one claiming 3 without implementing the version-3 members is admitted, and
+    every downstream check then reads an empty answer off it; the worst case is the
+    ordered-dispatch refusal not firing, so the contribution is silently ignored on a
+    condition-ordered feature. The SPI cannot exclude that state. Risk owner: the author
+    of the hand-written metadata. **GDP-1, stated honestly**: the earliest detection point
+    is the contributing module's own `javac` run, through the `GeneratedFeatureDescriptor`
+    of ADR-032, which is designed and NOT built. This decision ships the startup backstop
+    only; the affordance that exists today is documentation, which states the
+    1.2.0-or-later requirement beside the dispatcher's other startup refusals so a reader
+    does not meet the rule for the first time as an exception.
 
 ### Why order-independence needs an explicit rule
 
@@ -424,13 +470,16 @@ module nor the limitation. Decisions 16-20 close that gap: it is now refused at
 startup, naming the contributing class, the feature, its flag, the value, the
 limitation and both remedies.
 
-One case remains admitted and is NOT pre-empted here: a target whose metadata predates
-this generator reports `orderedDispatch() == false`, so a contribution to it is merged
-and may still be ignored in silence. The runtime cannot tell "not ordered" from "not
-reported" without the version-3 bump, and that case belongs to the pre-version-3
-startup refusal of this feature's shared design
-(`docs/feature/flagzen-cross-module/architecture/brief.md`). Risk owner: the value that
-bumps the metadata version to 3.
+The case that used to remain admitted -- a target whose metadata predates this
+generator reporting `orderedDispatch() == false` because it cannot report at all, so a
+contribution to it was merged and could be ignored in silence -- is closed by decisions
+36-38: such a contribution is now refused at startup. Two cases remain admitted. First,
+the hand-written metadata of decision 39, whose claimed version the runtime cannot
+check. Second, a `@DefaultVariant` contributed to pre-version-3 metadata: the rule judges
+variant contributions only, so such a default is not refused. If the target bakes a
+default of its own, which it cannot name, the contribution is reported and the incumbent
+kept; if it bakes none, the contributed default fills the slot without the cross-module
+checks. Risk owner: the M11 feature owner.
 
 Also out of scope and unchanged: an in-module `@Variant(value = ..., when = ...)` where
 no variant declares an order produces a map-based proxy that ignores the predicate.
@@ -438,8 +487,7 @@ That is pre-existing v1.1.x behaviour with no cross-module component.
 
 Not introduced here, because nothing would read them yet: the
 `GeneratedFeatureDescriptor`, the cross-module declaration key, the compile-time
-diagnostic split, the startup completeness report, and the `metadataVersion()` bump to 3.
-In particular there is no compile-time diagnostic for an undeclared contributed value;
+diagnostic split and the startup completeness report. In particular there is no compile-time diagnostic for an undeclared contributed value;
 startup is the only place that judges it, and api-version skew -- a module compiled
 against an edition that declared a value the running edition retired -- is a composition
 no compile-time check in any module could ever see.
@@ -463,11 +511,13 @@ single source of truth, and consistency stays that author's obligation -- which 
 public `VariantKey` is the affordance for. `float` is not a member of `FeatureType` and is
 out of scope. GraalVM native-image equivalence remains unmeasured, unchanged from the
 shared design, because native-image is not installed on this host.
-The version number is deliberately not bumped while only part of version 3's members
-exist -- a bump now would make "version 3" name two different contracts. Nothing
-branches on the version: absent `variantClassNames()` contributes no name to compare
-against, and absent `declaredVariantValues()` is `Optional.empty()`, which constrains
-nothing.
+The version number was deliberately held back while only part of version 3's members
+existed -- a bump then would have made "version 3" name two different contracts. All six
+members are now generated and the stamp reports 3, so one number names one contract, and
+`FeatureCatalog` branches on it for admission (decisions 36-38). Nothing else does: the
+hook-staleness warning keeps its own threshold, absent `variantClassNames()` still
+contributes no name to compare against, and absent `declaredVariantValues()` is still
+`Optional.empty()`, which constrains nothing.
 
 ## Verification
 
@@ -506,6 +556,16 @@ nothing.
   warning: measured against the `flagzen-examples` output.
 - Hand-written pre-1.2 metadata that overrides neither `variantClassNames()` nor
   `metadataVersion()` still links and dispatches, with no `AbstractMethodError`.
+- The pre-version-3 target refusal (decisions 36-38): its WHAT/WHY/HOW wording, the
+  single numbered refusal covering two contributions in sorted order, the byte-identical
+  message across both classpath orders, and the over-refusal guard -- a pre-1.2 target
+  nobody contributes to still serving its own variant:
+  `tests/acceptance/flagzen-cross-module/milestone-10-pre-1-2-target-refusal.feature`.
+  The stimulus is two fixture modules compiled for the scenario, the published one with
+  annotation processing OFF, which is the only way a module can report version 2 here.
+- That a target reporting 1 is refused identically to one reporting 2, that several stale
+  targets produce ONE sorted refusal, that a version-3 target is admitted unchanged, and
+  that a stale target with no contribution is not refused: `FeatureCatalogTest`.
 
 ## Related Decisions
 

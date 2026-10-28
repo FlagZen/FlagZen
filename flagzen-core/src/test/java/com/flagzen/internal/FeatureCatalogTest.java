@@ -344,6 +344,87 @@ class FeatureCatalogTest {
     }
 
     @Test
+    void aContributionAgainstMetadataReportingVersionOneIsRefusedAsOneReportingVersionTwoIs() {
+        // The rule decides a PROPERTY -- whether the target implements the four members the
+        // cross-module checks read -- so every version below the checked one is refused the
+        // same way. Both messages are compared, not merely both non-null.
+        String one = refusalOf(1);
+        String two = refusalOf(2);
+
+        assertThat(one).contains("reports version 1, below version 3");
+        assertThat(two).contains("reports version 2, below version 3");
+        assertThat(one.replace("version 1,", "version 2,")).isEqualTo(two);
+    }
+
+    @Test
+    void everyStaleTargetIsListedInOneRefusalSortedWhateverTheDiscoveryOrder() {
+        FeatureMetadata<?> checkout = new LegacyMetadata<>(Checkout.class, 2);
+        FeatureMetadata<?> unpublished = new LegacyMetadata<>(Unpublished.class, 2);
+        VariantContribution<?> zed = new StubContribution<>(Checkout.class, "impl.Zed", Map.of("ZED", RIVAL));
+        VariantContribution<?> alpha = new StubContribution<>(Unpublished.class, "impl.Alpha",
+                Map.of("ALPHA", () -> () -> "a"));
+
+        String zedFirst = refusalMessageOf(List.of(checkout, unpublished), List.of(zed, alpha));
+        String alphaFirst = refusalMessageOf(List.of(unpublished, checkout), List.of(alpha, zed));
+
+        // One refusal accounting for BOTH, byte-identical across the two discovery orders.
+        assertThat(zedFirst).isEqualTo(alphaFirst);
+        assertThat(zedFirst).contains("2 variant(s)");
+        assertThat(zedFirst.indexOf("1. " + Checkout.class.getName()))
+                .isPositive()
+                .isLessThan(zedFirst.indexOf("2. " + Unpublished.class.getName()));
+    }
+
+    @Test
+    void aConditionOnlyOrNullKeyedContributionToAStaleTargetIsNamedForWhatItIs() {
+        Map<String, Supplier<Checkout>> nullKeyed = new java.util.HashMap<>();
+        nullKeyed.put(null, CLASSIC);
+
+        String refusal = refusalMessageOf(List.of(new LegacyMetadata<>(Checkout.class, 2)), List.of(
+                new StubContribution<>(Checkout.class, "impl.Conditioned", Map.of(), false, true),
+                contribution("impl.NullKeyed", nullKeyed)));
+
+        assertThat(refusal)
+                .contains("<- impl.Conditioned, value(s) (none, condition only):")
+                .contains("<- impl.NullKeyed, value(s) null:");
+    }
+
+    @Test
+    void aContributionAgainstAVersionThreeTargetIsAdmittedUnchanged() {
+        // The falsifier for every case above: with a current target the catalog is built and
+        // the contribution dispatches, so the refusal is keyed on the version and nothing else.
+        var catalog = FeatureCatalog.of(List.of(new LegacyMetadata<>(Checkout.class, 3)),
+                List.of(contribution("impl.Streamlined", Map.of("STREAMLINED", STREAMLINED))));
+
+        assertThat(catalog.variantSuppliersFor(Checkout.class)).containsOnlyKeys("STREAMLINED");
+    }
+
+    @Test
+    void aStaleTargetNobodyContributesToIsNotRefused() {
+        // Evaluated per CONTRIBUTION, never per metadata: the v1.1.x compatibility promise.
+        var catalog = FeatureCatalog.of(List.of(new LegacyMetadata<>(Checkout.class, 2)), List.of());
+
+        assertThat(catalog.metadataFor(Checkout.class)).isNotNull();
+    }
+
+    /** The refusal a single contribution against a target reporting the given version produces. */
+    private String refusalOf(int reportedVersion) {
+        return refusalMessageOf(List.of(new LegacyMetadata<>(Checkout.class, reportedVersion)),
+                List.of(contribution("impl.Streamlined", Map.of("STREAMLINED", STREAMLINED))));
+    }
+
+    @SuppressWarnings("rawtypes")
+    private String refusalMessageOf(List<? extends FeatureMetadata> metadata,
+                                    List<? extends VariantContribution> contributions) {
+        try {
+            FeatureCatalog.of(metadata, contributions);
+        } catch (FlagZenException refusal) {
+            return refusal.getMessage();
+        }
+        throw new AssertionError("the catalog was built instead of refusing the stale target(s)");
+    }
+
+    @Test
     void aDefaultContributedFromAnotherModuleServesAFeatureWithNoneOfItsOwn() {
         var catalog = FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())), List.of(),
                 List.of(new StubDefault<>(Checkout.class, "impl.Fallback", CLASSIC)));
@@ -577,6 +658,12 @@ class FeatureCatalogTest {
                                                       Map<String, String> classNames,
                                                       Optional<List<String>> declaredValues) {
         return new FeatureMetadata<>() {
+            /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+            @Override
+            public int metadataVersion() {
+                return 3;
+            }
+
             @Override
             public Optional<List<String>> declaredVariantValues() {
                 return declaredValues;
@@ -627,6 +714,12 @@ class FeatureCatalogTest {
 
     /** A second, differently named metadata class claiming {@link Checkout}. */
     private record RivalCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
+        /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+        @Override
+        public int metadataVersion() {
+            return delegate.metadataVersion();
+        }
+
         @Override
         public Class<Checkout> featureType() {
             return delegate.featureType();
@@ -661,6 +754,12 @@ class FeatureCatalogTest {
 
     /** The same feature, declaring an INT value type. */
     private record IntCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
+        /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+        @Override
+        public int metadataVersion() {
+            return delegate.metadataVersion();
+        }
+
         @Override
         public Class<Checkout> featureType() {
             return delegate.featureType();
@@ -701,6 +800,12 @@ class FeatureCatalogTest {
     /** The same feature, using REQUIRED fallback, optionally declared cross-module. */
     private record RequiredCheckoutMetadata(FeatureMetadata<Checkout> delegate, boolean declared)
             implements FeatureMetadata<Checkout> {
+        /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+        @Override
+        public int metadataVersion() {
+            return delegate.metadataVersion();
+        }
+
         @Override
         public Class<Checkout> featureType() {
             return delegate.featureType();
@@ -745,6 +850,12 @@ class FeatureCatalogTest {
 
     /** The same feature, dispatching by condition or order. */
     private record OrderedCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
+        /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+        @Override
+        public int metadataVersion() {
+            return delegate.metadataVersion();
+        }
+
         @Override
         public Class<Checkout> featureType() {
             return delegate.featureType();
@@ -785,6 +896,12 @@ class FeatureCatalogTest {
     /** The same feature, shipping its own named {@code @DefaultVariant} answering with CLASSIC. */
     private record OwnDefaultMetadata(FeatureMetadata<Checkout> delegate, String defaultClassName)
             implements FeatureMetadata<Checkout> {
+        /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+        @Override
+        public int metadataVersion() {
+            return delegate.metadataVersion();
+        }
+
         @Override
         public Class<Checkout> featureType() {
             return delegate.featureType();
@@ -828,6 +945,12 @@ class FeatureCatalogTest {
 
     /** The same feature, shipping a {@code @DefaultVariant}. */
     private record DefaultingCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
+        /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+        @Override
+        public int metadataVersion() {
+            return delegate.metadataVersion();
+        }
+
         @Override
         public Class<Checkout> featureType() {
             return delegate.featureType();
@@ -867,6 +990,12 @@ class FeatureCatalogTest {
 
     /** A REQUIRED feature of any type, declared cross-module, declaring the value ALPHA. */
     private record RequiredStubMetadata<T>(Class<T> featureType) implements FeatureMetadata<T> {
+        /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+        @Override
+        public int metadataVersion() {
+            return 3;
+        }
+
         @Override
         public String flagKey() {
             return featureType.getSimpleName().toLowerCase();
@@ -904,8 +1033,53 @@ class FeatureCatalogTest {
         }
     }
 
+    /**
+     * Metadata that reports a chosen {@code metadataVersion}, and -- exactly as metadata
+     * generated before FlagZen 1.2.0 does -- reports none of the facts the cross-module
+     * checks read: no declared variant values, no value type, no variant class names.
+     */
+    private record LegacyMetadata<T>(Class<T> featureType, int reportedVersion)
+            implements FeatureMetadata<T> {
+        @Override
+        public int metadataVersion() {
+            return reportedVersion;
+        }
+
+        @Override
+        public String flagKey() {
+            return featureType.getSimpleName().toLowerCase();
+        }
+
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return FallbackStrategy.EXCEPTION;
+        }
+
+        @Override
+        public Map<String, Supplier<T>> variantSuppliers() {
+            return Map.of();
+        }
+
+        @Override
+        public Supplier<T> defaultVariantSupplier() {
+            return null;
+        }
+
+        @Override
+        public T createProxy(FlagProvider flagProvider, Map<String, Supplier<T>> suppliers,
+                             Supplier<T> defaultVariant) {
+            throw new UnsupportedOperationException("the catalog never creates proxies");
+        }
+    }
+
     /** Metadata for any feature type, with no variants of its own. */
     private record StubMetadata<T>(Class<T> featureType) implements FeatureMetadata<T> {
+        /** Reports the version current FlagZen generates, so the stub is admitted as a freshly compiled module is. */
+        @Override
+        public int metadataVersion() {
+            return 3;
+        }
+
         @Override
         public String flagKey() {
             return featureType.getSimpleName().toLowerCase();
