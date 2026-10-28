@@ -156,7 +156,7 @@ class TypedDispatchGenerationTest {
                 Arguments.of("Long", "LONG", "longValue = 1L", ""),
                 Arguments.of("Double", "DOUBLE", "doubleValue = @CloseTo(value = 0.1)",
                         "import com.flagzen.CloseTo;"),
-                Arguments.of("Bool", "BOOLEAN", "booleanValue = \"true\"", "")
+                Arguments.of("Bool", "BOOLEAN", "booleanValue = true", "")
         );
     }
 
@@ -315,7 +315,7 @@ class TypedDispatchGenerationTest {
                 // INT feature: long value → error mentions "long"
                 Arguments.of("INT", "longValue = 99L", "long"),
                 // INT feature: boolean value → error mentions "boolean"
-                Arguments.of("INT", "booleanValue = \"true\"", "boolean"),
+                Arguments.of("INT", "booleanValue = true", "boolean"),
                 // LONG feature: string value → error mentions "string"
                 Arguments.of("LONG", "value = \"foo\"", "string"),
                 // LONG feature: int value → error mentions "integer"
@@ -333,7 +333,7 @@ class TypedDispatchGenerationTest {
                 // DOUBLE feature: long value → error mentions "long"
                 Arguments.of("DOUBLE", "longValue = 1L", "long"),
                 // DOUBLE feature: boolean value → error mentions "boolean"
-                Arguments.of("DOUBLE", "booleanValue = \"true\"", "boolean"),
+                Arguments.of("DOUBLE", "booleanValue = true", "boolean"),
                 // STRING feature: int value → error mentions "integer"
                 Arguments.of("STRING", "intValue = 1", "integer"),
                 // STRING feature: long value → error mentions "long"

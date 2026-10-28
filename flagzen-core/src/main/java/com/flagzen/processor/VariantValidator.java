@@ -25,7 +25,26 @@ import java.util.Set;
 class VariantValidator {
 
     static final String WARN_UNUSED_VARIANT_OPTION = "flagzen.warn.unusedVariant";
+
+    /**
+     * The project-wide declaration that this compilation is cross-module throughout
+     * (ADR-032). Package-private {@code static final String} rather than a local literal
+     * because {@link FlagZenProcessor}'s {@code @SupportedOptions} needs a compile-time
+     * constant, and an option no processor claims is one javac reports as unread.
+     */
+    static final String CROSS_MODULE_VARIANTS_OPTION = "flagzen.crossModuleVariants";
+
     private static final String UNUSED_VARIANT_SUPPRESSION = "flagzen:unused-variant";
+
+    /**
+     * The per-feature declaration, carried on the {@code @Feature} interface itself.
+     *
+     * <p>A key of its own, never {@link #UNUSED_VARIANT_SUPPRESSION}: a
+     * warning-suppression key that also downgraded an error's severity would let an author
+     * suppress noise and lose the REQUIRED totality guarantee they never agreed to give
+     * up (ADR-032).
+     */
+    private static final String CROSS_MODULE_SUPPRESSION = "flagzen:cross-module-variants";
 
     private static final Map<FeatureType, List<String>> WRONG_ATTR_LABELS = Map.of(
             FeatureType.INT, List.of("string", "long", "double", "boolean"),
@@ -181,6 +200,63 @@ class VariantValidator {
         return incomplete;
     }
 
+    /**
+     * Returns true when this feature's author declared that its variants arrive from other
+     * modules -- through {@code @SuppressWarnings("flagzen:cross-module-variants")} on the
+     * interface, or through the project-wide {@code -Aflagzen.crossModuleVariants=on}.
+     *
+     * <p>Read off the feature interface being validated, never off the compilation or the
+     * round: the declaration is a promise one author makes about one feature, and reading
+     * it per compilation would let that declaration silently remove a sibling feature's
+     * compile-time totality.
+     */
+    boolean crossModuleVariantsDeclared(TypeElement featureElement) {
+        return "on".equals(processingEnv.getOptions().get(CROSS_MODULE_VARIANTS_OPTION))
+                || warningSuppressedOnFeature(featureElement, CROSS_MODULE_SUPPRESSION);
+    }
+
+    /**
+     * Reports, as a WARNING, that a declared cross-module feature still owes
+     * implementations for some of its declared values, and that its REQUIRED coverage is
+     * now decided at startup.
+     *
+     * <p>Not silence. REQUIRED is a promise of totality and this author has just been
+     * allowed to compile without proving it, so they must learn that the promise now rests
+     * on a startup check rather than on javac. Restates
+     * {@link #hasIncompleteVariantCoverage}'s vocabulary at WARNING severity, so one rule
+     * has one language on both sides of the compile/startup split (ADR-032).
+     */
+    void warnDeferredVariantCoverage(List<VariantModel> variants,
+                                     List<String> variantEnumValues,
+                                     String flagKey,
+                                     String interfaceName,
+                                     TypeElement featureElement) {
+        Set<String> coveredValues = coveredVariantValues(variants);
+        List<String> missing = variantEnumValues.stream()
+                .filter(value -> !coveredValues.contains(value))
+                .toList();
+        if (missing.isEmpty()) {
+            return;
+        }
+        List<String> implemented = variantEnumValues.stream().filter(coveredValues::contains).toList();
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.WARNING,
+                "WHAT: feature \"" + flagKey + "\" (" + interfaceName + ") uses REQUIRED fallback "
+                        + "and declares the variant value(s) " + String.join(", ", missing)
+                        + " that this compilation implements nowhere; implemented: "
+                        + (implemented.isEmpty() ? "(none)" : String.join(", ", implemented)) + ". "
+                        + "WHY: the feature declares that its variants arrive from other modules, so "
+                        + "its own compilation can no longer prove the totality REQUIRED promises; "
+                        + "that coverage check is therefore deferred and is made at startup, once the "
+                        + "contributing modules are on the classpath. "
+                        + "HOW: write a @Variant in any module for each value listed above, or give "
+                        + "the feature a @DefaultVariant to answer for them, or remove the value from "
+                        + "the Variant enum when nothing is meant to serve it -- otherwise the "
+                        + "application will be refused when it starts.",
+                featureElement
+        );
+    }
+
     void warnUnimplementedVariants(List<VariantModel> variants,
                                     List<String> variantEnumValues,
                                     String interfaceName,
@@ -204,18 +280,26 @@ class VariantValidator {
         }
     }
 
+    /**
+     * A declared cross-module feature is also silent about unused variants: that warning
+     * tells the author a declared value is implemented by nobody and is probably dead,
+     * which for such a feature reports the normal arrangement as a mistake, once per
+     * declared value, in the one compilation that can never see the implementations.
+     * Noise of that kind is what makes an author suppress warnings wholesale.
+     */
     private boolean unusedVariantWarningSuppressed(TypeElement featureElement) {
-        return warningDisabledByOption() || warningSuppressedOnFeature(featureElement);
+        return warningDisabledByOption()
+                || warningSuppressedOnFeature(featureElement, UNUSED_VARIANT_SUPPRESSION)
+                || crossModuleVariantsDeclared(featureElement);
     }
 
     private boolean warningDisabledByOption() {
         return "off".equals(processingEnv.getOptions().get(WARN_UNUSED_VARIANT_OPTION));
     }
 
-    private boolean warningSuppressedOnFeature(TypeElement featureElement) {
+    private boolean warningSuppressedOnFeature(TypeElement featureElement, String key) {
         SuppressWarnings suppression = featureElement.getAnnotation(SuppressWarnings.class);
-        return suppression != null
-                && List.of(suppression.value()).contains(UNUSED_VARIANT_SUPPRESSION);
+        return suppression != null && List.of(suppression.value()).contains(key);
     }
 
     private Set<String> coveredVariantValues(List<VariantModel> variants) {
@@ -245,7 +329,7 @@ class VariantValidator {
                     Diagnostic.Kind.ERROR,
                     "Feature \"" + flagKey + "\" uses REQUIRED fallback with BOOLEAN type "
                             + "but is missing a variant for true. "
-                            + "Add a @WhenTrue or @Variant(booleanValue=\"true\") variant, "
+                            + "Add a @WhenTrue or @Variant(booleanValue = true) variant, "
                             + "or add a @DefaultVariant.",
                     featureElement
             );
@@ -256,7 +340,7 @@ class VariantValidator {
                     Diagnostic.Kind.ERROR,
                     "Feature \"" + flagKey + "\" uses REQUIRED fallback with BOOLEAN type "
                             + "but is missing a variant for false. "
-                            + "Add a @WhenFalse or @Variant(booleanValue=\"false\") variant, "
+                            + "Add a @WhenFalse or @Variant(booleanValue = false) variant, "
                             + "or add a @DefaultVariant.",
                     featureElement
             );
@@ -271,7 +355,7 @@ class VariantValidator {
         boolean hasInt = annotation.intValue().length > 0;
         boolean hasLong = annotation.longValue().length > 0;
         boolean hasDouble = annotation.doubleValue().length > 0;
-        boolean hasBoolean = !annotation.booleanValue().isEmpty();
+        boolean hasBoolean = annotation.booleanValue().length > 0;
 
         return switch (featureType) {
             case INT -> checkMismatch(hasInt, "intValue",

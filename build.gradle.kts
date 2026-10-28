@@ -38,7 +38,16 @@ subprojects {
     }
 
     // Only publish library modules, not acceptance tests, examples, or benchmarks
-    val nonPublishable = setOf("flagzen-acceptance-tests", "flagzen-examples", "flagzen-benchmarks")
+    val nonPublishable = setOf(
+        "flagzen-acceptance-tests",
+        "fixtures-api",
+        "fixtures-impl-a",
+        "fixtures-ordered-api",
+        "fixtures-ordered-impl",
+        "fixtures-conditioned-impl",
+        "flagzen-examples",
+        "flagzen-benchmarks"
+    )
     val isPublishable = project.name !in nonPublishable
 
     if (isPublishable) {

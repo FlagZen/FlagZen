@@ -1,9 +1,12 @@
 package com.flagzen.spi;
 
 import com.flagzen.FallbackStrategy;
+import com.flagzen.FeatureType;
 import com.flagzen.internal.DispatchHookNotifier;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -32,6 +35,18 @@ public interface FeatureMetadata<T> {
 
     /**
      * Returns the variant suppliers keyed by variant value.
+     *
+     * <p>Generated metadata reports this feature's OWN variants that its own package can
+     * reference -- every variant whose package equals the feature's, plus every variant
+     * whose type and enclosing types are all public. A top-level package-private variant
+     * in another package is deliberately absent: the supplier lives in the feature's
+     * package, where that class is not visible, so the reference could not be compiled at
+     * all. Such a variant reaches dispatch through the {@link VariantContribution}
+     * generated in its OWN package, and the merge is what makes the two routes one map.
+     *
+     * <p>This is a narrowing of what generated metadata carries, not of what dispatch
+     * serves. It therefore constrains no hand-written implementation: an author who can
+     * write the supplier may report it here.
      */
     Map<String, Supplier<T>> variantSuppliers();
 
@@ -70,11 +85,162 @@ public interface FeatureMetadata<T> {
     }
 
     /**
+     * Returns the class name behind each of this feature's OWN variant suppliers,
+     * keyed by the same canonical variant value {@link #variantSuppliers()} uses.
+     *
+     * <p>Read by the variant merge to recognise a {@link VariantContribution} that
+     * announces a variant this metadata already baked in -- the same class reaching the
+     * catalog by two routes, which is what happens for every same-module variant.
+     * Identical names deduplicate silently; differing names for one value are reported.
+     *
+     * <p>Keyed exactly like {@link #variantSuppliers()}, and over exactly the same
+     * variants: generated metadata withholds a name whenever it withholds the supplier,
+     * so a variant this feature's package cannot reference appears in neither map.
+     *
+     * <p>Metadata generated before FlagZen 1.2.0 does not override this and returns an
+     * empty map. An absent name simply contributes nothing to compare against, so the
+     * merge stays consistent across metadata generations.
+     *
+     * @return variant value to contributing class name
+     */
+    default Map<String, String> variantClassNames() {
+        return Map.of();
+    }
+
+    /**
+     * Returns the fully qualified name of the class behind {@link #defaultVariantSupplier()},
+     * or null when this metadata does not report one.
+     *
+     * <p>Load-bearing, not cosmetic. A feature whose own module holds its
+     * {@code @DefaultVariant} now reaches the catalog TWICE -- once baked into this
+     * metadata and once as that class's own generated
+     * {@link DefaultVariantContribution}. Name equality is the only thing that merges the
+     * two into a single claimant of the feature's one default slot; without the name, a
+     * build that is correct today would be refused as a dispute with itself.
+     *
+     * <p>Null, not an empty string, when unknown: that is every metadata generated before
+     * FlagZen 1.2.0 and every hand-written implementation. An unknown name is treated as
+     * NOT COMPARABLE rather than as a name of its own, so such a default can never stand
+     * in a dispute -- and no contribution can target such a feature anyway.
+     *
+     * @return the default variant's class name, or null when not reported
+     */
+    default String defaultVariantClassName() {
+        return null;
+    }
+
+    /**
+     * Returns the variant values this feature's own {@code Variant} enum declares, in
+     * declaration order, or {@link Optional#empty()} when this metadata does
+     * not report them. Only a {@code STRING} feature declares values: a typed feature's
+     * variants are keyed by their canonical typed value, so its metadata reports
+     * {@link Optional#empty()}.
+     *
+     * <p>Read by two startup consumers. The admission of contributed variants refuses a
+     * contribution claiming a value outside this list, because such a value can never be
+     * dispatched. The completeness report folds this list against the MERGED variant map
+     * and warns about every declared value no module implements; a metadata that reports
+     * nothing is skipped there without a record, since "unknown" is not "none".
+     *
+     * <p>Today an empty list and "not reported" both constrain nothing at startup --
+     * exactly as at compile time, where the enum check runs only when the enum has
+     * constants. The {@link Optional} keeps the two apart anyway: metadata generated
+     * before FlagZen 1.2.0 reports nothing at all, and a consumer that must tell
+     * "declares none" from "does not report" is not blocked by a lossy default.
+     *
+     * <p>A {@link List} rather than a set, because the refusal reports these
+     * values back to the operator in the order they read them in the source.
+     *
+     * @return the declared variant values in declaration order, or empty when not reported
+     */
+    default Optional<List<String>> declaredVariantValues() {
+        return Optional.empty();
+    }
+
+    /**
+     * Returns true when this feature chooses between its variants by condition or by
+     * explicit dispatch order rather than by variant value alone.
+     *
+     * <p>Such a feature's variants AND their predicates are baked into its generated
+     * proxy when its own module is compiled, and that proxy never reads the variant map
+     * it is handed. A variant contributed from another module therefore reaches no
+     * evaluation at all, which is why startup refuses it rather than merging it.
+     *
+     * <p>Generated from the same compile-time fact the proxy's own shape is chosen by, so
+     * this self-report and the proxy cannot disagree. Metadata generated before FlagZen
+     * 1.2.0 does not override this and reports false: the runtime then cannot tell "not
+     * ordered" from "not reported", and such a target is handled by the metadata-version
+     * rule rather than here.
+     *
+     * @return true when dispatch is condition- or order-based
+     */
+    default boolean orderedDispatch() {
+        return false;
+    }
+
+    /**
+     * Returns the value type this feature declares its flag dispatches on, or
+     * {@link Optional#empty()} when this metadata does not report one.
+     *
+     * <p>Read by the startup admission of contributed variant keys. A merged variant map is
+     * keyed by strings and then parsed into this type inside the feature's own generated
+     * proxy factory, so a key that is not the canonical form of a value of this type is
+     * decidable before any proxy exists -- and admitting it is never harmless: it crashes
+     * the proxy factory, binds a variant to a value nobody wrote, or collides with another
+     * key that parses to the same value.
+     *
+     * <p>This is the ONLY runtime channel for the declared type. {@code @Feature} is
+     * {@link java.lang.annotation.RetentionPolicy#CLASS}, so the feature interface carries
+     * no readable annotation at runtime and no reflective lookup could recover it; the
+     * dispatch path therefore acquires no reflection from this member.
+     *
+     * <p>Empty rather than {@code STRING} by default, because "unknown" is not "string".
+     * Metadata generated before FlagZen 1.2.0 and every hand-written implementation report
+     * nothing, and their keys pass through untouched: declaring a key non-canonical for a
+     * type the runtime does not know would refuse valid keys -- {@code "yes"} is a
+     * perfectly canonical {@code STRING} key -- and miss real defects elsewhere.
+     *
+     * @return the declared value type, or empty when not reported
+     */
+    default Optional<FeatureType> valueType() {
+        return Optional.empty();
+    }
+
+    /**
+     * Returns true when this feature's author DECLARED, in the feature's own compilation,
+     * that its variants arrive from other modules (ADR-032).
+     *
+     * <p>Read by the startup completeness report, which refuses rather than warns when a
+     * REQUIRED feature that made this declaration still has a declared value no module
+     * implements. The declaration is what allowed that feature's own module to compile
+     * without proving its totality, so it is also what makes startup the place that proof
+     * is owed.
+     *
+     * <p>This is the ONLY runtime channel for the declaration. {@code @Feature} is
+     * {@link java.lang.annotation.RetentionPolicy#CLASS}, so a loaded feature interface
+     * carries no readable annotation and no reflective lookup could recover it.
+     *
+     * <p>False by default, which is every metadata generated before FlagZen 1.2.0 and
+     * every hand-written implementation. Such a feature is reported as a warning rather
+     * than refused -- the honest outcome, because the runtime cannot verify the premise
+     * the refusal rests on.
+     *
+     * @return true when the feature declared itself cross-module
+     */
+    default boolean crossModuleDeclared() {
+        return false;
+    }
+
+    /**
      * Returns the metadata contract version this implementation was generated against.
      *
      * <p>Version 1 (the default) marks metadata generated by FlagZen &lt;= 1.1.x, whose
-     * proxies do not emit dispatch events. Metadata generated by FlagZen &gt;= 1.2.0
-     * returns 2.
+     * proxies do not emit dispatch events. Version 2 marks notifier-aware metadata.
+     * Version 3 additionally reports the six members the cross-module merge and the
+     * startup completeness rule read -- {@link #variantClassNames()},
+     * {@link #declaredVariantValues()}, {@link #orderedDispatch()}, {@link #valueType()},
+     * {@link #defaultVariantClassName()} and {@link #crossModuleDeclared()}. Metadata
+     * generated by FlagZen &gt;= 1.2.0 implements all six and stamps 3.
      *
      * @return the metadata contract version
      */

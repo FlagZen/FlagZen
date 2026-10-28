@@ -32,19 +32,28 @@ import javax.tools.StandardLocation;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Annotation processor that validates @Feature/@Variant annotations
  * and generates dispatch proxy classes and metadata via JavaPoet.
  */
-@SupportedOptions(VariantValidator.WARN_UNUSED_VARIANT_OPTION)
+@SupportedOptions({
+        VariantValidator.WARN_UNUSED_VARIANT_OPTION,
+        VariantValidator.CROSS_MODULE_VARIANTS_OPTION
+})
 public class FlagZenProcessor extends AbstractProcessor {
 
     private final ProxyGenerator proxyGenerator = new ProxyGenerator();
     private final MetadataGenerator metadataGenerator = new MetadataGenerator();
+    private final ContributionGenerator contributionGenerator = new ContributionGenerator();
     private final List<String> metadataClassNames = new ArrayList<>();
+    private final List<String> contributionClassNames = new ArrayList<>();
+    private final List<String> defaultContributionClassNames = new ArrayList<>();
     private VariantValidator validator;
 
     @Override
@@ -76,13 +85,272 @@ public class FlagZenProcessor extends AbstractProcessor {
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
         if (roundEnv.processingOver()) {
             writeServiceFile();
+            writeContributionServiceFile();
+            writeDefaultContributionServiceFile();
             return true;
         }
 
         for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
             processFeatureElement(element, roundEnv);
         }
+        processContributions(roundEnv);
         return true;
+    }
+
+    /**
+     * Emits one {@code VariantContribution} per (variant class, target feature) pair for
+     * every value-carrying {@code @Variant} in this round.
+     *
+     * <p>Additive and branch-free: it keys off the {@code @Variant} elements, never off
+     * the {@code @Feature} elements, which is exactly why it fires in a module that
+     * contains no feature source at all. A same-module variant is emitted identically and
+     * deduplicates against the feature's own metadata at startup by class name.
+     */
+    private void processContributions(RoundEnvironment roundEnv) {
+        Map<String, ContributionGenerator.ContributionModel> contributions = new LinkedHashMap<>();
+        // The features whose own source is being compiled in THIS round. A variant whose
+        // target is in this set was also collected by the feature pass above and baked into
+        // that feature's proxy; one outside it reaches the feature only as a compiled jar,
+        // and an ordered proxy there can never evaluate it.
+        Set<String> featuresCompiledHere = new LinkedHashSet<>();
+        for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
+            if (element instanceof TypeElement featureElement) {
+                featuresCompiledHere.add(featureElement.getQualifiedName().toString());
+            }
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(Variant.class)) {
+            collectContribution(element, element.getAnnotation(Variant.class),
+                    featuresCompiledHere, contributions);
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(Variants.class)) {
+            for (Variant variantAnnotation : element.getAnnotation(Variants.class).value()) {
+                collectContribution(element, variantAnnotation, featuresCompiledHere, contributions);
+            }
+        }
+        collectSugarContributions(roundEnv, featuresCompiledHere, contributions);
+        contributions.values().forEach(this::generateContribution);
+        // The default slot travels on its own SPI, so it is collected separately rather
+        // than folded into the key-indexed models above.
+        processDefaultContributions(roundEnv, featuresCompiledHere);
+    }
+
+    /**
+     * Announces the {@code @WhenTrue} and {@code @WhenFalse} sugar alongside
+     * {@code @Variant(booleanValue = ...)}.
+     *
+     * <p>Not an optional extra: the sugar is the form the documentation and the annotation
+     * reference teach for a boolean feature, so leaving it silent would make "boolean
+     * features extend across modules" false for the way most authors write one.
+     * {@code VariantModel.ofBoolean} already yields the canonical {@code "true"} or
+     * {@code "false"} key, so this needs no second key path.
+     */
+    private void collectSugarContributions(RoundEnvironment roundEnv, Set<String> featuresCompiledHere,
+                                           Map<String, ContributionGenerator.ContributionModel> contributions) {
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrue.class)) {
+            collectSugarContribution(element, extractWhenTrueOf(element.getAnnotation(WhenTrue.class)),
+                    true, featuresCompiledHere, contributions);
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrues.class)) {
+            for (WhenTrue annotation : element.getAnnotation(WhenTrues.class).value()) {
+                collectSugarContribution(element, extractWhenTrueOf(annotation), true,
+                        featuresCompiledHere, contributions);
+            }
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalse.class)) {
+            collectSugarContribution(element, extractWhenFalseOf(element.getAnnotation(WhenFalse.class)),
+                    false, featuresCompiledHere, contributions);
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalses.class)) {
+            for (WhenFalse annotation : element.getAnnotation(WhenFalses.class).value()) {
+                collectSugarContribution(element, extractWhenFalseOf(annotation), false,
+                        featuresCompiledHere, contributions);
+            }
+        }
+    }
+
+    /**
+     * Collects one sugar annotation's contribution. Reports nothing: a misplaced or
+     * non-boolean sugar annotation is the feature pass's diagnostic in the same-module
+     * case, and reporting it here as well would name one defect twice.
+     */
+    private void collectSugarContribution(Element element, TypeMirror declaredTarget, boolean booleanValue,
+                                          Set<String> featuresCompiledHere,
+                                          Map<String, ContributionGenerator.ContributionModel> contributions) {
+        TypeElement variantElement = asContributingClass(element);
+        if (variantElement == null) {
+            return;
+        }
+        TypeElement featureElement = resolveSugarTarget(declaredTarget, variantElement);
+        if (featureElement == null) {
+            return;
+        }
+        if (featureElement.getAnnotation(Feature.class).type() != FeatureType.BOOLEAN) {
+            return;
+        }
+        // A class that does not implement its named target cannot supply one: the generated
+        // X::new would not compile as a Supplier of the feature.
+        if (!implementsInterface(variantElement, featureElement)) {
+            return;
+        }
+        List<VariantModel> variants = List.of(VariantModel.ofBoolean(
+                variantElement.getQualifiedName().toString(), booleanValue));
+        mergeContribution(variantElement, featureElement, variants,
+                featuresCompiledHere.contains(featureElement.getQualifiedName().toString()),
+                false, contributions);
+    }
+
+    /**
+     * Resolves the feature a sugar annotation targets: the one its {@code of} names, or,
+     * when it names none, the single {@code @Feature} interface the class implements.
+     *
+     * <p>The inference reads the implemented interfaces rather than this round's feature
+     * elements, which is what makes it work in a module that compiles no feature source at
+     * all. Returns null when the target is not a feature, or when an {@code of}-less class
+     * implements more than one feature and the author's intent is therefore not stated.
+     */
+    private TypeElement resolveSugarTarget(TypeMirror declaredTarget, TypeElement variantElement) {
+        if (declaredTarget != null) {
+            return asFeatureInterface(declaredTarget);
+        }
+        TypeElement onlyFeature = null;
+        for (TypeMirror implemented : variantElement.getInterfaces()) {
+            TypeElement candidate = asFeatureInterface(implemented);
+            if (candidate == null) {
+                continue;
+            }
+            if (onlyFeature != null) {
+                return null;
+            }
+            onlyFeature = candidate;
+        }
+        return onlyFeature;
+    }
+
+    private TypeElement asFeatureInterface(TypeMirror mirror) {
+        Element element = processingEnv.getTypeUtils().asElement(mirror);
+        if (!(element instanceof TypeElement typeElement)
+                || typeElement.getAnnotation(Feature.class) == null) {
+            return null;
+        }
+        return typeElement;
+    }
+
+    private void collectContribution(Element element, Variant variantAnnotation,
+                                     Set<String> featuresCompiledHere,
+                                     Map<String, ContributionGenerator.ContributionModel> contributions) {
+        TypeElement variantElement = asContributingClass(element);
+        if (variantElement == null) {
+            return;
+        }
+        TypeElement featureElement = resolveContributionTarget(variantAnnotation, variantElement);
+        if (featureElement == null) {
+            return;
+        }
+        Feature featureAnnotation = featureElement.getAnnotation(Feature.class);
+        FeatureType featureType = featureAnnotation.type();
+        boolean featureVisible = featuresCompiledHere.contains(
+                featureElement.getQualifiedName().toString());
+        // The target's declared type is readable off its COMPILED @Feature, which has CLASS
+        // retention, so the same diagnostic the feature's own module makes is available in a
+        // module that only sees the api jar. Run only when the feature was NOT compiled
+        // here: the feature pass above already reports it otherwise, and reporting it twice
+        // would make one mistake read as two.
+        //
+        // Without it the mismatch is not merely unreported: a @Variant declaring the wrong
+        // attribute carries no value for the declared type, so it announces nothing and the
+        // author's class is silently absent from every dispatch.
+        if (!featureVisible && validator.hasTypeMismatch(variantAnnotation, featureType,
+                variantElement.getSimpleName().toString(), featureAnnotation.value(), variantElement)) {
+            return;
+        }
+        String qualifiedName = variantElement.getQualifiedName().toString();
+        ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement);
+        List<VariantModel> variants = buildValueVariantModels(variantAnnotation, featureType,
+                qualifiedName, conditionModel, variantAnnotation.order());
+        // A malformed @Variant contributes nothing. extractConditionModel above still reports
+        // a malformed @Condition: for a cross-module variant that is the only report, and for
+        // a same-module one the feature pass reports it a second time.
+        if (variants == null) {
+            return;
+        }
+        // A condition-only @Variant carries no value and so no supplier, but it is still
+        // announced: from another module it is exactly what a startup refusal must see, or
+        // it would be ignored without a word.
+        boolean conditionWithoutValue = variants.isEmpty()
+                && (conditionModel != null || variantAnnotation.order() != Integer.MAX_VALUE);
+        if (variants.isEmpty() && !conditionWithoutValue) {
+            return;
+        }
+        mergeContribution(variantElement, featureElement, variants, featureVisible,
+                conditionWithoutValue, contributions);
+    }
+
+    private void mergeContribution(TypeElement variantElement, TypeElement featureElement,
+                                   List<VariantModel> variants, boolean featureVisible,
+                                   boolean conditionWithoutValue,
+                                   Map<String, ContributionGenerator.ContributionModel> contributions) {
+        ContributionGenerator.ContributionModel model = new ContributionGenerator.ContributionModel(
+                getPackageName(variantElement),
+                variantElement.getQualifiedName().toString(),
+                nameInPackage(variantElement),
+                getPackageName(featureElement),
+                nameInPackage(featureElement),
+                variants,
+                featureVisible,
+                conditionWithoutValue);
+        // The pair is the generation unit: one class may be a @Variant for two features,
+        // and a repeated @Variants entry may add further values for the same feature.
+        contributions.merge(model.qualifiedContributionClassName(), model,
+                ContributionGenerator.ContributionModel::withAdditionalVariants);
+    }
+
+    /**
+     * Returns the {@code @Variant}-annotated element as a class or record, or null when it
+     * is neither. Reports nothing: a misplaced annotation is the feature pass's diagnostic
+     * to make.
+     */
+    private TypeElement asContributingClass(Element element) {
+        if (element.getKind() != ElementKind.CLASS && element.getKind() != ElementKind.RECORD) {
+            return null;
+        }
+        return (TypeElement) element;
+    }
+
+    /**
+     * Resolves the target feature of a {@code @Variant}, whether it was compiled in this
+     * module or read from a dependency's jar. {@code @Feature} has CLASS retention, so the
+     * target's flag type is readable either way.
+     *
+     * <p>Returns null -- silently -- for a variant that names no target, targets a
+     * non-feature type, or does not implement the feature. Each of those is already the
+     * feature pass's diagnostic in the same-module case; duplicating it here would report
+     * one defect twice.
+     */
+    private TypeElement resolveContributionTarget(Variant variantAnnotation, TypeElement variantElement) {
+        TypeMirror targetFeature = extractVariantOf(variantAnnotation);
+        if (targetFeature == null) {
+            return null;
+        }
+        TypeElement featureElement = (TypeElement) processingEnv.getTypeUtils().asElement(targetFeature);
+        if (featureElement == null || featureElement.getAnnotation(Feature.class) == null) {
+            return null;
+        }
+        if (!implementsInterface(variantElement, featureElement)) {
+            return null;
+        }
+        return featureElement;
+    }
+
+    private void generateContribution(ContributionGenerator.ContributionModel model) {
+        try {
+            contributionGenerator.generateContribution(model).writeTo(processingEnv.getFiler());
+            contributionClassNames.add(model.qualifiedContributionClassName());
+        } catch (IOException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Failed to generate variant contribution for " + model.variantQualifiedName()
+                            + ": " + e.getMessage());
+        }
     }
 
     private void processFeatureElement(Element element, RoundEnvironment roundEnv) {
@@ -116,6 +384,24 @@ public class FlagZenProcessor extends AbstractProcessor {
         String defaultVariantClassName = findDefaultVariant(roundEnv, featureElement);
 
         List<String> variantEnumValues = collectVariantEnumValues(featureElement);
+        if (!variantEnumValues.isEmpty() && featureType != FeatureType.STRING) {
+            // A Variant enum names STRING values. A typed feature's variants are keyed by
+            // their typed value, which no constant can equal, so the enum could only ever
+            // decide REQUIRED coverage wrongly -- and the startup check, which judges typed
+            // features by no declared values, could never back it up.
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "WHAT: feature \"" + flagKey + "\" (" + interfaceName + ") is typed " + featureType
+                            + " but declares a nested Variant enum. "
+                            + "WHY: a Variant enum names STRING variant values, while a " + featureType
+                            + " feature's variants are keyed by their typed value, so no enum constant can"
+                            + " ever match one. "
+                            + "HOW: remove the Variant enum, or make the feature STRING-typed if its"
+                            + " variants are named values.",
+                    featureElement
+            );
+            return;
+        }
         if (!variantEnumValues.isEmpty()) {
             validator.validateVariantValuesAgainstEnum(variants, variantEnumValues, interfaceName);
         }
@@ -138,10 +424,24 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
 
+        // The author's declaration that this feature's variants arrive from other modules.
+        // Read off THIS interface, so a sibling in the same compilation that declares
+        // nothing keeps its own compile-time totality (ADR-032).
+        boolean crossModuleDeclared = validator.crossModuleVariantsDeclared(featureElement);
+
         if (fallbackStrategy == FallbackStrategy.REQUIRED
                 && !variantEnumValues.isEmpty()
                 && defaultVariantClassName == null) {
-            if (validator.hasIncompleteVariantCoverage(variants, variantEnumValues, flagKey, featureElement)) {
+            // Declared cross-module: warn AND FALL THROUGH into generateCode. A
+            // warn-then-return would leave the module with no metadata and no service
+            // entry, so the feature would be invisible to startup discovery and the
+            // deferred completeness check could never run -- the author would have traded
+            // a loud compile error for a feature that silently does not exist.
+            if (crossModuleDeclared) {
+                validator.warnDeferredVariantCoverage(variants, variantEnumValues, flagKey,
+                        interfaceName, featureElement);
+            } else if (validator.hasIncompleteVariantCoverage(
+                    variants, variantEnumValues, flagKey, featureElement)) {
                 return;
             }
         }
@@ -152,6 +452,11 @@ public class FlagZenProcessor extends AbstractProcessor {
             validator.warnUnimplementedVariants(variants, variantEnumValues, interfaceName, featureElement);
         }
 
+        // NOT downgraded by the cross-module declaration, deliberately. A BOOLEAN feature's
+        // coverage is over true/false rather than over a Variant enum, so its metadata
+        // reports no declared values and the startup completeness report skips it. There is
+        // no startup backstop to defer this check to, and a downgrade would drop the
+        // REQUIRED guarantee outright instead of moving it (ADR-032).
         if (fallbackStrategy == FallbackStrategy.REQUIRED
                 && featureType == FeatureType.BOOLEAN
                 && defaultVariantClassName == null) {
@@ -162,7 +467,8 @@ public class FlagZenProcessor extends AbstractProcessor {
 
         FeatureModel model = new FeatureModel(
                 packageName, interfaceName, flagKey,
-                fallbackStrategy, featureType, methods, variants, defaultVariantClassName
+                fallbackStrategy, featureType, methods, variants, defaultVariantClassName,
+                variantEnumValues, crossModuleDeclared
         );
 
         generateCode(model, featureElement);
@@ -195,7 +501,12 @@ public class FlagZenProcessor extends AbstractProcessor {
         try {
             proxyGenerator.generateProxy(model)
                     .writeTo(processingEnv.getFiler());
-            metadataGenerator.generateMetadata(model)
+            // Effective accessibility is built HERE, where the processing environment holds
+            // the variant types and their modifiers, and handed to the generator as an
+            // input. No generator re-derives the rule.
+            VariantAccessibility accessibility = new VariantAccessibility(
+                    processingEnv.getElementUtils(), model.packageName());
+            metadataGenerator.generateMetadata(model, accessibility)
                     .writeTo(processingEnv.getFiler());
             metadataClassNames.add(model.packageName() + "." + model.metadataClassName());
         } catch (IOException e) {
@@ -231,27 +542,211 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
     }
 
-    private String findDefaultVariant(RoundEnvironment roundEnv, TypeElement featureElement) {
+    /**
+     * Writes the contribution service file beside the metadata one.
+     *
+     * <p>An aggregating output: it names every contribution generated across all rounds,
+     * which is why this processor must stay non-incremental. A Gradle incremental marker
+     * would leave a deleted variant's entry behind in this file.
+     */
+    private void writeContributionServiceFile() {
+        if (contributionClassNames.isEmpty()) {
+            return;
+        }
+        try {
+            FileObject serviceFile = processingEnv.getFiler().createResource(
+                    StandardLocation.CLASS_OUTPUT,
+                    "",
+                    "META-INF/services/com.flagzen.spi.VariantContribution"
+            );
+            try (Writer writer = serviceFile.openWriter()) {
+                for (String className : contributionClassNames) {
+                    writer.write(className);
+                    writer.write("\n");
+                }
+            }
+        } catch (IOException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.WARNING,
+                    "Failed to write variant contribution service file: " + e.getMessage()
+            );
+        }
+    }
+
+    /**
+     * One {@code @DefaultVariant} element resolved to the pair it declares: the default
+     * class and the feature interface it names.
+     *
+     * @param defaultElement the annotated class
+     * @param featureElement the feature interface it names
+     */
+    private record DefaultVariantPair(TypeElement defaultElement, TypeElement featureElement) {
+    }
+
+    /**
+     * Resolves every {@code @DefaultVariant} in this round to its (default class, target
+     * feature) pair.
+     *
+     * <p>Does NOT require the target feature to be in the current round: {@code @Feature}
+     * has CLASS retention, so a target read off a dependency's jar resolves exactly as one
+     * compiled here. That is what makes a default contributed from another module visible
+     * to this processor at all; before, such an element was silently dropped.
+     *
+     * <p>Reports nothing, and keeps the iteration order of the annotated elements, so the
+     * local feature pass reading this list sees exactly the elements and the order it saw
+     * before. Skips an element whose {@code of} names nothing. One whose {@code of} names a
+     * type that is not a feature is skipped too, and reported only when
+     * {@code reportNonFeatureTargets} is set, so the two passes that resolve pairs report it
+     * once between them.
+     *
+     * @param roundEnv the current round
+     * @return the resolved pairs, in annotated-element order
+     */
+    private List<DefaultVariantPair> resolveDefaultVariantPairs(RoundEnvironment roundEnv,
+                                                                 boolean reportNonFeatureTargets) {
+        List<DefaultVariantPair> pairs = new ArrayList<>();
         for (Element element : roundEnv.getElementsAnnotatedWith(DefaultVariant.class)) {
-            DefaultVariant annotation = element.getAnnotation(DefaultVariant.class);
-            TypeMirror targetFeature = extractDefaultVariantOf(annotation);
+            TypeMirror targetFeature = extractDefaultVariantOf(element.getAnnotation(DefaultVariant.class));
             if (targetFeature == null) {
                 continue;
             }
-            TypeElement targetElement = (TypeElement) processingEnv.getTypeUtils()
-                    .asElement(targetFeature);
-            if (targetElement == null || !targetElement.equals(featureElement)) {
+            Element target = processingEnv.getTypeUtils().asElement(targetFeature);
+            if (!(target instanceof TypeElement featureElement)
+                    || featureElement.getAnnotation(Feature.class) == null) {
+                if (reportNonFeatureTargets) {
+                    reportDefaultTargetIsNotAFeature(element, target);
+                }
                 continue;
             }
-            TypeElement defaultElement = (TypeElement) element;
+            if (!(element instanceof TypeElement defaultElement)) {
+                continue;
+            }
+            pairs.add(new DefaultVariantPair(defaultElement, featureElement));
+        }
+        return pairs;
+    }
+
+    /**
+     * Emits one {@code DefaultVariantContribution} per ({@code @DefaultVariant} class,
+     * target feature) pair in this round, in the DEFAULT class's own package.
+     *
+     * <p>Additive and branch-free, exactly as {@link #processContributions}: it keys off
+     * the {@code @DefaultVariant} elements, never off the {@code @Feature} elements, which
+     * is why it fires in a module containing no feature source at all. A same-module
+     * default is emitted identically and deduplicates against the feature's own
+     * {@code defaultVariantClassName()} at startup by class name.
+     *
+     * @param roundEnv             the current round
+     * @param featuresCompiledHere qualified names of the features whose own source is in
+     *                             this round
+     */
+    private void processDefaultContributions(RoundEnvironment roundEnv, Set<String> featuresCompiledHere) {
+        Map<String, ContributionGenerator.DefaultContributionModel> models = new LinkedHashMap<>();
+        for (DefaultVariantPair pair : resolveDefaultVariantPairs(roundEnv, true)) {
+            TypeElement defaultElement = pair.defaultElement();
+            TypeElement featureElement = pair.featureElement();
             if (!implementsInterface(defaultElement, featureElement)) {
-                processingEnv.getMessager().printMessage(
-                        Diagnostic.Kind.ERROR,
-                        "Default variant class " + defaultElement.getSimpleName()
-                                + " must implement the feature interface "
-                                + featureElement.getSimpleName(),
-                        defaultElement
-                );
+                // Reported here ONLY when the feature was not compiled in this round: the
+                // feature pass makes the same report otherwise, and making it twice would
+                // read as two defects. Reported on the @DefaultVariant element, so a wrong
+                // default class can never surface as a javac error inside generated code.
+                if (!featuresCompiledHere.contains(featureElement.getQualifiedName().toString())) {
+                    reportDefaultVariantMustImplement(defaultElement, featureElement);
+                }
+                continue;
+            }
+            ContributionGenerator.DefaultContributionModel model =
+                    new ContributionGenerator.DefaultContributionModel(
+                            getPackageName(defaultElement),
+                            defaultElement.getQualifiedName().toString(),
+                            nameInPackage(defaultElement),
+                            getPackageName(featureElement),
+                            nameInPackage(featureElement));
+            // The pair is the generation unit, keyed by the class it would emit, so one
+            // class naming one feature twice cannot emit the same file twice.
+            models.putIfAbsent(model.qualifiedContributionClassName(), model);
+        }
+        models.values().forEach(this::generateDefaultContribution);
+    }
+
+    private void generateDefaultContribution(ContributionGenerator.DefaultContributionModel model) {
+        try {
+            contributionGenerator.generateDefaultContribution(model).writeTo(processingEnv.getFiler());
+            defaultContributionClassNames.add(model.qualifiedContributionClassName());
+        } catch (IOException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Failed to generate default variant contribution for "
+                            + model.defaultQualifiedName() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * A default naming a type that is not a {@code @Feature} has no default slot to fill,
+     * so it would compile and never dispatch. Reported once, here, because no other pass
+     * resolves such a pair.
+     */
+    private void reportDefaultTargetIsNotAFeature(Element defaultElement, Element target) {
+        String targetName = target == null ? "the named type" : target.getSimpleName().toString();
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                "@DefaultVariant on " + defaultElement.getSimpleName() + " names " + targetName
+                        + ", but " + targetName + " is not a @Feature interface, so this default"
+                        + " would never be used. Name the @Feature-annotated interface in 'of'.",
+                defaultElement
+        );
+    }
+
+    private void reportDefaultVariantMustImplement(TypeElement defaultElement, TypeElement featureElement) {
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                "Default variant class " + defaultElement.getSimpleName()
+                        + " must implement the feature interface "
+                        + featureElement.getSimpleName(),
+                defaultElement
+        );
+    }
+
+    /**
+     * Writes the default-contribution service file beside the variant one.
+     *
+     * <p>An aggregating output for the same reason {@link #writeContributionServiceFile()}
+     * is: it names every default contribution generated across all rounds, so this
+     * processor must stay non-incremental or a deleted default's entry would be left
+     * behind.
+     */
+    private void writeDefaultContributionServiceFile() {
+        if (defaultContributionClassNames.isEmpty()) {
+            return;
+        }
+        try {
+            FileObject serviceFile = processingEnv.getFiler().createResource(
+                    StandardLocation.CLASS_OUTPUT,
+                    "",
+                    "META-INF/services/com.flagzen.spi.DefaultVariantContribution"
+            );
+            try (Writer writer = serviceFile.openWriter()) {
+                for (String className : defaultContributionClassNames) {
+                    writer.write(className);
+                    writer.write("\n");
+                }
+            }
+        } catch (IOException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.WARNING,
+                    "Failed to write default variant contribution service file: " + e.getMessage()
+            );
+        }
+    }
+
+    private String findDefaultVariant(RoundEnvironment roundEnv, TypeElement featureElement) {
+        for (DefaultVariantPair pair : resolveDefaultVariantPairs(roundEnv, false)) {
+            if (!pair.featureElement().equals(featureElement)) {
+                continue;
+            }
+            TypeElement defaultElement = pair.defaultElement();
+            if (!implementsInterface(defaultElement, featureElement)) {
+                reportDefaultVariantMustImplement(defaultElement, featureElement);
                 continue;
             }
             return defaultElement.getQualifiedName().toString();
@@ -436,41 +931,68 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
 
+        List<VariantModel> valueVariants = buildValueVariantModels(variantAnnotation, featureType,
+                qualifiedName, conditionModel, order);
+        if (valueVariants == null) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "@Variant on " + variantSimpleName + ": empty variant values are not permitted",
+                    variantElement
+            );
+            return;
+        }
+        variants.addAll(valueVariants);
+    }
+
+    /**
+     * Builds the value-carrying variant models for one {@code @Variant} annotation.
+     *
+     * <p>Sole owner of the per-type key construction, so the feature pass and the
+     * cross-module contribution pass cannot derive two different canonical key forms
+     * for the same annotation. Reports nothing: the caller owns the diagnostic, which is
+     * why an empty string value is signalled by a null return rather than a message.
+     *
+     * @return the models, or null when a declared string value is empty
+     */
+    private List<VariantModel> buildValueVariantModels(Variant variantAnnotation, FeatureType featureType,
+                                                       String qualifiedName, ConditionModel conditionModel,
+                                                       int order) {
+        List<VariantModel> models = new ArrayList<>();
         if (featureType == FeatureType.INT) {
             for (int intVal : variantAnnotation.intValue()) {
-                variants.add(new VariantModel(qualifiedName, "", intVal, Long.MIN_VALUE,
+                models.add(new VariantModel(qualifiedName, "", intVal, Long.MIN_VALUE,
                         Double.NaN, 0.0, false, featureType, conditionModel, order));
             }
-        } else if (featureType == FeatureType.LONG) {
+            return models;
+        }
+        if (featureType == FeatureType.LONG) {
             for (long longVal : variantAnnotation.longValue()) {
-                variants.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, longVal,
+                models.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, longVal,
                         Double.NaN, 0.0, false, FeatureType.LONG, conditionModel, order));
             }
-        } else if (featureType == FeatureType.DOUBLE) {
+            return models;
+        }
+        if (featureType == FeatureType.DOUBLE) {
             for (CloseTo closeTo : variantAnnotation.doubleValue()) {
-                variants.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
+                models.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
                         closeTo.value(), closeTo.delta(), false, FeatureType.DOUBLE, conditionModel, order));
             }
-        } else if (featureType == FeatureType.BOOLEAN) {
-            String boolStr = variantAnnotation.booleanValue();
-            if (!boolStr.isEmpty()) {
-                variants.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
-                        Double.NaN, 0.0, Boolean.parseBoolean(boolStr), FeatureType.BOOLEAN,
-                        conditionModel, order));
-            }
-        } else {
-            for (String stringValue : variantAnnotation.value()) {
-                if (stringValue.isEmpty()) {
-                    processingEnv.getMessager().printMessage(
-                            Diagnostic.Kind.ERROR,
-                            "@Variant on " + variantSimpleName + ": empty variant values are not permitted",
-                            variantElement
-                    );
-                    return;
-                }
-                variants.add(new VariantModel(qualifiedName, stringValue, conditionModel, order));
-            }
+            return models;
         }
+        if (featureType == FeatureType.BOOLEAN) {
+            for (boolean booleanValue : variantAnnotation.booleanValue()) {
+                models.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
+                        Double.NaN, 0.0, booleanValue, FeatureType.BOOLEAN, conditionModel, order));
+            }
+            return models;
+        }
+        for (String stringValue : variantAnnotation.value()) {
+            if (stringValue.isEmpty()) {
+                return null;
+            }
+            models.add(new VariantModel(qualifiedName, stringValue, conditionModel, order));
+        }
+        return models;
     }
 
     private ConditionModel extractConditionModel(Variant variantAnnotation,
@@ -538,7 +1060,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                 || annotation.intValue().length > 0
                 || annotation.longValue().length > 0
                 || annotation.doubleValue().length > 0
-                || !annotation.booleanValue().isEmpty();
+                || annotation.booleanValue().length > 0;
     }
 
     private boolean implementsInterface(TypeElement variantElement, TypeElement featureElement) {
@@ -580,6 +1102,16 @@ public class FlagZenProcessor extends AbstractProcessor {
             }
         }
         return values;
+    }
+
+    /**
+     * Returns a type's name within its package: its simple name, or for a nested type the
+     * dotted chain of enclosing types ({@code Outer.Inner}).
+     */
+    private String nameInPackage(TypeElement element) {
+        String qualifiedName = element.getQualifiedName().toString();
+        String packageName = getPackageName(element);
+        return packageName.isEmpty() ? qualifiedName : qualifiedName.substring(packageName.length() + 1);
     }
 
     private String getPackageName(TypeElement element) {

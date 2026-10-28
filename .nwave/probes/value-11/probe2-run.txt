@@ -1,0 +1,5 @@
+DISPATCH_RESULT=HiddenCheckout
+VARIANT_IS_PUBLIC=false
+VARIANT_PACKAGE=com.probe.impl
+FEATURE_PACKAGE=com.probe.api
+SAME_CODE_SOURCE=true

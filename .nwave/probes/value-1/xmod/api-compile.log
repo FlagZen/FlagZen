@@ -1,0 +1,10 @@
+xmod/api/com/example/api/CheckoutFlow.java:6: warning: [flagzen] CheckoutFlow.Variant.CLASSIC has no @Variant implementation (implemented: )
+public interface CheckoutFlow {
+       ^
+xmod/api/com/example/api/CheckoutFlow.java:6: warning: [flagzen] CheckoutFlow.Variant.STREAMLINED has no @Variant implementation (implemented: )
+public interface CheckoutFlow {
+       ^
+xmod/api/com/example/api/CheckoutFlow.java:6: warning: [flagzen] CheckoutFlow.Variant.PREMIUM has no @Variant implementation (implemented: )
+public interface CheckoutFlow {
+       ^
+3 warnings

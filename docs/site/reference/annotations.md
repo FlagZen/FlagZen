@@ -53,7 +53,7 @@ Maps one or more flag values to a variant implementation class. A feature requir
 | `intValue`     | `int[]`        | `{}`                 | Integer variant value(s) for `INT`-type features. Auto-wraps scalars.                            |
 | `longValue`    | `long[]`       | `{}`                 | Long variant value(s) for `LONG`-type features. Auto-wraps scalars.                              |
 | `doubleValue`  | `CloseTo[]`    | `{}`                 | Double variant value(s) with approximate matching for `DOUBLE`-type features.                    |
-| `booleanValue` | `String`       | `""` (empty)         | Boolean variant value: `"true"` or `"false"`. Empty string means not set.                        |
+| `booleanValue` | `boolean[]`    | `{}`                 | Boolean variant value for `BOOLEAN`-type features: `booleanValue = true`. Empty means not set.   |
 | `of`           | `Class<?>`     | `void.class`         | The feature interface this variant belongs to. Required.                                         |
 | `when`         | `@Condition`   | `@Condition` (empty) | Condition predicate for conditional dispatch. See [`@Condition`](#condition) below.              |
 | `order`        | `int`          | `Integer.MAX_VALUE`  | Evaluation order (ascending, first match wins). Required when mixing exact matches + conditions. |
@@ -62,12 +62,62 @@ Maps one or more flag values to a variant implementation class. A feature requir
 
 - Must be applied to a class (not an interface)
 - The class must implement the interface specified in `of`
-- For value-based variants: at least one value array must be non-empty, or `booleanValue` must be non-empty
+- For value-based variants: at least one value array must be non-empty
 - For condition-based variants: `when` must reference a non-sentinel `@Condition`
+- `when` and `order` are not available to a variant contributed from another module: see below
 - All value types must match the feature's declared `type`
 - Variant values must be unique across all `@Variant` annotations for the same feature
 - No two variants may share the same `order` value within a feature
 - Cannot be used on abstract classes or inner classes
+
+### Condition and order are same-module only (1.2.0)
+
+A feature that selects its variants by `when` or `order` has its variants **and** their
+predicates baked into its generated proxy when its own module is compiled. That proxy
+never reads a variant map, so a variant compiled in another module could never be
+evaluated. Two rules follow, both enforced at startup with a `FlagZenException` that
+names the contributing class, the feature, its flag key and the value:
+
+- A variant of a condition- or `order`-based feature must live in **the module that owns
+  the feature**.
+- A variant compiled in another module **may not declare `order` or `when`**. A
+  cross-module contribution travels as a variant value and a supplier, which can carry
+  neither.
+
+The remedies the message offers are the two above: move the class into the feature's own
+module, or remove `order` and `when` so the feature dispatches by variant value alone.
+An ordered variant living in its own feature's module is unaffected.
+
+### A variant may be package-private, wherever it lives (1.2.0)
+
+A `@Variant` class does not have to be `public`. Keeping it package-private is the point
+of the annotation for many libraries: the implementation is a detail no consumer can
+import or subclass. All three placements work, and none of them forces you to widen the
+class:
+
+| Where the variant lives | Package-private is fine | How its supplier reaches dispatch |
+| --- | --- | --- |
+| The feature's own package | yes | baked into the feature's generated metadata |
+| Another package of the feature's own module | yes | its own generated `VariantContribution` |
+| Another module | yes | its own generated `VariantContribution` |
+
+The generated metadata of a feature carries suppliers only for the variants the feature's
+own package can actually reference — its package-mates, and any variant that is public
+through every enclosing type. A top-level package-private variant in another package is
+served entirely by the contribution generated in **its own** package, where the class is
+visible. Before 1.2.0 that arrangement did not compile at all: the processor emitted a
+supplier for the invisible class into the feature's package and `javac` rejected its own
+generated file, leaving the author to widen the class to `public` or move it.
+
+One consequence worth knowing when you repackage: for such a variant the contribution is
+the only route. A build that strips
+`META-INF/services/com.flagzen.spi.VariantContribution` — some shading and fat-jar
+configurations do — loses it, and the flag value fails to match at dispatch. Variants the
+feature's own package can reference are carried by both routes and survive that.
+
+Two placements are still refused, and neither is new: a `@DefaultVariant` in another
+package must be visible to the feature's package, and a variant of a condition- or
+`order`-based feature must live in the feature's own module (above).
 
 ### Compile-Time Validation
 
@@ -150,6 +200,7 @@ The predicate class must implement the JDK functional interface matching the fea
 - The predicate class must not be abstract
 - Used only inside `@Variant(when = ...)` -- not standalone on classes
 - When `FallbackStrategy.REQUIRED` is used with conditions, `@DefaultVariant` is required at compile time (predicate completeness cannot be verified statically)
+- When `FallbackStrategy.REQUIRED` is used and the variants live in other modules, declare the feature cross-module -- see [Cross-module variants](#cross-module-variants) -- otherwise the coverage check cannot pass in the feature's own build
 
 ### Predicate lifecycle
 
@@ -197,7 +248,7 @@ Marks a variant as the fallback when no flag value matches any `@Variant` annota
 - Must be applied to a class implementing the feature interface
 - At most one per feature
 - Cannot be used with `@Variant` on the same class
-- Only meaningful when the feature's `fallback = FallbackStrategy.EXCEPTION` (default)
+- Answers every unmatched value under `EXCEPTION` (default) and `REQUIRED`; under `REQUIRED` it is what lets a feature whose declared values are not all implemented pass the coverage check
 
 ### Example
 
@@ -218,7 +269,7 @@ When `checkout-flow` flag is absent or unrecognized, `SafeCheckout` handles the 
 
 ## `@WhenTrue` / `@WhenFalse`
 
-Convenience annotations for `BOOLEAN`-type features. Equivalent to `@Variant(booleanValue = "true")` and `@Variant(booleanValue = "false")` respectively.
+Convenience annotations for `BOOLEAN`-type features. Equivalent to `@Variant(booleanValue = true)` and `@Variant(booleanValue = false)` respectively.
 
 ### Attributes
 
@@ -316,6 +367,7 @@ Defines the runtime behavior when no variant matches the flag value.
 |         Value         |                Description                 |                                                                             Behavior                                                                              |
 | --------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `EXCEPTION` (default) | Throw an exception if no variant matches.  | Calls to the proxy throw `UnmatchedVariantException` if the flag value has no corresponding variant and no `@DefaultVariant` is defined. Fails loudly at runtime. |
+| `REQUIRED`            | Every declared value must be served.       | Like `EXCEPTION`, and the build fails unless every `Variant` value has a variant or a `@DefaultVariant` (a warning when declared cross-module).                   |
 | `NOOP`                | Silently do nothing if no variant matches. | Calls to the proxy return default values (null for objects, 0 for primitives, false for booleans). No exception. Used for optional features.                      |
 
 ### Usage
@@ -333,6 +385,45 @@ public interface ExperimentalUI {
     void render();
 }
 ```
+
+## Cross-module variants
+
+When a feature interface is published in one module and its `@Variant` implementations are compiled in others, that module's own build can no longer see them. For `FallbackStrategy.REQUIRED` this is fatal: the coverage check demands an implementation for every `Variant` enum value, and none of them are there.
+
+Declare the arrangement and the check moves to startup. Two channels, either one is enough:
+
+```java
+// Per feature, on the interface that makes the promise
+@Feature(value = "plan-tier", fallback = FallbackStrategy.REQUIRED)
+@SuppressWarnings("flagzen:cross-module-variants")
+public interface PlanTier {
+    String execute();
+
+    enum Variant { BASIC, PREMIUM }
+}
+```
+
+```kotlin
+// Per build, for a compilation that is cross-module throughout
+tasks.withType<JavaCompile> {
+    options.compilerArgs.add("-Aflagzen.crossModuleVariants=on")
+}
+```
+
+What the declaration does:
+
+| | Without the declaration | With the declaration |
+| --- | --- | --- |
+| REQUIRED value with no local `@Variant` | **Error** -- the module does not compile | **Warning** naming the values still owed; code generation continues |
+| `flagzen:unused-variant` warning | one per unimplemented value | suppressed for that feature |
+| Where coverage is proved | the feature's own `javac` run | application startup, over the assembled classpath |
+
+What it does **not** do:
+
+- It is per feature, read off the interface being validated. A sibling feature in the same module that declares nothing keeps its own compile-time coverage error.
+- It is not a way to drop the REQUIRED promise. If a declared value is still unimplemented once the application starts, startup is **refused** with a message naming the flag key, the feature interface, the missing values and what the classpath did implement.
+- It does not apply to `type = BOOLEAN`. A boolean feature's coverage is over `true`/`false`, which startup cannot re-check, so both variants (or a `@DefaultVariant`) are still required in its own module.
+- It is not `flagzen:unused-variant`. That key keeps exactly its own meaning and never changes an error's severity.
 
 ## Compile-Time Validation Summary
 
@@ -353,6 +444,8 @@ The annotation processor performs these validations at compile time:
 | `matches` and `notMatches` mutually exclusive                   | per variant | Error: cannot specify both matches and notMatches           |
 | No duplicate `order` values                                     | per feature | Error: duplicate order value                                |
 | REQUIRED + conditions requires `@DefaultVariant`                | per feature | Error: `@DefaultVariant` required for condition features    |
+| REQUIRED covers every `Variant` enum value                      | per feature | Error; warning if declared cross-module (see above)         |
+| `Variant` enum only on `STRING` features                        | per feature | Error: typed feature declares a `Variant` enum              |
 
 ## Generated Code
 

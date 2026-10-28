@@ -164,9 +164,9 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 | Category       | M0 | M1 | M2 | M3 | M4 | M5 | M6 | M7 | M8 | M9 | M10 | M11 | M13 |
 | -------------- | -- | -- | -- | -- | -- | -- | -- | -- | -- | -- | --- | --- | --- |
-| Javadoc        | ok | ok | ok | ok | ok | ok | ok | -  | ok | -  | -   | -   | ok  |
+| Javadoc        | ok | ok | ok | ok | ok | ok | ok | -  | ok | -  | -   | ok  | ok  |
 | README         | ok | ok | ok | ok | ok | ok | -  | -  | ok | -  | -   | -   | ok  |
-| Docs site page | ok | ok | ok | ok | ok | ok | ok | -  | ok | -  | -   | -   | ok  |
+| Docs site page | ok | ok | ok | ok | ok | ok | ok | -  | ok | -  | -   | ok  | ok  |
 | Example        | ok | ok | ok | ok | -  | -  | ok | -  | ok | -  | -   | -   | ok  |
 | Example tests  | ok | ok | ok | ok | -  | -  | ok | -  | ok | -  | -   | -   | ok  |
 
@@ -205,10 +205,10 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 ### M11: Cross-Module and Edge Cases — `flagzen-cross-module`
 
-**Status: NOT STARTED** | **Release: v1.2.0** | Depends on: M0
+**Status: DONE** (2026-10-28 on `feature/flagzen-cross-module`; nine behaviors, each with an acceptance oracle, an independent oracle review and an independent code review, plus a whole-branch review) | **Release: v1.2.0** | Depends on: M0 | [Artifacts](feature/flagzen-cross-module/)
 
-- [ ] Cross-module variant discovery at runtime
-- [ ] Package-private variant class support
+- [x] Cross-module variant discovery at runtime
+- [x] Package-private variant class support
 
 ---
 

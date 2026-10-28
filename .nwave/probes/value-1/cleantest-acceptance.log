@@ -1,0 +1,677 @@
+> Task :flagzen-acceptance-tests:cleanTest
+> Task :flagzen-acceptance-tests:compileJava NO-SOURCE
+> Task :flagzen-acceptance-tests:processResources NO-SOURCE
+> Task :flagzen-acceptance-tests:classes UP-TO-DATE
+> Task :flagzen-core:compileJava UP-TO-DATE
+> Task :flagzen-key-mapping:compileJava UP-TO-DATE
+> Task :flagzen-env:compileJava UP-TO-DATE
+> Task :flagzen-hooks:compileJava UP-TO-DATE
+> Task :flagzen-openfeature:compileJava UP-TO-DATE
+> Task :flagzen-spring:compileJava UP-TO-DATE
+> Task :flagzen-test:compileJava UP-TO-DATE
+> Task :flagzen-acceptance-tests:compileTestJava UP-TO-DATE
+> Task :flagzen-acceptance-tests:processTestResources UP-TO-DATE
+> Task :flagzen-acceptance-tests:testClasses UP-TO-DATE
+> Task :flagzen-core:processResources UP-TO-DATE
+> Task :flagzen-core:classes UP-TO-DATE
+> Task :flagzen-core:jar UP-TO-DATE
+> Task :flagzen-env:processResources UP-TO-DATE
+> Task :flagzen-env:classes UP-TO-DATE
+> Task :flagzen-env:jar UP-TO-DATE
+> Task :flagzen-hooks:processResources NO-SOURCE
+> Task :flagzen-hooks:classes UP-TO-DATE
+> Task :flagzen-hooks:jar UP-TO-DATE
+> Task :flagzen-key-mapping:processResources NO-SOURCE
+> Task :flagzen-key-mapping:classes UP-TO-DATE
+> Task :flagzen-key-mapping:jar UP-TO-DATE
+> Task :flagzen-openfeature:processResources NO-SOURCE
+> Task :flagzen-openfeature:classes UP-TO-DATE
+> Task :flagzen-openfeature:jar UP-TO-DATE
+> Task :flagzen-spring:processResources UP-TO-DATE
+> Task :flagzen-spring:classes UP-TO-DATE
+> Task :flagzen-spring:jar UP-TO-DATE
+> Task :flagzen-test:processResources NO-SOURCE
+> Task :flagzen-test:classes UP-TO-DATE
+> Task :flagzen-test:jar UP-TO-DATE
+
+> Task :flagzen-acceptance-tests:test
+
+Key mapping from source names to flag keys > Screaming snake case parser with prefix extracts segments PASSED
+
+Key mapping from source names to flag keys > Screaming snake case parser rejects names without matching prefix PASSED
+
+Key mapping from source names to flag keys > Screaming snake case parser without prefix parses any screaming snake name PASSED
+
+Key mapping from source names to flag keys > Screaming snake case parser handles single-segment name PASSED
+
+Key mapping from source names to flag keys > Camel case parser with prefix extracts segments PASSED
+
+Key mapping from source names to flag keys > Camel case parser rejects names without matching prefix PASSED
+
+Key mapping from source names to flag keys > Camel case parser without prefix parses bare camel case name PASSED
+
+Key mapping from source names to flag keys > Built-in formatter produces correct flag key > Examples > Example #1.1 PASSED
+
+Key mapping from source names to flag keys > Built-in formatter produces correct flag key > Examples > Example #1.2 PASSED
+
+Key mapping from source names to flag keys > Built-in formatter produces correct flag key > Examples > Example #1.3 PASSED
+
+Key mapping from source names to flag keys > Built-in formatter produces correct flag key > Examples > Example #1.4 PASSED
+
+Key mapping from source names to flag keys > Built-in formatter produces correct flag key > Examples > Example #1.5 PASSED
+
+Key mapping from source names to flag keys > Built-in formatter produces correct flag key > Examples > Example #1.6 PASSED
+
+Key mapping from source names to flag keys > Formatter handles single segment without delimiter PASSED
+
+Key mapping from source names to flag keys > Custom lambda formatter applies custom delimiter PASSED
+
+Environment variable flag provider with eager loading > Default configuration resolves multi-segment flag key PASSED
+
+Environment variable flag provider with eager loading > Default configuration resolves single-segment flag key PASSED
+
+Environment variable flag provider with eager loading > Non-matching environment variables are excluded from flag map PASSED
+
+Environment variable flag provider with eager loading > Flag lookups are consistent after construction PASSED
+
+Environment variable flag provider with eager loading > Empty environment variable value is preserved PASSED
+
+Environment variable flag provider with eager loading > Context-aware lookup ignores evaluation context for static env vars PASSED
+
+Environment variable flag provider with eager loading > Provider is discoverable via service loading PASSED
+
+Environment variable flag provider with eager loading > Auto-discovered provider resolves flags with default configuration PASSED
+
+Environment variable flag provider with eager loading > Builder accepts a custom prefix parser PASSED
+
+Environment variable flag provider with eager loading > Custom prefix parser excludes non-matching environment variables PASSED
+
+Environment variable flag provider with eager loading > Builder accepts a custom lambda parser PASSED
+
+Environment variable flag provider with eager loading > Builder accepts a custom formatter PASSED
+
+Environment variable flag provider with eager loading > Unparseable integer value returns no typed result but string is available PASSED
+
+Environment variable flag provider with eager loading > Unparseable boolean value returns no typed result but string is available PASSED
+
+Conflict handling for multi-convention environments > Multiple parsers contribute different flags from different conventions PASSED
+
+Conflict handling for multi-convention environments > Multiple parsers with no overlapping flags produce no conflict PASSED
+
+Conflict handling for multi-convention environments > Multiple formatters produce multiple flag keys from one environment variable PASSED
+
+Conflict handling for multi-convention environments > Single-segment key resolves identically from both formatters PASSED
+
+Conflict handling for multi-convention environments > Single parser and single formatter default to warn on conflict PASSED
+
+Conflict handling for multi-convention environments > Multiple parsers and single formatter default to warn on conflict PASSED
+
+Conflict handling for multi-convention environments > Single parser and multiple formatters default to warn on conflict PASSED
+
+Conflict handling for multi-convention environments > Multiple parsers and multiple formatters default to error on conflict PASSED
+
+Conflict handling for multi-convention environments > Multiple parsers and multiple formatters can be overridden to warn PASSED
+
+Conflict handling for multi-convention environments > Warn strategy logs conflict and continues operating PASSED
+
+Conflict handling for multi-convention environments > Error strategy rejects construction when conflict is detected PASSED
+
+Conflict handling for multi-convention environments > First access of a conflicted flag key produces a warning PASSED
+
+Conflict handling for multi-convention environments > Subsequent access of the same conflicted flag key produces no warning PASSED
+
+Conflict handling for multi-convention environments > Non-conflicted flag key produces no warning on access PASSED
+
+Environment variable flag resolution with sensible defaults > Developer resolves a flag from an environment variable with zero configuration PASSED
+
+Environment variable flag resolution with sensible defaults > Missing flag key returns no value PASSED
+
+Evaluation context model and explicit context resolution > Build evaluation context with targeting key and attributes PASSED
+
+Evaluation context model and explicit context resolution > Build evaluation context without targeting key PASSED
+
+Evaluation context model and explicit context resolution > Build evaluation context with targeting key only PASSED
+
+Evaluation context model and explicit context resolution > Context attributes collection is never null PASSED
+
+Evaluation context model and explicit context resolution > Explicit context is forwarded to flag provider PASSED
+
+Evaluation context model and explicit context resolution > Resolve without context remains backward compatible PASSED
+
+Evaluation context model and explicit context resolution > Null context is treated as no context PASSED
+
+Evaluation context model and explicit context resolution > Existing flag provider ignores context via default method PASSED
+
+Evaluation context model and explicit context resolution > Context-aware flag provider uses context for resolution PASSED
+
+Evaluation context model and explicit context resolution > Context-aware flag provider falls back when attribute missing PASSED
+
+Evaluation context model and explicit context resolution > Generated proxy forwards context to flag provider PASSED
+
+Evaluation context model and explicit context resolution > Generated proxy works without context PASSED
+
+Block-scoped evaluation context > Scoped context applies to all resolve calls within block PASSED
+
+Block-scoped evaluation context > Context is cleared after scoped block exits PASSED
+
+Block-scoped evaluation context > Nested scoped context uses innermost context PASSED
+
+Block-scoped evaluation context > Outer context restored after inner scoped block exits PASSED
+
+Block-scoped evaluation context > Scoped context with supplier returns the result PASSED
+
+Block-scoped evaluation context > Exception in scoped block still cleans up context PASSED
+
+Block-scoped evaluation context > Null context in scoped block is rejected PASSED
+
+Block-scoped evaluation context > Scoped context behavior is identical regardless of runtime version PASSED
+
+Block-scoped evaluation context > Each thread sees only its own scoped context PASSED
+
+Context accessor SPI and resolution order > Context accessor provides context when no explicit context given PASSED
+
+Context accessor SPI and resolution order > Lower priority accessor is consulted first PASSED
+
+Context accessor SPI and resolution order > Accessor returning empty is skipped PASSED
+
+Context accessor SPI and resolution order > No accessor registered is handled gracefully PASSED
+
+Context accessor SPI and resolution order > Explicit context beats all other sources PASSED
+
+Context accessor SPI and resolution order > Accessor beats scoped and default when no explicit context PASSED
+
+Context accessor SPI and resolution order > Scoped context beats default when no explicit or accessor PASSED
+
+Context accessor SPI and resolution order > Default context is used as last resort PASSED
+
+Context accessor SPI and resolution order > No context at all preserves pre-context behavior PASSED
+
+Context accessor SPI and resolution order > Explicit context overrides scoped context within a block PASSED
+
+Context accessor SPI and resolution order > Resolution order is deterministic regardless of registration order PASSED
+
+Targeted flag resolution with evaluation context > Developer resolves a feature with per-user evaluation context SKIPPED
+
+Targeted flag resolution with evaluation context > Developer scopes evaluation context to a block of code SKIPPED
+
+Targeted flag resolution with evaluation context > Explicit context takes precedence over all other context sources SKIPPED
+
+Dispatch events carry every outcome, to every hook > Every registered hook receives every dispatch event PASSED
+
+Dispatch events carry every outcome, to every hook > Default-variant fallback is visible to the operator PASSED
+
+Dispatch events carry every outcome, to every hook > No-op fallback is visible to the operator PASSED
+
+Dispatch events carry every outcome, to every hook > Unmatched flag value is visible to the operator PASSED
+
+Dispatch events carry every outcome, to every hook > Missing flag value is visible to the operator PASSED
+
+Dispatch events carry every outcome, to every hook > Integer-typed dispatch is visible to the operator PASSED
+
+Application safe from broken hooks > A throwing hook never breaks dispatch PASSED
+
+Application safe from broken hooks > One broken hook does not silence the others PASSED
+
+Application safe from broken hooks > Hook failures are visible to the operator PASSED
+
+Application safe from broken hooks > Dispatch correctness is independent of hook behavior PASSED
+
+Flag usage known on demand > Developer reads per-variant usage on demand PASSED
+
+Flag usage known on demand > Empty snapshot before traffic is a valid answer PASSED
+
+Flag usage known on demand > Counts are exact under concurrent dispatch PASSED
+
+Flag usage known on demand > Statistics count every dispatch outcome, not only clean resolutions PASSED
+
+Dead flags surfaced for safe removal > Never-dispatched flag listed as a removal candidate PASSED
+
+Dead flags surfaced for safe removal > Active flags never appear in the report PASSED
+
+Dead flags surfaced for safe removal > Seasonal flag is judged, not auto-condemned PASSED
+
+Dead flags surfaced for safe removal > A flag serving only fallbacks is alive, not dead PASSED
+
+Dead flags surfaced for safe removal > Report requested before any traffic is evidence, not a crash PASSED
+
+Hotspots ranked by dispatch volume > Features ranked by dispatch volume PASSED
+
+Hotspots ranked by dispatch volume > Variant distribution visible inside a hotspot PASSED
+
+Hotspots ranked by dispatch volume > Ranking agrees with the usage snapshot PASSED
+
+Hotspots ranked by dispatch volume > Hotspot volume counts every outcome kind PASSED
+
+Hotspots ranked by dispatch volume > Ranking before any traffic is empty, not an error PASSED
+
+Unused variants caught at compile time > Missing enum implementation warned at compile time PASSED
+
+Unused variants caught at compile time > Fully covered enum compiles silently PASSED
+
+Unused variants caught at compile time > REQUIRED fallback semantics are unchanged PASSED
+
+Flag dispatch observable through one registered hook > Operator sees which variant served a request PASSED
+
+Flag dispatch observable through one registered hook > Registration takes minimal code PASSED
+
+Flag dispatch observable through one registered hook > Dispatch without hooks is unchanged PASSED
+
+Flag dispatch observable through one registered hook > Null hook is rejected when the application is configured PASSED
+
+Multi-value annotation schema for variant mapping > Single string value still compiles without changes PASSED
+
+Multi-value annotation schema for variant mapping > Empty string in array is rejected at compile time PASSED
+
+Multi-value annotation schema for variant mapping > Multiple int values map to one implementation PASSED
+
+Multi-value annotation schema for variant mapping > Single int value still compiles without changes PASSED
+
+Multi-value annotation schema for variant mapping > Integer.MIN_VALUE is a valid int array value PASSED
+
+Multi-value annotation schema for variant mapping > Multiple long values map to one implementation PASSED
+
+Multi-value annotation schema for variant mapping > Single long value still compiles without changes PASSED
+
+Multi-value annotation schema for variant mapping > Multiple CloseTo values map to one implementation PASSED
+
+Multi-value annotation schema for variant mapping > Array values compose with a repeated single-value annotation PASSED
+
+Multi-value annotation schema for variant mapping > Two arrays on the same class compose all values PASSED
+
+Multi-value annotation schema for variant mapping > Multi-value satisfies REQUIRED fallback coverage PASSED
+
+Multi-value annotation schema for variant mapping > Invalid enum value in array is rejected PASSED
+
+Multi-value annotation schema for variant mapping > Incomplete REQUIRED coverage despite multi-value reports missing variant PASSED
+
+Compile-time duplicate detection across multi-value arrays > Duplicate string value across different classes is rejected PASSED
+
+Compile-time duplicate detection across multi-value arrays > Duplicate string value within the same array is rejected PASSED
+
+Compile-time duplicate detection across multi-value arrays > Duplicate between array and repeated annotation is rejected PASSED
+
+Compile-time duplicate detection across multi-value arrays > Different string values across classes compile successfully PASSED
+
+Compile-time duplicate detection across multi-value arrays > Duplicate int value across different classes is rejected PASSED
+
+Compile-time duplicate detection across multi-value arrays > Duplicate long value across different classes is rejected PASSED
+
+Compile-time duplicate detection across multi-value arrays > Duplicate int value within the same array is rejected PASSED
+
+Compile-time detection of overlapping @CloseTo ranges > Overlapping @CloseTo ranges across variants is rejected PASSED
+
+Compile-time detection of overlapping @CloseTo ranges > Non-overlapping @CloseTo ranges across variants compiles successfully PASSED
+
+Compile-time detection of overlapping @CloseTo ranges > Overlapping @CloseTo ranges with default delta is detected PASSED
+
+Compile-time detection of overlapping @CloseTo ranges > Overlapping @CloseTo ranges within the same variant array is rejected PASSED
+
+Compile-time detection of overlapping @CloseTo ranges > Non-overlapping @CloseTo ranges within the same variant array compiles successfully PASSED
+
+Runtime dispatch for multi-value variant mappings > Flag value matching first array element dispatches correctly PASSED
+
+Runtime dispatch for multi-value variant mappings > Flag value matching second array element dispatches correctly PASSED
+
+Runtime dispatch for multi-value variant mappings > Flag value matching single-value variant dispatches correctly PASSED
+
+Runtime dispatch for multi-value variant mappings > Int flag value matching any array element dispatches correctly PASSED
+
+Runtime dispatch for multi-value variant mappings > Long flag value matching any array element dispatches correctly PASSED
+
+Runtime dispatch for multi-value variant mappings > Unmatched flag value with multi-value variants triggers fallback PASSED
+
+Multi-value variant mapping for feature flags > Developer maps multiple string values to one variant implementation PASSED
+
+Multi-value variant mapping for feature flags > Developer resolves a multi-value string feature to the matching variant at runtime PASSED
+
+Evaluation context mapping for targeted flag resolution > Flag resolved with targeting key and string attribute PASSED
+
+Evaluation context mapping for targeted flag resolution > Flag resolved with numeric and boolean attributes PASSED
+
+Evaluation context mapping for targeted flag resolution > Flag resolved without a targeting key PASSED
+
+Evaluation context mapping for targeted flag resolution > Unsupported attribute type is skipped during context mapping PASSED
+
+Evaluation context mapping for targeted flag resolution > Context-aware typed resolution passes context through PASSED
+
+Evaluation context mapping for targeted flag resolution > Empty evaluation context does not disrupt flag resolution PASSED
+
+String flag resolution through OpenFeature > Resolved flag value is returned to the caller PASSED
+
+String flag resolution through OpenFeature > Adapter constructed with a specific named client resolves flags through that client PASSED
+
+String flag resolution through OpenFeature > Flag not configured in the upstream service returns no value PASSED
+
+String flag resolution through OpenFeature > Flag evaluation error in the upstream service returns no value PASSED
+
+String flag resolution through OpenFeature > Adapter with no upstream service configured returns no value PASSED
+
+Typed flag resolution via native OpenFeature methods > Integer flag resolved natively PASSED
+
+Typed flag resolution via native OpenFeature methods > Double flag resolved natively PASSED
+
+Typed flag resolution via native OpenFeature methods > Long flag resolved via integer widening PASSED
+
+Typed flag resolution via native OpenFeature methods > Typed flag evaluation error returns no value PASSED
+
+Typed flag resolution via native OpenFeature methods > Absent typed flag returns no value PASSED
+
+Flag resolution through an OpenFeature-backed provider > Developer resolves a string flag through the OpenFeature adapter PASSED
+
+Flag resolution through an OpenFeature-backed provider > Developer resolves a boolean flag through the OpenFeature adapter PASSED
+
+FeatureDispatcher auto-configuration from FlagProvider > FeatureDispatcher bean created from explicit FlagProvider bean SKIPPED
+
+FeatureDispatcher auto-configuration from FlagProvider > Auto-configuration backs off when FeatureDispatcher already exists SKIPPED
+
+FeatureDispatcher auto-configuration from FlagProvider > Auto-configuration discovered via Spring Boot imports mechanism SKIPPED
+
+FeatureDispatcher auto-configuration from FlagProvider > Profile-specific FlagProvider is used for the active profile SKIPPED
+
+FeatureDispatcher auto-configuration from FlagProvider > Ambiguous FlagProvider beans fail with a clear error SKIPPED
+
+FeatureDispatcher auto-configuration from FlagProvider > FlagProvider from another FlagZen module is auto-detected SKIPPED
+
+InMemoryFlagProvider fallback with diagnostic warning > Fallback provider created when no FlagProvider bean is defined SKIPPED
+
+InMemoryFlagProvider fallback with diagnostic warning > Warning logged when fallback provider is activated SKIPPED
+
+InMemoryFlagProvider fallback with diagnostic warning > Features dispatch to default variant with fallback provider SKIPPED
+
+InMemoryFlagProvider fallback with diagnostic warning > No fallback provider created when explicit FlagProvider exists SKIPPED
+
+InMemoryFlagProvider fallback with diagnostic warning > Custom FlagProvider prevents fallback provider creation SKIPPED
+
+InMemoryFlagProvider fallback with diagnostic warning > Feature proxy beans use custom FeatureDispatcher when provided SKIPPED
+
+InMemoryFlagProvider fallback with diagnostic warning > Full override with all custom beans causes zero auto-configuration SKIPPED
+
+Feature proxy bean injection via Spring DI > Feature proxy bean registered from discovered feature metadata SKIPPED
+
+Feature proxy bean injection via Spring DI > Multiple feature proxy beans registered for multiple feature interfaces SKIPPED
+
+Feature proxy bean injection via Spring DI > Feature proxy injected via constructor autowiring SKIPPED
+
+Feature proxy bean injection via Spring DI > Injected proxy dispatches dynamically as flag values change SKIPPED
+
+Feature proxy bean injection via Spring DI > No feature metadata found logs informational message and starts normally SKIPPED
+
+Startup diagnostics logging > Startup summary logged with provider and feature details SKIPPED
+
+Startup diagnostics logging > Zero features logged clearly in startup summary SKIPPED
+
+Startup diagnostics logging > Individual feature registration logged at debug level SKIPPED
+
+Spring Boot auto-configuration for FlagZen feature proxies > Developer injects a feature proxy and dispatches to the active variant SKIPPED
+
+Spring Boot auto-configuration for FlagZen feature proxies > Application starts with fallback provider when no explicit provider is defined SKIPPED
+
+Spring Boot auto-configuration for FlagZen feature proxies > Custom dispatcher takes precedence over auto-configured one SKIPPED
+
+Typed annotation model for feature flags > Feature with explicit BOOLEAN type compiles PASSED
+
+Typed annotation model for feature flags > Feature with explicit LONG type compiles PASSED
+
+Typed annotation model for feature flags > Feature with explicit DOUBLE type compiles PASSED
+
+Typed annotation model for feature flags > Feature without type attribute defaults to STRING PASSED
+
+Typed annotation model for feature flags > Variant with integer value for INT feature PASSED
+
+Typed annotation model for feature flags > Variant with boolean value for BOOLEAN feature PASSED
+
+Typed annotation model for feature flags > Variant with long value for LONG feature PASSED
+
+Typed annotation model for feature flags > Variant with approximate double value and default tolerance PASSED
+
+Typed annotation model for feature flags > Variant with approximate double value and explicit tolerance PASSED
+
+Typed annotation model for feature flags > Existing string variant remains unchanged PASSED
+
+Typed annotation model for feature flags > Convenience annotation for true is equivalent to boolean variant true PASSED
+
+Typed annotation model for feature flags > Convenience annotation for false is equivalent to boolean variant false PASSED
+
+Typed annotation model for feature flags > Convenience annotations with explicit feature target for multi-feature class PASSED
+
+Typed annotation model for feature flags > Convenience annotation infers target on single-feature class PASSED
+
+Typed annotation model for feature flags > Convenience annotation mixed with explicit boolean variant on same feature PASSED
+
+Compile-time type validation for typed features > String variant on INT feature is rejected PASSED
+
+Compile-time type validation for typed features > Integer variant on BOOLEAN feature is rejected PASSED
+
+Compile-time type validation for typed features > Boolean variant on LONG feature is rejected PASSED
+
+Compile-time type validation for typed features > Integer variant on DOUBLE feature is rejected PASSED
+
+Compile-time type validation for typed features > Long variant on INT feature is rejected PASSED
+
+Compile-time type validation for typed features > Mixed variant attributes within same feature are rejected PASSED
+
+Compile-time type validation for typed features > Duplicate integer values for the same feature are rejected PASSED
+
+Compile-time type validation for typed features > Duplicate long values for the same feature are rejected PASSED
+
+Compile-time type validation for typed features > Duplicate boolean true values from mixed annotations are rejected PASSED
+
+Compile-time type validation for typed features > Boolean REQUIRED feature missing false variant is rejected PASSED
+
+Compile-time type validation for typed features > Boolean REQUIRED feature with both variants compiles PASSED
+
+Compile-time type validation for typed features > Boolean REQUIRED feature satisfied by default variant PASSED
+
+Compile-time type validation for typed features > Type mismatch error message includes feature name and variant name PASSED
+
+Compile-time type validation for typed features > Every type mismatch produces an actionable suggested fix PASSED
+
+Typed proxy dispatch for feature flags > Integer proxy dispatches to matching variant PASSED
+
+Typed proxy dispatch for feature flags > Integer proxy follows runtime flag changes PASSED
+
+Typed proxy dispatch for feature flags > Unmatched integer value with EXCEPTION fallback PASSED
+
+Typed proxy dispatch for feature flags > Unmatched integer value falls back to default variant PASSED
+
+Typed proxy dispatch for feature flags > Empty integer value triggers NOOP fallback PASSED
+
+Typed proxy dispatch for feature flags > Boolean proxy dispatches true to matching variant PASSED
+
+Typed proxy dispatch for feature flags > Boolean proxy dispatches false to matching variant PASSED
+
+Typed proxy dispatch for feature flags > Integer dispatch with explicit evaluation context PASSED
+
+Typed proxy dispatch for feature flags > Boolean dispatch with explicit evaluation context PASSED
+
+Typed proxy dispatch for feature flags > Typed dispatch with block-scoped context PASSED
+
+Typed proxy dispatch for feature flags > Explicit context overrides scoped context for typed dispatch PASSED
+
+Typed proxy dispatch for feature flags > Typed dispatch with context accessor PASSED
+
+Typed proxy dispatch for feature flags > Typed dispatch without context falls back to default resolution PASSED
+
+Typed proxy dispatch for feature flags > Long proxy dispatches to matching variant PASSED
+
+Typed proxy dispatch for feature flags > Double proxy dispatches via approximate matching with default tolerance PASSED
+
+Typed proxy dispatch for feature flags > Double proxy matches variant with explicit tolerance PASSED
+
+Typed proxy dispatch for feature flags > Double proxy rejects value outside all tolerances PASSED
+
+Typed proxy dispatch for feature flags > Double proxy selects first matching variant when ranges overlap PASSED
+
+Typed proxy dispatch for feature flags > Flag provider integer accessor parses from string value PASSED
+
+Typed proxy dispatch for feature flags > Flag provider boolean accessor rejects non-boolean strings PASSED
+
+Typed proxy dispatch for feature flags > Flag provider boolean accessor parses "true" case-insensitively PASSED
+
+Typed proxy dispatch for feature flags > Flag provider long accessor returns no value for overflow PASSED
+
+Typed proxy dispatch for feature flags > Flag provider double accessor parses valid double PASSED
+
+Typed proxy dispatch for feature flags > All typed accessors return no value for absent flag PASSED
+
+Conditional API for non-polymorphic typed flag access > Boolean conditional check returns true PASSED
+
+Conditional API for non-polymorphic typed flag access > Boolean conditional check returns false PASSED
+
+Conditional API for non-polymorphic typed flag access > Boolean conditional check returns no value for non-boolean string PASSED
+
+Conditional API for non-polymorphic typed flag access > Integer conditional check returns parsed value PASSED
+
+Conditional API for non-polymorphic typed flag access > Integer conditional check returns no value for non-numeric string PASSED
+
+Conditional API for non-polymorphic typed flag access > Long conditional check returns parsed value PASSED
+
+Conditional API for non-polymorphic typed flag access > Long conditional check returns no value for non-numeric string PASSED
+
+Conditional API for non-polymorphic typed flag access > Long conditional check returns no value for overflow PASSED
+
+Conditional API for non-polymorphic typed flag access > Double conditional check returns parsed value PASSED
+
+Conditional API for non-polymorphic typed flag access > Double conditional check returns no value for non-numeric string PASSED
+
+Conditional API for non-polymorphic typed flag access > All typed accessors return no value for absent flag PASSED
+
+Conditional API for non-polymorphic typed flag access > Integer conditional check with evaluation context PASSED
+
+Conditional API for non-polymorphic typed flag access > Boolean conditional check with evaluation context PASSED
+
+Conditional API for non-polymorphic typed flag access > Long conditional check with evaluation context PASSED
+
+Conditional API for non-polymorphic typed flag access > Double conditional check with evaluation context PASSED
+
+Typed polymorphic dispatch for feature flags > Developer declares an integer-typed feature with typed variants PASSED
+
+Typed polymorphic dispatch for feature flags > Developer resolves an integer-typed feature to the matching variant at runtime PASSED
+
+Typed polymorphic dispatch for feature flags > Developer dispatches a boolean feature using convenience annotations PASSED
+
+Compile-time validation of features and variants > Feature defined without variant enum accepts free-form values PASSED
+
+Compile-time validation of features and variants > Feature annotation rejected on a class PASSED
+
+Compile-time validation of features and variants > Feature with fallback strategy records configuration PASSED
+
+Compile-time validation of features and variants > Variant class that does not implement the feature interface is rejected PASSED
+
+Compile-time validation of features and variants > Multi-feature variant registered for both features PASSED
+
+Compile-time validation of features and variants > Default variant registered as fallback PASSED
+
+Compile-time validation of features and variants > Variant value not in enum is rejected at compile time PASSED
+
+Compile-time validation of features and variants > Duplicate variant value for the same feature is rejected PASSED
+
+Compile-time validation of features and variants > REQUIRED strategy with incomplete variant coverage is rejected PASSED
+
+Compile-time validation of features and variants > REQUIRED strategy satisfied by a default variant PASSED
+
+Compile-time validation of features and variants > Generated proxy provides a descriptive identity PASSED
+
+Compile-time validation of features and variants > Generated proxy contains no runtime reflection PASSED
+
+Compile-time validation of features and variants > Every feature interface produces exactly one proxy PASSED
+
+Runtime dispatch and fallback strategies > Proxy follows runtime flag value changes PASSED
+
+Runtime dispatch and fallback strategies > Dispatcher returns the same proxy instance for repeated resolutions PASSED
+
+Runtime dispatch and fallback strategies > Resolution fails clearly when no flag provider is configured PASSED
+
+Runtime dispatch and fallback strategies > In-memory flag provider serves flag values for development PASSED
+
+Runtime dispatch and fallback strategies > Flag provider registered programmatically via configuration API PASSED
+
+Runtime dispatch and fallback strategies > Flag provider returns no value for an unknown flag key PASSED
+
+Runtime dispatch and fallback strategies > EXCEPTION strategy throws on unmatched variant value PASSED
+
+Runtime dispatch and fallback strategies > NOOP strategy returns safe defaults for unmatched variant PASSED
+
+Runtime dispatch and fallback strategies > Default variant handles unmatched values before fallback strategy PASSED
+
+Runtime dispatch and fallback strategies > NOOP fallback never throws regardless of flag value PASSED
+
+Testing support for flag-dependent code > Programmatic pinning via test context PASSED
+
+Testing support for flag-dependent code > Multiple flags pinned in a single test PASSED
+
+Testing support for flag-dependent code > Pin values are isolated between tests PASSED
+
+Testing support for flag-dependent code > Feature interface injected as resolved proxy in test parameter PASSED
+
+Testing support for flag-dependent code > Flags loaded from properties file for test class PASSED
+
+Testing support for flag-dependent code > Pin annotation overrides file-based flag source PASSED
+
+Testing support for flag-dependent code > Missing flag source file produces a clear error PASSED
+
+Testing support for flag-dependent code > Pin always takes priority over file source regardless of configuration order PASSED
+
+Type-safe polymorphic dispatch for feature flags > Developer defines a feature with variants and a dispatch proxy is generated PASSED
+
+Type-safe polymorphic dispatch for feature flags > Developer resolves a feature to the active variant at runtime PASSED
+
+Type-safe polymorphic dispatch for feature flags > Developer pins a flag value in a test with a single annotation PASSED
+
+SpringAutoConfigurationTest > Hook Bean Injection > Spring @Order defines hook registration order, not bean declaration order PASSED
+
+SpringAutoConfigurationTest > Hook Bean Injection > Optional HookFailureHandler bean receives failures of throwing hooks PASSED
+
+SpringAutoConfigurationTest > Hook Bean Injection > DispatchHook beans receive dispatch events from the auto-configured dispatcher PASSED
+
+SpringAutoConfigurationTest > Startup Diagnostics > Zero features logged clearly in startup summary PASSED
+
+SpringAutoConfigurationTest > Startup Diagnostics > Startup summary logged with provider and feature details PASSED
+
+SpringAutoConfigurationTest > Startup Diagnostics > Individual feature registration logged at debug level PASSED
+
+SpringAutoConfigurationTest > Fallback Provider > Features dispatch to default variant with fallback provider PASSED
+
+SpringAutoConfigurationTest > Fallback Provider > Warning logged when fallback provider is activated PASSED
+
+SpringAutoConfigurationTest > Fallback Provider > No fallback provider created when explicit FlagProvider exists PASSED
+
+SpringAutoConfigurationTest > Fallback Provider > Feature proxy beans use custom FeatureDispatcher when provided PASSED
+
+SpringAutoConfigurationTest > Fallback Provider > Custom FlagProvider prevents fallback provider creation PASSED
+
+SpringAutoConfigurationTest > Fallback Provider > Fallback provider created when no FlagProvider bean is defined PASSED
+
+SpringAutoConfigurationTest > Fallback Provider > Full override with all custom beans causes zero auto-configuration PASSED
+
+SpringAutoConfigurationTest > Feature Proxy Injection > Feature proxy bean registered from discovered feature metadata PASSED
+
+SpringAutoConfigurationTest > Feature Proxy Injection > Multiple feature proxy beans registered for multiple feature interfaces PASSED
+
+SpringAutoConfigurationTest > Feature Proxy Injection > Injected proxy dispatches dynamically as flag values change PASSED
+
+SpringAutoConfigurationTest > Feature Proxy Injection > No feature metadata found logs informational message and starts normally PASSED
+
+SpringAutoConfigurationTest > Feature Proxy Injection > Feature proxy injected via constructor autowiring PASSED
+
+SpringAutoConfigurationTest > Auto-Configuration > Ambiguous FlagProvider beans fail with a clear error PASSED
+
+SpringAutoConfigurationTest > Auto-Configuration > Profile-specific FlagProvider is used for the active profile PASSED
+
+SpringAutoConfigurationTest > Auto-Configuration > Auto-configuration backs off when FeatureDispatcher already exists PASSED
+
+SpringAutoConfigurationTest > Auto-Configuration > FeatureDispatcher bean created from explicit FlagProvider bean PASSED
+
+SpringAutoConfigurationTest > Auto-Configuration > FlagProvider from another FlagZen module is auto-detected PASSED
+
+SpringAutoConfigurationTest > Auto-Configuration > Auto-configuration discovered via Spring Boot imports mechanism PASSED
+
+SpringAutoConfigurationTest > Walking Skeleton > Developer injects a feature proxy and dispatches to the active variant PASSED
+
+SpringAutoConfigurationTest > Walking Skeleton > Custom dispatcher takes precedence over auto-configured one PASSED
+
+SpringAutoConfigurationTest > Walking Skeleton > Application starts with fallback provider when no explicit provider is defined PASSED
+
+BUILD SUCCESSFUL in 4s
+21 actionable tasks: 2 executed, 19 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.4.1/userguide/configuration_cache_enabling.html

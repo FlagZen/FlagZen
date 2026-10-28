@@ -1,6 +1,7 @@
 package com.flagzen.spring;
 
 import com.flagzen.FeatureDispatcher;
+import com.flagzen.internal.FeatureCatalog;
 import com.flagzen.spi.FeatureMetadata;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,10 +33,8 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
     @Override
     public void registerBeanDefinitions(AnnotationMetadata importingClassMetadata,
                                         BeanDefinitionRegistry registry) {
-        @SuppressWarnings("rawtypes")
-        ServiceLoader<FeatureMetadata> loader = ServiceLoader.load(FeatureMetadata.class);
         List<String> registeredFeatures = new ArrayList<>();
-        for (FeatureMetadata<?> metadata : loader) {
+        for (FeatureMetadata<?> metadata : FeatureCatalog.load().allMetadata()) {
             String beanName = registerProxy(registry, metadata);
             if (beanName != null) {
                 registeredFeatures.add(metadata.featureType().getSimpleName());

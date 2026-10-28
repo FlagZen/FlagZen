@@ -1,0 +1,6 @@
+TCCL = java.net.URLClassLoader@c387f44
+metadata: com.probe.api.Checkout_FlagZenMetadata featureType=com.probe.api.Checkout loader=java.net.URLClassLoader@c387f44 version=2 suppliers=[]
+metadata count = 1
+dispatcher constructed = com.flagzen.internal.DefaultFeatureDispatcher
+resolved proxy = FlagZenProxy[checkout]
+describe() threw com.flagzen.UnmatchedVariantException: No variant matches flag value 'LEGACY' for key 'checkout'. Known variants: 

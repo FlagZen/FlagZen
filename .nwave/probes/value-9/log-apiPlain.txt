@@ -1,0 +1,8 @@
+src/apiPlain/com/example/api/PlanTier.java:7: error: Feature "plan-tier" uses REQUIRED fallback but variant BASIC has no implementation.
+public interface PlanTier {
+       ^
+src/apiPlain/com/example/api/PlanTier.java:7: error: Feature "plan-tier" uses REQUIRED fallback but variant PREMIUM has no implementation.
+public interface PlanTier {
+       ^
+2 errors
+exit=1

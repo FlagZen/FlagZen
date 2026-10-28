@@ -69,7 +69,7 @@ class TypeMismatchValidationTest {
                 // featureType, wrongAttrDescription, variantAnnotation, expectedSuggestion
                 Arguments.of("INT", "string", "value = \"3\"", "intValue"),
                 Arguments.of("BOOLEAN", "integer", "intValue = 1", "boolean"),
-                Arguments.of("LONG", "booleanValue", "booleanValue = \"true\"", "longValue"),
+                Arguments.of("LONG", "booleanValue", "booleanValue = true", "longValue"),
                 Arguments.of("DOUBLE", "integer", "intValue = 1", "doubleValue"),
                 Arguments.of("INT", "long", "longValue = 1000L", "intValue")
         );

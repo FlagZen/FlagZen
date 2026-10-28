@@ -1,0 +1,4 @@
+gen/com/probe/api/ProbeCheckout_FlagZenMetadata.java:7: error: HiddenCheckout is not public in com.probe.impl; cannot be accessed from outside package
+import com.probe.impl.HiddenCheckout;
+                     ^
+1 error

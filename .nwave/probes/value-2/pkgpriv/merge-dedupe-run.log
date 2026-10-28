@@ -1,0 +1,7 @@
+dedupe (name equality): CLASSIC -> com.example.pp.ClassicCheckout
+dedupe (name equality): STREAMLINED -> com.example.pp.StreamlinedCheckout
+own keys: [CLASSIC, STREAMLINED]
+merged keys: [CLASSIC, STREAMLINED]
+conflicts: 0
+DISPATCH RESULT: classic
+PROBE PASS

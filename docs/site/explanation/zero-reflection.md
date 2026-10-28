@@ -16,7 +16,20 @@ FlagZen generates all dispatch code at compile time via the annotation processor
 - Hardcoded variant-to-factory mappings (not `Class.forName()` lookups)
 - Direct polymorphic dispatch (not dynamic proxy creation)
 
-At runtime, the generated proxy is already compiled Java bytecode. No reflection happens.
+At runtime, the generated proxy is already compiled Java bytecode. No reflection happens on the dispatch path.
+
+### What it does not mean
+
+"Zero reflection" is a claim about the dispatch path, and it is worth stating precisely rather than generously.
+
+FlagZen discovers generated metadata -- and, since 1.2.0, cross-module variant contributions -- through `java.util.ServiceLoader`, which instantiates its provider classes reflectively inside the JDK. That has always been true of `FeatureMetadata`; the contribution service uses the same mechanism and adds no new kind of runtime behaviour.
+
+The distinction that matters in practice:
+
+- **Startup, once**: service discovery, which is reflective inside the JDK and is handled at build time by GraalVM native image.
+- **Every dispatch**: a map lookup and a compiled `X::new` supplier call. No `Class.forName`, no `Constructor.newInstance`, no generated reflective lookup.
+
+So the performance and debuggability arguments below concern the second line, which is the one executed millions of times.
 
 ## The Performance Argument
 
@@ -218,7 +231,11 @@ This is not a problem in CI/CD (recompilation is standard), but for truly dynami
 
 ### 3. Cross-Module Variants
 
-If feature A is defined in module 1 and variant B is defined in module 2 (compiled separately), reflection-based approaches can discover the variant at runtime. FlagZen's annotation processor runs per-compilation-unit, so cross-module variant discovery is deferred to Release 2 (via startup validation).
+If feature A is defined in module 1 and variant B is defined in module 2 (compiled separately), reflection-based approaches can discover the variant at runtime. FlagZen's annotation processor runs per-compilation-unit, so it cannot see across that boundary at compile time.
+
+Since 1.2.0 the variant announces itself instead. The processor generates a `VariantContribution` in the variant's own module, registered as a service, and the contributions are discovered once at startup and merged into the feature's variant map when its proxy is first created. The variant is still instantiated through a compiled `X::new` supplier, so the dispatch path stays exactly as it was. This covers features whose variants are selected by value; a feature that dispatches by condition order does not accept contributions from other modules.
+
+The remaining limitation is a build-time one: the feature's own compilation still cannot verify that every declared value has an implementation somewhere, because it cannot see the modules that will supply them.
 
 ## When Reflection Makes Sense
 
@@ -270,7 +287,7 @@ Generated proxy code is also verified to contain no reflection imports.
 | Debuggability         | Opaque reflection frames             | Clear, inspectable code        |
 | Code size             | Minimal                              | Modest (one proxy per feature) |
 | Dynamic discovery     | Yes; variants auto-discovered        | Compile-time only              |
-| Cross-module variants | Possible                             | Deferred to Release 2          |
+| Cross-module variants | Possible                             | Supported since 1.2.0          |
 
 For production backend systems, the benefit is worth the cost.
 
