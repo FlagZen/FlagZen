@@ -109,15 +109,24 @@ final class MetadataGenerator {
         // the startup guard -- so the two must be kept in step by hand.
         metadataBuilder.addMethod(buildValueTypeMethod(model));
 
-        // metadataVersion() -- version 2 marks notifier-aware generated metadata. NOT
-        // bumped to 3 by this slice: every version-3 member is generated above, but no
-        // consumer reads the stamp 3 yet. The bump belongs to the slice that adds the
-        // pre-version-3 contribution refusal, which is the stamp's first reader (ADR-031).
+        // crossModuleDeclared() -- the author's declaration that this feature's variants
+        // arrive from other modules. The only runtime channel for it: @Feature is
+        // CLASS-retained, so a loaded feature interface cannot be asked (ADR-032).
+        metadataBuilder.addMethod(MethodSpec.methodBuilder("crossModuleDeclared")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(boolean.class)
+                .addStatement("return $L", model.crossModuleDeclared())
+                .build());
+
+        // metadataVersion() -- 3, because the six version-3 members are now all generated
+        // above. Reporting 2 from metadata that implements all of version 3 would make the
+        // SPI's own contract marker (ADR-025) lie about the jar it is stamped on.
         metadataBuilder.addMethod(MethodSpec.methodBuilder("metadataVersion")
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PUBLIC)
                 .returns(int.class)
-                .addStatement("return 2")
+                .addStatement("return 3")
                 .build());
 
         TypeSpec metadataClass = metadataBuilder.build();

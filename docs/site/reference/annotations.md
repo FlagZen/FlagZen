@@ -169,6 +169,7 @@ The predicate class must implement the JDK functional interface matching the fea
 - The predicate class must not be abstract
 - Used only inside `@Variant(when = ...)` -- not standalone on classes
 - When `FallbackStrategy.REQUIRED` is used with conditions, `@DefaultVariant` is required at compile time (predicate completeness cannot be verified statically)
+- When `FallbackStrategy.REQUIRED` is used and the variants live in other modules, declare the feature cross-module -- see [Cross-module variants](#cross-module-variants) -- otherwise the coverage check cannot pass in the feature's own build
 
 ### Predicate lifecycle
 
@@ -353,6 +354,45 @@ public interface ExperimentalUI {
 }
 ```
 
+## Cross-module variants
+
+When a feature interface is published in one module and its `@Variant` implementations are compiled in others, that module's own build can no longer see them. For `FallbackStrategy.REQUIRED` this is fatal: the coverage check demands an implementation for every `Variant` enum value, and none of them are there.
+
+Declare the arrangement and the check moves to startup. Two channels, either one is enough:
+
+```java
+// Per feature, on the interface that makes the promise
+@Feature(value = "plan-tier", fallback = FallbackStrategy.REQUIRED)
+@SuppressWarnings("flagzen:cross-module-variants")
+public interface PlanTier {
+    String execute();
+
+    enum Variant { BASIC, PREMIUM }
+}
+```
+
+```kotlin
+// Per build, for a compilation that is cross-module throughout
+tasks.withType<JavaCompile> {
+    options.compilerArgs.add("-Aflagzen.crossModuleVariants=on")
+}
+```
+
+What the declaration does:
+
+| | Without the declaration | With the declaration |
+| --- | --- | --- |
+| REQUIRED value with no local `@Variant` | **Error** -- the module does not compile | **Warning** naming the values still owed; code generation continues |
+| `flagzen:unused-variant` warning | one per unimplemented value | suppressed for that feature |
+| Where coverage is proved | the feature's own `javac` run | application startup, over the assembled classpath |
+
+What it does **not** do:
+
+- It is per feature, read off the interface being validated. A sibling feature in the same module that declares nothing keeps its own compile-time coverage error.
+- It is not a way to drop the REQUIRED promise. If a declared value is still unimplemented once the application starts, startup is **refused** with a message naming the flag key, the feature interface, the missing values and what the classpath did implement.
+- It does not apply to `type = BOOLEAN`. A boolean feature's coverage is over `true`/`false`, which startup cannot re-check, so both variants (or a `@DefaultVariant`) are still required in its own module.
+- It is not `flagzen:unused-variant`. That key keeps exactly its own meaning and never changes an error's severity.
+
 ## Compile-Time Validation Summary
 
 The annotation processor performs these validations at compile time:
@@ -372,6 +412,7 @@ The annotation processor performs these validations at compile time:
 | `matches` and `notMatches` mutually exclusive                   | per variant | Error: cannot specify both matches and notMatches           |
 | No duplicate `order` values                                     | per feature | Error: duplicate order value                                |
 | REQUIRED + conditions requires `@DefaultVariant`                | per feature | Error: `@DefaultVariant` required for condition features    |
+| REQUIRED covers every `Variant` enum value                      | per feature | Error: value has no implementation -- unless the feature is declared [cross-module](#cross-module-variants), which makes it a warning and defers the check to startup |
 
 ## Generated Code
 

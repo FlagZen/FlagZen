@@ -42,7 +42,10 @@ import java.util.Set;
  * Annotation processor that validates @Feature/@Variant annotations
  * and generates dispatch proxy classes and metadata via JavaPoet.
  */
-@SupportedOptions(VariantValidator.WARN_UNUSED_VARIANT_OPTION)
+@SupportedOptions({
+        VariantValidator.WARN_UNUSED_VARIANT_OPTION,
+        VariantValidator.CROSS_MODULE_VARIANTS_OPTION
+})
 public class FlagZenProcessor extends AbstractProcessor {
 
     private final ProxyGenerator proxyGenerator = new ProxyGenerator();
@@ -403,10 +406,24 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
 
+        // The author's declaration that this feature's variants arrive from other modules.
+        // Read off THIS interface, so a sibling in the same compilation that declares
+        // nothing keeps its own compile-time totality (ADR-032).
+        boolean crossModuleDeclared = validator.crossModuleVariantsDeclared(featureElement);
+
         if (fallbackStrategy == FallbackStrategy.REQUIRED
                 && !variantEnumValues.isEmpty()
                 && defaultVariantClassName == null) {
-            if (validator.hasIncompleteVariantCoverage(variants, variantEnumValues, flagKey, featureElement)) {
+            // Declared cross-module: warn AND FALL THROUGH into generateCode. A
+            // warn-then-return would leave the module with no metadata and no service
+            // entry, so the feature would be invisible to startup discovery and the
+            // deferred completeness check could never run -- the author would have traded
+            // a loud compile error for a feature that silently does not exist.
+            if (crossModuleDeclared) {
+                validator.warnDeferredVariantCoverage(variants, variantEnumValues, flagKey,
+                        interfaceName, featureElement);
+            } else if (validator.hasIncompleteVariantCoverage(
+                    variants, variantEnumValues, flagKey, featureElement)) {
                 return;
             }
         }
@@ -417,6 +434,11 @@ public class FlagZenProcessor extends AbstractProcessor {
             validator.warnUnimplementedVariants(variants, variantEnumValues, interfaceName, featureElement);
         }
 
+        // NOT downgraded by the cross-module declaration, deliberately. A BOOLEAN feature's
+        // coverage is over true/false rather than over a Variant enum, so its metadata
+        // reports no declared values and the startup completeness report skips it. There is
+        // no startup backstop to defer this check to, and a downgrade would drop the
+        // REQUIRED guarantee outright instead of moving it (ADR-032).
         if (fallbackStrategy == FallbackStrategy.REQUIRED
                 && featureType == FeatureType.BOOLEAN
                 && defaultVariantClassName == null) {
@@ -428,7 +450,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         FeatureModel model = new FeatureModel(
                 packageName, interfaceName, flagKey,
                 fallbackStrategy, featureType, methods, variants, defaultVariantClassName,
-                variantEnumValues
+                variantEnumValues, crossModuleDeclared
         );
 
         generateCode(model, featureElement);

@@ -36,7 +36,8 @@ class HookEmissionGenerationTest {
     }
 
     @Test
-    void generatedMetadataOverridesNotifierAwareCreateProxyAndReportsVersionTwo() throws IOException {
+    void generatedMetadataOverridesNotifierAwareCreateProxyAndDeclaresItsContractVersion()
+            throws IOException {
         Compilation compilation = compileCheckoutFlowFeature();
 
         assertThat(compilation).succeeded();
@@ -46,7 +47,7 @@ class HookEmissionGenerationTest {
                 .contains("DispatchHookNotifier notifier")
                 .contains("createProxy(flagProvider, variants, defaultVariant, DispatchHookNotifier.NOOP)")
                 .contains("public int metadataVersion()")
-                .contains("return 2");
+                .contains("return 3");
     }
 
     @Test

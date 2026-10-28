@@ -106,7 +106,8 @@ public final class FeatureCatalog {
         // can learn it at startup rather than from the first dispatch that selects it.
         VariantCompletenessReport.report(metadataByType.values(),
                 candidate -> implementedValues(candidate,
-                        contributionsByFeature.getOrDefault(candidate.featureType(), List.of())));
+                        contributionsByFeature.getOrDefault(candidate.featureType(), List.of())),
+                candidate -> !defaultsByFeature.getOrDefault(candidate.featureType(), List.of()).isEmpty());
         return new FeatureCatalog(metadataByType, contributionsByFeature, defaultsByFeature);
     }
 

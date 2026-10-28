@@ -412,6 +412,60 @@ class FeatureCatalogTest {
         }
     }
 
+    @Test
+    void aRequiredFeatureDeclaredCrossModuleIsRefusedWhenAValueIsStillUnimplemented() {
+        assertThatThrownBy(() -> FeatureCatalog.of(
+                List.of(new RequiredCheckoutMetadata(declaringMetadata(List.of("PREMIUM", "BASIC")), true)),
+                List.of(contribution("impl.Basic", Map.of("BASIC", CLASSIC)))))
+                .isInstanceOf(FlagZenException.class)
+                .hasMessageContaining("uses REQUIRED fallback and declares the variant value(s) PREMIUM,")
+                .hasMessageContaining("implemented: BASIC.");
+        assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    void aRequiredFeatureDeclaredCrossModuleWhoseDefaultComesFromAnotherModuleStarts() {
+        var catalog = FeatureCatalog.of(
+                List.of(new RequiredCheckoutMetadata(declaringMetadata(List.of("PREMIUM", "BASIC")), true)),
+                List.of(contribution("impl.Basic", Map.of("BASIC", CLASSIC))),
+                List.of(new StubDefault<>(Checkout.class, "impl.Fallback", RIVAL)));
+
+        assertThat(catalog.defaultVariantSupplierFor(Checkout.class)).isSameAs(RIVAL);
+        assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    void everyRefusableFeatureIsReportedInOneRefusalWhateverTheDiscoveryOrder() {
+        FeatureMetadata<?> checkout = new RequiredCheckoutMetadata(declaringMetadata(List.of("BASIC")), true);
+        FeatureMetadata<?> unpublished = new RequiredStubMetadata<>(Unpublished.class);
+
+        String checkoutFirst = refusalOf(List.of(checkout, unpublished), List.of());
+        String unpublishedFirst = refusalOf(List.of(unpublished, checkout), List.of());
+
+        assertThat(checkoutFirst).isEqualTo(unpublishedFirst)
+                .contains("1. ", "2. ", "flag 'checkout'", "flag 'unpublished'");
+        assertThat(checkoutFirst.indexOf("flag 'checkout'")).isLessThan(checkoutFirst.indexOf("flag 'unpublished'"));
+    }
+
+    @Test
+    void aRequiredFeatureThatDeclaredNothingIsOnlyWarnedAbout() {
+        FeatureCatalog.of(List.of(new RequiredCheckoutMetadata(declaringMetadata(List.of("PREMIUM")), false)),
+                List.of());
+
+        assertThat(warnings).singleElement()
+                .satisfies(warning -> assertThat(warning.getMessage()).contains("implemented: (none)."));
+    }
+
+    @Test
+    void aRequiredFeatureDeclaredCrossModuleThatIsCompleteStarts() {
+        var catalog = FeatureCatalog.of(
+                List.of(new RequiredCheckoutMetadata(declaringMetadata(List.of("BASIC")), true)),
+                List.of(contribution("impl.Basic", Map.of("BASIC", CLASSIC))));
+
+        assertThat(catalog.variantSuppliersFor(Checkout.class)).containsOnlyKeys("BASIC");
+        assertThat(warnings).isEmpty();
+    }
+
     private static String refusalOf(List<FeatureMetadata<?>> metadata, List<VariantContribution<?>> contributions) {
         try {
             FeatureCatalog.of(metadata, contributions);
@@ -644,6 +698,51 @@ class FeatureCatalogTest {
         }
     }
 
+    /** The same feature, using REQUIRED fallback, optionally declared cross-module. */
+    private record RequiredCheckoutMetadata(FeatureMetadata<Checkout> delegate, boolean declared)
+            implements FeatureMetadata<Checkout> {
+        @Override
+        public Class<Checkout> featureType() {
+            return delegate.featureType();
+        }
+
+        @Override
+        public String flagKey() {
+            return delegate.flagKey();
+        }
+
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return FallbackStrategy.REQUIRED;
+        }
+
+        @Override
+        public Map<String, Supplier<Checkout>> variantSuppliers() {
+            return delegate.variantSuppliers();
+        }
+
+        @Override
+        public Supplier<Checkout> defaultVariantSupplier() {
+            return delegate.defaultVariantSupplier();
+        }
+
+        @Override
+        public Optional<List<String>> declaredVariantValues() {
+            return delegate.declaredVariantValues();
+        }
+
+        @Override
+        public boolean crossModuleDeclared() {
+            return declared;
+        }
+
+        @Override
+        public Checkout createProxy(FlagProvider flagProvider, Map<String, Supplier<Checkout>> suppliers,
+                                    Supplier<Checkout> defaultVariant) {
+            return delegate.createProxy(flagProvider, suppliers, defaultVariant);
+        }
+    }
+
     /** The same feature, dispatching by condition or order. */
     private record OrderedCheckoutMetadata(FeatureMetadata<Checkout> delegate) implements FeatureMetadata<Checkout> {
         @Override
@@ -763,6 +862,45 @@ class FeatureCatalogTest {
         public Checkout createProxy(FlagProvider flagProvider, Map<String, Supplier<Checkout>> suppliers,
                                     Supplier<Checkout> defaultVariant) {
             return delegate.createProxy(flagProvider, suppliers, defaultVariant);
+        }
+    }
+
+    /** A REQUIRED feature of any type, declared cross-module, declaring the value ALPHA. */
+    private record RequiredStubMetadata<T>(Class<T> featureType) implements FeatureMetadata<T> {
+        @Override
+        public String flagKey() {
+            return featureType.getSimpleName().toLowerCase();
+        }
+
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return FallbackStrategy.REQUIRED;
+        }
+
+        @Override
+        public Map<String, Supplier<T>> variantSuppliers() {
+            return Map.of();
+        }
+
+        @Override
+        public Supplier<T> defaultVariantSupplier() {
+            return null;
+        }
+
+        @Override
+        public Optional<List<String>> declaredVariantValues() {
+            return Optional.of(List.of("ALPHA"));
+        }
+
+        @Override
+        public boolean crossModuleDeclared() {
+            return true;
+        }
+
+        @Override
+        public T createProxy(FlagProvider flagProvider, Map<String, Supplier<T>> suppliers,
+                             Supplier<T> defaultVariant) {
+            throw new UnsupportedOperationException("the catalog never creates proxies");
         }
     }
 
