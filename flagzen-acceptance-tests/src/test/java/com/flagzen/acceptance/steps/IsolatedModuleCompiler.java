@@ -57,6 +57,25 @@ final class IsolatedModuleCompiler implements AutoCloseable {
     }
 
     /**
+     * Whether the FlagZen annotation processor runs over a fixture module.
+     *
+     * <p>Not a convenience switch: it is what lets a scenario build a module of the shape
+     * a module compiled by an OLDER FlagZen has -- a {@code @Feature} interface whose
+     * metadata is hand-written, with no generated metadata and no generated proxy beside
+     * it. Such a module cannot be produced with the processor on, because the processor
+     * would emit a second metadata claiming the same feature type and the scenario would
+     * then observe the duplicate-metadata refusal instead of the one it is about.
+     */
+    enum Processing {
+
+        /** Run the FlagZen processor ({@code -proc:full}), as a module built by this FlagZen does. */
+        ON,
+
+        /** Do not run any processor ({@code -proc:none}), as a module built by an older FlagZen did. */
+        OFF
+    }
+
+    /**
      * Compiles one fixture module and returns its class output directory.
      *
      * <p>A compilation that fails here is BROKEN, not RED: use
@@ -69,7 +88,25 @@ final class IsolatedModuleCompiler implements AutoCloseable {
      * @return the class output directory of this module
      */
     Path compile(String moduleName, Map<String, String> sources, List<Path> extraClasspath) {
-        CompileOutcome outcome = attemptCompile(moduleName, sources, extraClasspath);
+        return compile(moduleName, sources, extraClasspath, Processing.ON);
+    }
+
+    /**
+     * Compiles one fixture module with annotation processing on or off, and returns its
+     * class output directory.
+     *
+     * <p>A compilation that fails here is BROKEN, not RED, exactly as for
+     * {@link #compile(String, Map, List)}.
+     *
+     * @param moduleName    directory-safe name, also the scenario's name for the module
+     * @param sources       source file path (relative, slash-separated) to source text
+     * @param extraClasspath class output directories of the modules this one compiles against
+     * @param processing    whether the FlagZen annotation processor runs over this module
+     * @return the class output directory of this module
+     */
+    Path compile(String moduleName, Map<String, String> sources, List<Path> extraClasspath,
+                 Processing processing) {
+        CompileOutcome outcome = attemptCompile(moduleName, sources, extraClasspath, processing);
         if (outcome.exitCode() != 0) {
             throw new AssertionError(brokenSubstrate("""
                     fixture module '%s' did not compile (javac exit %d):
@@ -96,6 +133,21 @@ final class IsolatedModuleCompiler implements AutoCloseable {
      * @return what javac did, for the scenario itself to judge
      */
     CompileOutcome attemptCompile(String moduleName, Map<String, String> sources, List<Path> extraClasspath) {
+        return attemptCompile(moduleName, sources, extraClasspath, Processing.ON);
+    }
+
+    /**
+     * Compiles one fixture module with annotation processing on or off, and REPORTS what
+     * javac did.
+     *
+     * @param moduleName    directory-safe name, also the scenario's name for the module
+     * @param sources       source file path (relative, slash-separated) to source text
+     * @param extraClasspath class output directories of the modules this one compiles against
+     * @param processing    whether the FlagZen annotation processor runs over this module
+     * @return what javac did, for the scenario itself to judge
+     */
+    CompileOutcome attemptCompile(String moduleName, Map<String, String> sources,
+                                  List<Path> extraClasspath, Processing processing) {
         Path moduleRoot = workDir.resolve(moduleName);
         Path sourceRoot = moduleRoot.resolve("src");
         Path classOutput = moduleRoot.resolve("classes");
@@ -116,14 +168,22 @@ final class IsolatedModuleCompiler implements AutoCloseable {
                     "fixture module '%s' could not be written under %s".formatted(moduleName, moduleRoot)), e);
         }
 
-        List<String> command = new ArrayList<>(List.of(
-                javacExecutable(),
-                // Implicit annotation processing is off on JDK 25: without -proc:full the
-                // processor never runs and the module would silently produce no metadata
-                // and no contribution, which would look like a product defect.
-                "-proc:full",
-                "-processor", PROCESSOR,
-                "-processorpath", compilerClasspath,
+        List<String> command = new ArrayList<>(List.of(javacExecutable()));
+        if (processing == Processing.ON) {
+            // Implicit annotation processing is off on JDK 25: without -proc:full the
+            // processor never runs and the module would silently produce no metadata
+            // and no contribution, which would look like a product defect.
+            command.addAll(List.of(
+                    "-proc:full",
+                    "-processor", PROCESSOR,
+                    "-processorpath", compilerClasspath));
+        } else {
+            // -proc:none, not merely "no -processor": the module must come out with NO
+            // generated metadata beside its hand-written one, which is the shape of a
+            // module compiled by an older FlagZen.
+            command.add("-proc:none");
+        }
+        command.addAll(List.of(
                 "-classpath", classpathWith(extraClasspath),
                 "-d", classOutput.toString(),
                 "-s", generatedOutput.toString()));
