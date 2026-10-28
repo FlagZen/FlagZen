@@ -173,6 +173,7 @@ _(written at session end)_
   ladder 7/7; PITest core 85% / hooks 100% (gate >=80); doc-coherence PASS.
 
 **YOUR DECISIONS / REVIEW QUEUE**
+
 1. **KPI-2 verdict** (delta § KPI-2 JMH Parity): hook-free dispatch +0.3-0.4
    ns/op (~+9-11%) vs v1.1.x, consistent across runs; control drift -2%.
    Strict statistical gate FAILS; practical cost negligible. Accept or chase a

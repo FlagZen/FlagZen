@@ -14,6 +14,12 @@
   "gitignore": true,
   "ignores": [
     ".nwave",
-    ".github"
+    ".github",
+    // Documents nWave DES generates and owns: its renderer does not emit lint-clean
+    // Markdown, and hand edits would be overwritten on the next construction.
+    "docs/feature/*/brief.md",
+    "docs/feature/*/architecture/brief.md",
+    "docs/evolution/[0-9][0-9][0-9][0-9]-*.md",
+    "docs/product/expectations/**"
   ]
 }
