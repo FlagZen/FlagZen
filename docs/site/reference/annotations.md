@@ -412,7 +412,7 @@ The annotation processor performs these validations at compile time:
 | `matches` and `notMatches` mutually exclusive                   | per variant | Error: cannot specify both matches and notMatches           |
 | No duplicate `order` values                                     | per feature | Error: duplicate order value                                |
 | REQUIRED + conditions requires `@DefaultVariant`                | per feature | Error: `@DefaultVariant` required for condition features    |
-| REQUIRED covers every `Variant` enum value                      | per feature | Error: value has no implementation -- unless the feature is declared [cross-module](#cross-module-variants), which makes it a warning and defers the check to startup |
+| REQUIRED covers every `Variant` enum value                      | per feature | Error; warning if declared cross-module (see above)         |
 
 ## Generated Code
 
