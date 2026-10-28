@@ -519,6 +519,20 @@ hook-staleness warning keeps its own threshold, absent `variantClassNames()` sti
 contributes no name to compare against, and absent `declaredVariantValues()` is still
 `Optional.empty()`, which constrains nothing.
 
+### Amendment: substrate of the package-private, other-package acceptance oracle (2026-10-28)
+
+The design of the behavior "a package-private `@Variant` in a different package of the
+feature's own module compiles and stays dispatchable" named a new Gradle subproject,
+`flagzen-acceptance-tests/fixtures-same-module`, as its fixture. Before implementation
+that module cannot compile, so a permanent subproject would fail the acceptance BUILD
+before any scenario ran, and the oracle's RED would be a broken build rather than the
+missing behavior. The oracle therefore compiles that module at scenario time with the
+isolated compiler the other startup-refusal oracles use, and no subproject is added.
+The fixture constraints are unchanged: package root `com.flagzen.acceptance.crossmodule`,
+a feature type no hand-written metadata serves, and no `annotationProcessor` on
+`flagzen-acceptance-tests`. The independent acceptance review asked for this amendment;
+DES could not record it, because a bound design is replaced only from its full manifest.
+
 ## Verification
 
 - Merge and admission rules (union, same-class dedupe, order-independent competing-claim
