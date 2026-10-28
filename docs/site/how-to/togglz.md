@@ -18,7 +18,7 @@ Use Togglz as your FlagZen flag source for boolean toggles and string-valued fea
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-togglz:1.2.0")
+    implementation("com.flagzen:flagzen-togglz:2.0.0")
 }
 ```
 

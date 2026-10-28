@@ -10,7 +10,7 @@ All five flag types (string, boolean, int, double, long) are resolved natively t
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-launchdarkly:1.2.0")
+    implementation("com.flagzen:flagzen-launchdarkly:2.0.0")
 }
 ```
 

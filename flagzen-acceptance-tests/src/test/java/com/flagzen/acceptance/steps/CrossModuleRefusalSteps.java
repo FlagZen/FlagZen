@@ -657,7 +657,7 @@ public class CrossModuleRefusalSteps {
      * <p>A marker counts only where it STARTS a line (leading whitespace allowed), as
      * either "1)" or "1." -- the two renderings of an enumeration -- so the oracle
      * observes enumeration without dictating punctuation. A digit followed by a dot or a
-     * paren anywhere in the prose does not count: version numbers such as "1.2.0", a
+     * paren anywhere in the prose does not count: version numbers such as "2.0.0", a
      * decimal flag value, or a parenthesised reference would otherwise inflate the count
      * and let a refusal that enumerates nothing pass.
      */

@@ -80,7 +80,7 @@ Mutation testing gate: >= 80% kill rate per module (PITest).
 
 ## Application Architecture
 
-**Dispatch observability (M8, v1.2.0 -- flagzen-hooks).** `flagzen-core` gains an
+**Dispatch observability (M8, v2.0.0 -- flagzen-hooks).** `flagzen-core` gains an
 observe-only `DispatchHook` SPI (`com.flagzen.spi`: `DispatchHook`, `DispatchEvent`,
 `DispatchOutcome`, `HookFailureHandler`): every generated proxy's `resolveVariant()`
 exit path notifies a per-dispatcher `DispatchHookNotifier` (internal composite owning

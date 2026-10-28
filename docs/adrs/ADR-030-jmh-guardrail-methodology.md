@@ -19,7 +19,7 @@ KPI-2 (guardrail): hook-free applications must dispatch with no statistically si
 2. **Benchmarks**: dispatcher `resolve()` + proxy method call for at least STRING map-based and ordered dispatch; variants with zero hooks, one no-op hook, and the statistics collector registered.
 3. **Sequencing (non-negotiable)**: the first DELIVER commit creates the harness and runs it against current main (v1.1.x dispatch code); results JSON is committed to `dev/benchmarks/baseline-v1.1.x.json`. Only after the baseline is committed may any hook change land.
 4. **Two-tier budget** (user-accepted):
-   - **Gate**: hook-free v1.2 vs the committed v1.1.x baseline -- no statistically significant regression (JMH confidence intervals, overlap test). Relative, hence hardware-robust.
+   - **Gate**: hook-free v2.0 vs the committed v1.1.x baseline -- no statistically significant regression (JMH confidence intervals, overlap test). Relative, hence hardware-robust.
    - **Informational**: one registered no-op hook adds <= 50 ns mean per dispatch on the reference machine. Recorded and trended, not gating. The 50 ns figure is a provisional estimate, to be confirmed or revised against the measured baseline (user decision 2026-07-16).
 
 ## Alternatives Considered

@@ -70,7 +70,7 @@ Maps one or more flag values to a variant implementation class. A feature requir
 - No two variants may share the same `order` value within a feature
 - Cannot be used on abstract classes or inner classes
 
-### Condition and order are same-module only (1.2.0)
+### Condition and order are same-module only (2.0.0)
 
 A feature that selects its variants by `when` or `order` has its variants **and** their
 predicates baked into its generated proxy when its own module is compiled. That proxy
@@ -88,7 +88,7 @@ The remedies the message offers are the two above: move the class into the featu
 module, or remove `order` and `when` so the feature dispatches by variant value alone.
 An ordered variant living in its own feature's module is unaffected.
 
-### A variant may be package-private, wherever it lives (1.2.0)
+### A variant may be package-private, wherever it lives (2.0.0)
 
 A `@Variant` class does not have to be `public`. Keeping it package-private is the point
 of the annotation for many libraries: the implementation is a detail no consumer can
@@ -105,7 +105,7 @@ The generated metadata of a feature carries suppliers only for the variants the 
 own package can actually reference — its package-mates, and any variant that is public
 through every enclosing type. A top-level package-private variant in another package is
 served entirely by the contribution generated in **its own** package, where the class is
-visible. Before 1.2.0 that arrangement did not compile at all: the processor emitted a
+visible. Before 2.0.0 that arrangement did not compile at all: the processor emitted a
 supplier for the invisible class into the feature's package and `javac` rejected its own
 generated file, leaving the author to widen the class to `public` or move it.
 

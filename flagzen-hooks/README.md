@@ -10,7 +10,7 @@ The hook SPI itself (`DispatchHook`, `DispatchEvent`, `DispatchOutcome`, `HookFa
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-hooks:1.2.0")
+    implementation("com.flagzen:flagzen-hooks:2.0.0")
 }
 ```
 
@@ -29,7 +29,7 @@ FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
 UsageSnapshot snapshot = collector.snapshot();
 ```
 
-Generated metadata must come from FlagZen 1.2.0 or later (recompile with the 1.2.0 annotation processor). Older generated classes emit no events, and the dispatcher logs one warning per stale feature when hooks are registered (ADR-025).
+Generated metadata must come from FlagZen 2.0.0 or later (recompile with the 2.0.0 annotation processor). Older generated classes emit no events, and the dispatcher logs one warning per stale feature when hooks are registered (ADR-025).
 
 ### Per-feature and per-variant counts
 

@@ -52,7 +52,7 @@ the feature's compilation can never enumerate them.
    and therefore no way for it to answer it wrongly. Measured boundary: a package-private
    variant in a DIFFERENT package of the feature's OWN compilation still fails to compile,
    because the feature's generated metadata references it directly. That is pre-existing
-   (identical before 1.2.0) and is not changed by this slice. *(Superseded by the
+   (identical before 2.0.0) and is not changed by this slice. *(Superseded by the
    amendment to decision 6: such a variant now compiles and dispatches.)*
 
 3. **One owner for discovery: `FeatureCatalog`.** Discovery previously ran three times,
@@ -107,7 +107,7 @@ the feature's compilation can never enumerate them.
 
 9. **One feature, one metadata.** Two differently named `FeatureMetadata` classes for
    one feature type stop catalog construction with a `FlagZenException` naming all of
-   them, sorted. Before 1.2.0 the classpath order silently chose one. The same class
+   them, sorted. Before 2.0.0 the classpath order silently chose one. The same class
    discovered twice is not a duplicate.
 
 10. **The processor stays non-incremental.** The contribution service file is an
@@ -136,7 +136,7 @@ the feature's compilation can never enumerate them.
    constant can equal, so reporting the constants would refuse every typed contribution
    as undeclared. A typed feature reports `Optional.empty()`.
    The `Optional` keeps "this metadata does not report declared values" -- metadata
-   generated before 1.2.0 -- apart from "this feature declares none". Startup admission
+   generated before 2.0.0 -- apart from "this feature declares none". Startup admission
    treats both alike today, as the compile-time enum check does; the distinction is kept
    so a later consumer is not blocked by a lossy default. A `List`, not a `Set`,
    because the refusal reports these values back in the order the operator reads them
@@ -180,7 +180,7 @@ the feature's compilation can never enumerate them.
 18. **`featureVisibleAtCompileTime()` and `declaresConditionOrOrder()` are ABSTRACT**
    members of `VariantContribution`, not defaults. ADR-025's default-method-only rule
    binds `FeatureMetadata`, a released SPI; `VariantContribution` is new and unreleased
-   in 1.2.0 and every implementation is generated from source in the same build.
+   in 2.0.0 and every implementation is generated from source in the same build.
    Neither member has a safe default: `true` for visibility silently drops a genuine
    cross-module contribution, `false` wrongly refuses every same-module ordered
    variant, and `false` for `declaresConditionOrOrder()` silently discards a declared
@@ -298,7 +298,7 @@ the feature's compilation can never enumerate them.
     the unnamed metadata claimant and its own contribution would look like two claimants,
     and a build that is correct today would be refused as a dispute with itself. An
     unknown name is treated as NOT COMPARABLE rather than as an empty name, which is why
-    pre-1.2 and hand-written metadata can never stand in a dispute and the hand-written
+    pre-2.0 and hand-written metadata can never stand in a dispute and the hand-written
     acceptance fixtures cannot be falsely refused.
 
 29. **The default slot is merged by exactly the rule decision 6 already owns, applied
@@ -323,7 +323,7 @@ the feature's compilation can never enumerate them.
     returned the first element of an unordered `Set`. Under this decision both classes
     generate contributions, both names reach the merge, and the refusal names both
     deterministically -- the metadata's own baked name is always one of the two, so which
-    one it is cannot change the message. Recorded in `CHANGELOG.md` as a v1.2.0 behaviour
+    one it is cannot change the message. Recorded in `CHANGELOG.md` as a v2.0.0 behaviour
     change. No compilation unit in this repository declares two defaults for one feature,
     so the refusal cannot fire on existing repository code.
 
@@ -408,7 +408,7 @@ the feature's compilation can never enumerate them.
     is the contributing module's own `javac` run, through the `GeneratedFeatureDescriptor`
     of ADR-032, which is designed and NOT built. This decision ships the startup backstop
     only; the affordance that exists today is documentation, which states the
-    1.2.0-or-later requirement beside the dispatcher's other startup refusals so a reader
+    2.0.0-or-later requirement beside the dispatcher's other startup refusals so a reader
     does not meet the rule for the first time as an exception.
 
 ### Why order-independence needs an explicit rule
@@ -483,7 +483,7 @@ feature's own package could hold.
 
 - One additional generated class per (variant, feature) pair, and a second service file.
 - Every same-module variant now reaches the catalog twice and relies on name equality to
-  deduplicate. Metadata generated before 1.2.0 names nothing, so a contribution competing
+  deduplicate. Metadata generated before 2.0.0 names nothing, so a contribution competing
   with such an incumbent cannot be compared; the incumbent is kept and the conflict
   reported.
 
@@ -495,7 +495,7 @@ feature's own package could hold.
   observation covers it yet, so promoting it to a refusal would ship public behaviour
   no oracle watches. This is a named gap in the decomposition, not a weakening of the
   admission guarantee.
-- A contribution competing with an incumbent that metadata generated before 1.2.0 does
+- A contribution competing with an incumbent that metadata generated before 2.0.0 does
   not name cannot be compared, by either the merge or admission. The incumbent is kept
   and the conflict warned about, because replacing a feature's own baked variant on a
   guess would change dispatch silently.
@@ -609,11 +609,11 @@ DES could not record it, because a bound design is replaced only from its full m
   condition-ordered `RetryStrategy` and starts without a refusal.
 - Same-module dispatch with the contribution present and deduplicated, producing no
   warning: measured against the `flagzen-examples` output.
-- Hand-written pre-1.2 metadata that overrides neither `variantClassNames()` nor
+- Hand-written pre-2.0 metadata that overrides neither `variantClassNames()` nor
   `metadataVersion()` still links and dispatches, with no `AbstractMethodError`.
 - The pre-version-3 target refusal (decisions 36-38): its WHAT/WHY/HOW wording, the
   single numbered refusal covering two contributions in sorted order, the byte-identical
-  message across both classpath orders, and the over-refusal guard -- a pre-1.2 target
+  message across both classpath orders, and the over-refusal guard -- a pre-2.0 target
   nobody contributes to still serving its own variant:
   `tests/acceptance/flagzen-cross-module/older-flagzen-target-refusal.feature`.
   The stimulus is two fixture modules compiled for the scenario, the published one with

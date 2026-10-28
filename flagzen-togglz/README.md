@@ -10,7 +10,7 @@ Boolean flags resolve natively via `FeatureState.isEnabled()`. String values use
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-togglz:1.2.0")
+    implementation("com.flagzen:flagzen-togglz:2.0.0")
 }
 ```
 

@@ -9,9 +9,9 @@ Progress against [project-brief.md](project-brief.md). Each milestone maps to an
 |  Release   |              Milestones               |                                                  Theme                                                   |
 | ---------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | **v1.1.0** | M0, M1, M2, M3, M13, M4, M5 (partial) | Core library with typed dispatch, eval context, multi-value, Spring, env provider, one external provider |
-| **v1.2.0** | M5 (remaining), M6, M8, M11           | Condition predicates, remaining providers, hooks, cross-module                                           |
-| **v1.3.0** | M7, M9                                | Reactive context, extended testing                                                                       |
-| **v1.4.0** | M10                                   | CDI/Quarkus integration                                                                                  |
+| **v2.0.0** | M5 (remaining), M6, M8, M11           | Condition predicates, remaining providers, hooks, cross-module                                           |
+| **v2.1.0** | M7, M9                                | Reactive context, extended testing                                                                       |
+| **v2.2.0** | M10                                   | CDI/Quarkus integration                                                                                  |
 
 M12 (Documentation) is continuous — Javadoc and docs are updated with every release.
 
@@ -142,11 +142,11 @@ M12 (Documentation) is continuous — Javadoc and docs are updated with every re
 
 ### M5: Provider Adapters — `flagzen-providers`
 
-**Status: DONE** | **Release: v1.1.0 (partial), v1.2.0 (remaining)** | Depends on: M0 | [Artifacts](feature/flagzen-providers/)
+**Status: DONE** | **Release: v1.1.0 (partial), v2.0.0 (remaining)** | Depends on: M0 | [Artifacts](feature/flagzen-providers/)
 
 - [x] `flagzen-openfeature` (OpenFeature SDK adapter) — **v1.1.0** (vendor-neutral, proves SPI)
-- [x] `flagzen-launchdarkly` (LaunchDarkly SDK adapter) — v1.2.0
-- [x] `flagzen-togglz` (Togglz adapter) — v1.2.0
+- [x] `flagzen-launchdarkly` (LaunchDarkly SDK adapter) — v2.0.0
+- [x] `flagzen-togglz` (Togglz adapter) — v2.0.0
 
 ### M12: Documentation — `flagzen-docs`
 
@@ -172,11 +172,11 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 ---
 
-## v1.2.0 — Extended Dispatch and Providers
+## v2.0.0 — Extended Dispatch and Providers
 
 ### M6: Condition Predicates — `flagzen-conditions`
 
-**Status: DONE** | **Release: v1.2.0** | Depends on: M1 | [Artifacts](feature/flagzen-conditions/)
+**Status: DONE** | **Release: v2.0.0** | Depends on: M1 | [Artifacts](feature/flagzen-conditions/)
 
 > **Note**: Condition predicates test the **flag value** (ranges, thresholds, patterns), not the evaluation context. Context-based targeting belongs in the flag provider (LaunchDarkly, OpenFeature, Togglz).
 
@@ -195,7 +195,7 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 ### M8: Hooks and Observability — `flagzen-hooks`
 
-**Status: IN PROGRESS** (all 7 slices + feature-end verification complete 2026-07-17 on `feature/flagzen-hooks`; merge to main, M12 docs, and formal DES certification pending — see feature artifacts) | **Release: v1.2.0** | Depends on: M0 | [Artifacts](feature/flagzen-hooks/)
+**Status: IN PROGRESS** (all 7 slices + feature-end verification complete 2026-07-17 on `feature/flagzen-hooks`; merge to main, M12 docs, and formal DES certification pending — see feature artifacts) | **Release: v2.0.0** | Depends on: M0 | [Artifacts](feature/flagzen-hooks/)
 
 - [x] Hook SPI for dispatch events (metrics, structured logging)
 - [x] Flag usage statistics collection
@@ -205,25 +205,25 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 ### M11: Cross-Module and Edge Cases — `flagzen-cross-module`
 
-**Status: DONE** (2026-10-28 on `feature/flagzen-cross-module`; nine behaviors, each with an acceptance oracle, an independent oracle review and an independent code review, plus a whole-branch review) | **Release: v1.2.0** | Depends on: M0 | [Artifacts](feature/flagzen-cross-module/)
+**Status: DONE** (2026-10-28 on `feature/flagzen-cross-module`; nine behaviors, each with an acceptance oracle, an independent oracle review and an independent code review, plus a whole-branch review) | **Release: v2.0.0** | Depends on: M0 | [Artifacts](feature/flagzen-cross-module/)
 
 - [x] Cross-module variant discovery at runtime
 - [x] Package-private variant class support
 
 ---
 
-## v1.3.0 — Reactive and Extended Testing
+## v2.1.0 — Reactive and Extended Testing
 
 ### M7: Reactive Context Propagation — `flagzen-reactive`
 
-**Status: NOT STARTED** | **Release: v1.3.0** | Depends on: M1
+**Status: NOT STARTED** | **Release: v2.1.0** | Depends on: M1
 
 - [ ] `flagzen-reactor` (Reactor `Context` for Spring WebFlux)
 - [ ] `flagzen-mutiny` (Mutiny `Context` for Quarkus Reactive)
 
 ### M9: Extended Testing Support — `flagzen-test-extras`
 
-**Status: NOT STARTED** | **Release: v1.3.0** | Depends on: M0
+**Status: NOT STARTED** | **Release: v2.1.0** | Depends on: M0
 
 - [ ] `@FlagSource` for JSON format
 - [ ] `@FlagSource` for YAML format
@@ -233,11 +233,11 @@ Documentation is updated with every release. Each release adds docs for its new 
 
 ---
 
-## v1.4.0 — Ecosystem Expansion
+## v2.2.0 — Ecosystem Expansion
 
 ### M10: Additional DI Frameworks — `flagzen-cdi`
 
-**Status: NOT STARTED** | **Release: v1.4.0** | Depends on: M4
+**Status: NOT STARTED** | **Release: v2.2.0** | Depends on: M4
 
 - [ ] CDI integration
 - [ ] Quarkus integration

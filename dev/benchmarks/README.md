@@ -6,7 +6,7 @@ JMH dispatch-overhead baseline for the KPI-2 parity gate (ADR-030).
 
 Pre-hook **v1.1.x reference baseline**: the dispatch hot path measured on
 current main *before* any hook change (M8, flagzen-hooks). The KPI-2 gate
-compares hook-free v1.2 dispatch against this file -- no statistically
+compares hook-free v2.0 dispatch against this file -- no statistically
 significant regression (JMH confidence-interval overlap test). The gate is
 relative, hence hardware-robust; the numbers below are informational.
 

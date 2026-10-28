@@ -12,7 +12,7 @@ The foundation module. Contains annotations, annotation processor, proxy generat
 | ------------ | --------------------------------- |
 | Group ID     | `com.flagzen`                     |
 | Artifact ID  | `flagzen-core`                    |
-| Version      | `1.2.0`                           |
+| Version      | `2.0.0`                           |
 | Dependencies | None (zero external dependencies) |
 | Java Version | 17+                               |
 
@@ -23,7 +23,7 @@ The foundation module. Contains annotations, annotation processor, proxy generat
 - `@DefaultVariant` annotation
 - `@WhenTrue` / `@WhenFalse` convenience annotations
 - `@CloseTo` annotation for approximate double matching
-- `@Condition` annotation for predicate-based dispatch (v1.2.0)
+- `@Condition` annotation for predicate-based dispatch (v2.0.0)
 - `FeatureType` enum (STRING, INT, LONG, BOOLEAN, DOUBLE)
 - `FallbackStrategy` enum (EXCEPTION, NOOP)
 - `FeatureDispatcher` interface (with default factory method)
@@ -32,8 +32,8 @@ The foundation module. Contains annotations, annotation processor, proxy generat
 - `ContextAccessor` SPI for ambient context sources
 - Annotation processor for code generation (value-based + condition-based dispatch)
 - Unified ordered dispatch: exact matches and conditions coexist with `@Variant(order = N)`
-- Hook SPI in `com.flagzen.spi` (v1.2.0): `DispatchHook`, `DispatchEvent`, `DispatchOutcome`, `HookFailureHandler`, registered through `FlagZen.dispatcher(c -> c.hook(...))`
-- Compile-time warning for `Variant` enum values without a `@Variant` implementation (v1.2.0)
+- Hook SPI in `com.flagzen.spi` (v2.0.0): `DispatchHook`, `DispatchEvent`, `DispatchOutcome`, `HookFailureHandler`, registered through `FlagZen.dispatcher(c -> c.hook(...))`
+- Compile-time warning for `Variant` enum values without a `@Variant` implementation (v2.0.0)
 - `InMemoryFlagProvider` for dev/test
 - Generated proxy classes (`{Feature}_FlagZenProxy`)
 
@@ -43,8 +43,8 @@ The foundation module. Contains annotations, annotation processor, proxy generat
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-core:1.2.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.2.0")
+    implementation("com.flagzen:flagzen-core:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```
 
@@ -162,7 +162,7 @@ LaunchDarkly Java Server SDK adapter with native typed resolution.
 | ------------ | ---------------------------------------------- |
 | Group ID     | `com.flagzen`                                  |
 | Artifact ID  | `flagzen-launchdarkly`                         |
-| Version      | `1.2.0`                                        |
+| Version      | `2.0.0`                                        |
 | Depends On   | `flagzen-core`, `launchdarkly-java-server-sdk` |
 | Java Version | 17+                                            |
 
@@ -180,7 +180,7 @@ LaunchDarkly Java Server SDK adapter with native typed resolution.
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-launchdarkly:1.2.0")
+    implementation("com.flagzen:flagzen-launchdarkly:2.0.0")
 }
 ```
 
@@ -192,7 +192,7 @@ Togglz feature toggle adapter with boolean and string resolution.
 | ------------ | ----------------------------- |
 | Group ID     | `com.flagzen`                 |
 | Artifact ID  | `flagzen-togglz`              |
-| Version      | `1.2.0`                       |
+| Version      | `2.0.0`                       |
 | Depends On   | `flagzen-core`, `togglz-core` |
 | Java Version | 17+                           |
 
@@ -209,7 +209,7 @@ Togglz feature toggle adapter with boolean and string resolution.
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-togglz:1.2.0")
+    implementation("com.flagzen:flagzen-togglz:2.0.0")
 }
 ```
 
@@ -250,7 +250,7 @@ Usage statistics, dead-flag detection, and hotspot ranking built on the `Dispatc
 | ------------ | ----------------- |
 | Group ID     | `com.flagzen`     |
 | Artifact ID  | `flagzen-hooks`   |
-| Version      | `1.2.0`           |
+| Version      | `2.0.0`           |
 | Depends On   | `flagzen-core`    |
 | Dependencies | None (pure JDK)   |
 | Java Version | 17+               |
@@ -269,7 +269,7 @@ Usage statistics, dead-flag detection, and hotspot ranking built on the `Dispatc
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-hooks:1.2.0")
+    implementation("com.flagzen:flagzen-hooks:2.0.0")
 }
 ```
 
@@ -294,7 +294,7 @@ Spring Boot auto-configuration for feature proxy injection.
 
 - `FlagZenAutoConfiguration` — Spring Boot auto-configuration
 - `FeatureDispatcher` bean registration
-- Automatic registration of `DispatchHook` beans (in Spring `@Order` order) and an optional `HookFailureHandler` bean (v1.2.0)
+- Automatic registration of `DispatchHook` beans (in Spring `@Order` order) and an optional `HookFailureHandler` bean (v2.0.0)
 - Feature proxy beans for `@Autowired` injection
 - `FeatureProxyRegistrar` for dynamic bean discovery
 
@@ -432,8 +432,8 @@ dependencies {
 | flagzen-key-mapping  | 17+  | N/A         | Zero external dependencies     | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-key-mapping)   |
 | flagzen-env          | 17+  | N/A         | Pure Java, no Spring required  | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-env)           |
 | flagzen-spring       | 17+  | 2.7+        | Tested with 2.7 LTS and 3.x    | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-spring)        |
-| flagzen-reactor      | 17+  | N/A         | v1.3.0 (planned)               | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-reactor)       |
-| flagzen-mutiny       | 17+  | N/A         | v1.3.0 (planned)               | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-mutiny)        |
+| flagzen-reactor      | 17+  | N/A         | v2.1.0 (planned)               | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-reactor)       |
+| flagzen-mutiny       | 17+  | N/A         | v2.1.0 (planned)               | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-mutiny)        |
 | flagzen-launchdarkly | 17+  | N/A         | LaunchDarkly SDK 7.0+          | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-launchdarkly)  |
 | flagzen-togglz       | 17+  | N/A         | Togglz 4.x                     | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-togglz)        |
 | flagzen-openfeature  | 17+  | N/A         | OpenFeature SDK 1.0+           | [API docs](https://javadoc.io/doc/com.flagzen/flagzen-openfeature)   |

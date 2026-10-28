@@ -126,7 +126,7 @@ FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 
 FlagZen does not discover a `FlagProvider` on its own. You always pass one with `provider(...)`. If the configuration sets no provider, `FlagZen.dispatcher` throws `FlagZenException` ("No FlagProvider configured. Call provider() on FlagZenConfiguration."). Generated `FeatureMetadata` is the only thing discovered via `ServiceLoader`.
 
-### Hooks and Failure Handling (v1.2.0)
+### Hooks and Failure Handling (v2.0.0)
 
 **`FlagZen.dispatcher(Consumer<FlagZenConfiguration> configurer)`**
 
@@ -241,10 +241,10 @@ sorted, so its text does not depend on classpath order:
 ### Startup Refusal: a Contributed Variant Whose Target Module Is Too Old
 
 **Any module whose `@Feature` a variant in another module contributes to must be compiled
-with FlagZen 1.2.0 or later.** This is the one requirement to check before you move a
+with FlagZen 2.0.0 or later.** This is the one requirement to check before you move a
 variant across a module boundary: the feature's module, not only the contributing one.
 
-Metadata generated before 1.2.0 cannot report its declared variant values, its value type,
+Metadata generated before 2.0.0 cannot report its declared variant values, its value type,
 or whether it dispatches by condition order — the facts every cross-module check reads.
 Constructing a dispatcher over such a target plus a contribution aimed at it therefore
 throws `FlagZenException` instead of merging:
@@ -255,7 +255,7 @@ compiled by an older FlagZen:
   1. com.example.LegacyCheckout (flag 'legacy-checkout') <- impl.StreamlinedLegacyCheckout,
      value(s) STREAMLINED: the target's metadata reports version 2, below version 3
 WHY: ...
-HOW: recompile the module owning each feature listed above with FlagZen 1.2.0 or later ...
+HOW: recompile the module owning each feature listed above with FlagZen 2.0.0 or later ...
 ```
 
 The refusal is raised while the catalog is assembled, before any proxy exists, so the

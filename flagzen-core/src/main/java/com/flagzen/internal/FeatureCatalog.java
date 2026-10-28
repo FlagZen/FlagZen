@@ -187,7 +187,7 @@ public final class FeatureCatalog {
         Supplier<?> own = metadata.defaultVariantSupplier();
         if (own != null) {
             if (metadata.defaultVariantClassName() == null) {
-                // Metadata generated before FlagZen 1.2.0 names no default class, so
+                // Metadata generated before FlagZen 2.0.0 names no default class, so
                 // admission could not compare a contributed default against it. The
                 // incumbent is kept, as for variants, and the contribution reported.
                 defaultsByFeature.getOrDefault(featureType, List.of())
@@ -295,7 +295,7 @@ public final class FeatureCatalog {
      * {@link ServiceLoader} provider order is classpath-dependent and unspecified, so a
      * last-wins rule would make the merged result depend on it. The feature's own map is
      * the first operand rather than being emptied, so a shaded jar that drops the
-     * contribution service file degrades to pre-1.2 dispatch instead of losing every
+     * contribution service file degrades to pre-2.0 dispatch instead of losing every
      * variant.
      */
     private static Map<String, Supplier<?>> mergeVariants(FeatureMetadata<?> metadata,
@@ -446,7 +446,7 @@ public final class FeatureCatalog {
                 against the declared value type. On a condition-ordered feature the \
                 contribution would be silently ignored, because that feature's own proxy is \
                 baked when its module is compiled and never reads the merged variant map.
-                HOW: recompile the module owning each feature listed above with FlagZen 1.2.0 \
+                HOW: recompile the module owning each feature listed above with FlagZen 2.0.0 \
                 or later, so its metadata can state those facts; or remove the contribution \
                 from the module that cannot be checked against it."""
                 .formatted(entries.size(), numbered));
@@ -498,7 +498,7 @@ public final class FeatureCatalog {
      * guarded symptom by symptom.
      *
      * <p>A feature whose metadata reports no declared type is SKIPPED, not warned: that is
-     * every metadata generated before FlagZen 1.2.0 and every hand-written one, and
+     * every metadata generated before FlagZen 2.0.0 and every hand-written one, and
      * "unknown type" is not "string type". Their keys pass through exactly as they did.
      */
     private static void refuseNonCanonicalKeys(
@@ -657,7 +657,7 @@ public final class FeatureCatalog {
                 WHY: with no incumbent class name the two claims cannot be compared, and \
                 replacing the feature's own baked variant on a guess would change dispatch \
                 silently.
-                HOW: recompile the module owning %s with FlagZen 1.2.0 or later, or remove \
+                HOW: recompile the module owning %s with FlagZen 2.0.0 or later, or remove \
                 the duplicate claim on '%s'."""
                 .formatted(variantValue, contribution.featureType().getName(),
                         contribution.contributingClassName(),
@@ -670,7 +670,7 @@ public final class FeatureCatalog {
                 default class, so the default contributed by %s is not used.
                 WHY: with no incumbent class name the two defaults cannot be compared, and \
                 replacing the feature's own default on a guess would change dispatch silently.
-                HOW: recompile the module owning %s with FlagZen 1.2.0 or later, or remove \
+                HOW: recompile the module owning %s with FlagZen 2.0.0 or later, or remove \
                 one of the two defaults."""
                 .formatted(contribution.featureType().getName(), contribution.contributingClassName(),
                         contribution.featureType().getName()));

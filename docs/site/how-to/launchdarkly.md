@@ -18,7 +18,7 @@ Use LaunchDarkly as your FlagZen flag source with native typed resolution and fu
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-launchdarkly:1.2.0")
+    implementation("com.flagzen:flagzen-launchdarkly:2.0.0")
 }
 ```
 

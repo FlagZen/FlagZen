@@ -47,7 +47,7 @@ public class FlagZenAutoConfiguration {
 }
 ```
 
-The snippet is abridged. The `DispatchHook` and `HookFailureHandler` parameters exist since v1.2.0.
+The snippet is abridged. The `DispatchHook` and `HookFailureHandler` parameters exist since v2.0.0.
 
 ## Beans Created
 
@@ -158,7 +158,7 @@ public class FlagConfig {
 
 The auto-configuration's `@ConditionalOnMissingBean` ensures your custom bean is used instead.
 
-## Dispatch Hooks (v1.2.0)
+## Dispatch Hooks (v2.0.0)
 
 The auto-configured `FeatureDispatcher` picks up hook beans:
 

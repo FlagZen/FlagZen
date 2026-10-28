@@ -136,7 +136,7 @@ class FeatureCatalogTest {
 
     @Test
     void metadataThatReportsNoDeclaredValuesConstrainsNothing() {
-        // "Not reported" -- metadata generated before FlagZen 1.2.0 -- and "declares an
+        // "Not reported" -- metadata generated before FlagZen 2.0.0 -- and "declares an
         // empty Variant enum" both admit any contributed value, matching the compile-time
         // rule, which runs the enum check only for an enum with constants.
         var unreported = FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())),
@@ -660,7 +660,7 @@ class FeatureCatalogTest {
         return metadata(variants, classNames, Optional.empty());
     }
 
-    /** Metadata that REPORTS the values its feature declares, as FlagZen >= 1.2.0 generates. */
+    /** Metadata that REPORTS the values its feature declares, as FlagZen >= 2.0.0 generates. */
     private static FeatureMetadata<Checkout> declaringMetadata(List<String> declaredValues) {
         return metadata(Map.of(), Map.of(), Optional.of(declaredValues));
     }
@@ -1046,7 +1046,7 @@ class FeatureCatalogTest {
 
     /**
      * Metadata that reports a chosen {@code metadataVersion}, and -- exactly as metadata
-     * generated before FlagZen 1.2.0 does -- reports none of the facts the cross-module
+     * generated before FlagZen 2.0.0 does -- reports none of the facts the cross-module
      * checks read: no declared variant values, no value type, no variant class names.
      */
     private record LegacyMetadata<T>(Class<T> featureType, int reportedVersion)

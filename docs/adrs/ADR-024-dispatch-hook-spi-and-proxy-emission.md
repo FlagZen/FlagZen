@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-M8 (flagzen-hooks, v1.2.0) requires every dispatch to emit an observable event carrying the feature key, the selected variant value, and the outcome kind (US-1, KPI-1). The dispatch outcome -- which variant matched, whether the default variant or NOOP fallback served, whether an exception is about to be thrown -- is decided exclusively inside the generated proxy's private `resolveVariant()` method. `FeatureDispatcher.resolve()` only returns a cached proxy singleton; the flag is re-evaluated on every proxy *method call* (ADR-004), so dispatcher-level interception cannot see per-call events.
+M8 (flagzen-hooks, v2.0.0) requires every dispatch to emit an observable event carrying the feature key, the selected variant value, and the outcome kind (US-1, KPI-1). The dispatch outcome -- which variant matched, whether the default variant or NOOP fallback served, whether an exception is about to be thrown -- is decided exclusively inside the generated proxy's private `resolveVariant()` method. `FeatureDispatcher.resolve()` only returns a cached proxy singleton; the flag is re-evaluated on every proxy *method call* (ADR-004), so dispatcher-level interception cannot see per-call events.
 
 ### Quality Attributes at Stake
 

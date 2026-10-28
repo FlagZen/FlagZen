@@ -12,7 +12,7 @@ import static com.google.testing.compile.Compiler.javac;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Verifies the v1.2 hook wiring in generated code: the proxy holds a
+ * Verifies the v2.0 hook wiring in generated code: the proxy holds a
  * DispatchHookNotifier and emits a dispatch event at EVERY resolveVariant() exit path
  * with the ADR-026 outcome for that path (RESOLVED, DEFAULT_VARIANT, NOOP_FALLBACK,
  * UNMATCHED_VALUE, FLAG_MISSING), across the map-based string, typed, and ordered

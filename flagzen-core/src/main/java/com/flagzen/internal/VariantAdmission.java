@@ -122,7 +122,7 @@ final class VariantAdmission {
      *
      * <p>A metadata that does NOT report its default's class name contributes no claim at
      * all. Unknown is treated as not comparable rather than as a name, because that is
-     * every metadata generated before FlagZen 1.2.0 and every hand-written one: counting
+     * every metadata generated before FlagZen 2.0.0 and every hand-written one: counting
      * it would refuse a classpath over a name nobody can read. Variant contributions to
      * older generated metadata are refused earlier; default contributions are not, and
      * one competing with such an unnamed default is reported when the proxy is built.

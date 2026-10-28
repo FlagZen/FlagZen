@@ -293,7 +293,7 @@ public class CompletenessReportSteps {
     @And("metadata that reports no declared variant values at all is skipped without a record")
     public void metadataWithoutDeclaredValuesIsSkipped() {
         // declaredVariantValues() is Optional<List<String>>: an EMPTY Optional means the
-        // metadata reports nothing about declared values (pre-1.2.0 generation, or a
+        // metadata reports nothing about declared values (pre-2.0.0 generation, or a
         // hand-written fixture), which is precisely the "not reported" group this step
         // observes. isEmpty() here is Optional.isEmpty, read for that meaning only; every
         // step that needs the VALUES reads them with orElse(List.of()).
@@ -307,7 +307,7 @@ public class CompletenessReportSteps {
                 .as("""
                         WHAT: no feature on this classpath reports an absent declared-value \
                         list, so the skip rule is unobserved here. Discovered: %s
-                        WHY: metadata generated before FlagZen 1.2.0, and the hand-written \
+                        WHY: metadata generated before FlagZen 2.0.0, and the hand-written \
                         metadata this suite carries, report nothing about declared values. \
                         Without such a feature present, this scenario cannot tell a rule that \
                         skips them from one that has never met one.

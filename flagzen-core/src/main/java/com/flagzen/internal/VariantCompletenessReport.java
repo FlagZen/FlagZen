@@ -52,7 +52,7 @@ final class VariantCompletenessReport {
      * @param allMetadata       every discovered metadata, in discovery order
      * @param implementedValues the variant values the MERGED catalog serves for a feature,
      *                          applied only to a feature that could be reported. Metadata
-     *                          reporting no declared values -- generated before 1.2.0, or
+     *                          reporting no declared values -- generated before 2.0.0, or
      *                          hand-written -- is therefore never read here and keeps the
      *                          first-proxy timing of ADR-031 decision 7; metadata that does
      *                          report declared values has its own supplier map read at
@@ -98,7 +98,7 @@ final class VariantCompletenessReport {
      *
      * <ul>
      *   <li>one whose metadata reports no declared values -- generated before FlagZen
-     *       1.2.0, or hand-written. "Unknown" is not "none", and a warning would assert a
+     *       2.0.0, or hand-written. "Unknown" is not "none", and a warning would assert a
      *       fact the runtime does not hold;</li>
      *   <li>one with a {@code @DefaultVariant}, its own or contributed from another
      *       module -- the default answers for every value no variant claims, which is why
