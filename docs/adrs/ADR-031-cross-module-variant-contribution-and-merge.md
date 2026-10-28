@@ -73,6 +73,25 @@ the feature's compilation can never enumerate them.
    of contributions. If a shaded jar drops the contribution service file, behaviour
    degrades to v1.1.x dispatch, never to a silently emptied variant map.
 
+   **Amended 2026-10-28.** The feature's own map stays inside the union MINUS the
+   variants its own package cannot reference. Generated metadata lives in the feature's
+   package and bakes a `X::new` supplier per variant; for a top-level package-private
+   variant in ANOTHER package of the same module, that reference does not compile, and
+   the author meets it as a javac error inside generated code they never wrote. Effective
+   accessibility therefore becomes an INPUT to metadata generation (`VariantAccessibility`),
+   so the uncompilable reference is never emitted. The filter is unconditional and keyed
+   on the property -- same package as the feature, or public through every enclosing type
+   -- never on the package merely differing, and it narrows BOTH `variantSuppliers()` and
+   `variantClassNames()` so the two stay keyed alike. No gate, diagnostic or refusal is
+   added: nothing is refused that was not already refused.
+
+   The honest consequence, stated in the same breath: for such a variant the contribution
+   is the SOLE route. An environment that drops
+   `META-INF/services/com.flagzen.spi.VariantContribution` -- shading, a repackaged fat
+   jar -- loses that variant, surfacing only as an `UnmatchedVariantException` at
+   dispatch. That is exactly Alternative D's exposure below, and it is accepted here only
+   where the union is impossible by construction, never as a general choice.
+
 7. **The merge runs at the proxy-cache miss path, not at catalog construction.** Measured
    constraint: a feature's `variantSuppliers()` is read when its proxy is first created,
    and metadata is free to finish populating itself between dispatcher construction and
@@ -431,6 +450,12 @@ in every environment.
   fat jar -- then dispatches to nothing, with no diagnostic
 
 **Rejected because**: the failure mode is total and silent, and the union costs nothing.
+
+**Accepted narrowly, per variant, by decision 6's amendment**: for a top-level
+package-private variant in a package other than its feature's, the union operand cannot
+exist -- the supplier does not compile. There this exposure is the only alternative to a
+module that cannot be built at all. It is never accepted for a variant whose supplier the
+feature's own package could hold.
 
 ## Consequences
 

@@ -88,6 +88,37 @@ The remedies the message offers are the two above: move the class into the featu
 module, or remove `order` and `when` so the feature dispatches by variant value alone.
 An ordered variant living in its own feature's module is unaffected.
 
+### A variant may be package-private, wherever it lives (1.2.0)
+
+A `@Variant` class does not have to be `public`. Keeping it package-private is the point
+of the annotation for many libraries: the implementation is a detail no consumer can
+import or subclass. All three placements work, and none of them forces you to widen the
+class:
+
+| Where the variant lives | Package-private is fine | How its supplier reaches dispatch |
+| --- | --- | --- |
+| The feature's own package | yes | baked into the feature's generated metadata |
+| Another package of the feature's own module | yes | its own generated `VariantContribution` |
+| Another module | yes | its own generated `VariantContribution` |
+
+The generated metadata of a feature carries suppliers only for the variants the feature's
+own package can actually reference — its package-mates, and any variant that is public
+through every enclosing type. A top-level package-private variant in another package is
+served entirely by the contribution generated in **its own** package, where the class is
+visible. Before 1.2.0 that arrangement did not compile at all: the processor emitted a
+supplier for the invisible class into the feature's package and `javac` rejected its own
+generated file, leaving the author to widen the class to `public` or move it.
+
+One consequence worth knowing when you repackage: for such a variant the contribution is
+the only route. A build that strips
+`META-INF/services/com.flagzen.spi.VariantContribution` — some shading and fat-jar
+configurations do — loses it, and the flag value fails to match at dispatch. Variants the
+feature's own package can reference are carried by both routes and survive that.
+
+Two placements are still refused, and neither is new: a `@DefaultVariant` in another
+package must be visible to the feature's package, and a variant of a condition- or
+`order`-based feature must live in the feature's own module (above).
+
 ### Compile-Time Validation
 
 The annotation processor validates:

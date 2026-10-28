@@ -292,9 +292,9 @@ public class FlagZenProcessor extends AbstractProcessor {
         ContributionGenerator.ContributionModel model = new ContributionGenerator.ContributionModel(
                 getPackageName(variantElement),
                 variantElement.getQualifiedName().toString(),
-                variantElement.getSimpleName().toString(),
+                nameInPackage(variantElement),
                 getPackageName(featureElement),
-                featureElement.getSimpleName().toString(),
+                nameInPackage(featureElement),
                 variants,
                 featureVisible,
                 conditionWithoutValue);
@@ -483,7 +483,12 @@ public class FlagZenProcessor extends AbstractProcessor {
         try {
             proxyGenerator.generateProxy(model)
                     .writeTo(processingEnv.getFiler());
-            metadataGenerator.generateMetadata(model)
+            // Effective accessibility is built HERE, where the processing environment holds
+            // the variant types and their modifiers, and handed to the generator as an
+            // input. No generator re-derives the rule.
+            VariantAccessibility accessibility = new VariantAccessibility(
+                    processingEnv.getElementUtils(), model.packageName());
+            metadataGenerator.generateMetadata(model, accessibility)
                     .writeTo(processingEnv.getFiler());
             metadataClassNames.add(model.packageName() + "." + model.metadataClassName());
         } catch (IOException e) {
@@ -636,9 +641,9 @@ public class FlagZenProcessor extends AbstractProcessor {
                     new ContributionGenerator.DefaultContributionModel(
                             getPackageName(defaultElement),
                             defaultElement.getQualifiedName().toString(),
-                            defaultElement.getSimpleName().toString(),
+                            nameInPackage(defaultElement),
                             getPackageName(featureElement),
-                            featureElement.getSimpleName().toString());
+                            nameInPackage(featureElement));
             // The pair is the generation unit, keyed by the class it would emit, so one
             // class naming one feature twice cannot emit the same file twice.
             models.putIfAbsent(model.qualifiedContributionClassName(), model);
@@ -1079,6 +1084,16 @@ public class FlagZenProcessor extends AbstractProcessor {
             }
         }
         return values;
+    }
+
+    /**
+     * Returns a type's name within its package: its simple name, or for a nested type the
+     * dotted chain of enclosing types ({@code Outer.Inner}).
+     */
+    private String nameInPackage(TypeElement element) {
+        String qualifiedName = element.getQualifiedName().toString();
+        String packageName = getPackageName(element);
+        return packageName.isEmpty() ? qualifiedName : qualifiedName.substring(packageName.length() + 1);
     }
 
     private String getPackageName(TypeElement element) {

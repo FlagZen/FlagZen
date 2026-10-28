@@ -11,6 +11,7 @@ import com.squareup.javapoet.TypeSpec;
 
 import javax.lang.model.element.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -35,9 +36,10 @@ final class ContributionGenerator {
      * @param variantPackageName package of the contributing variant class, which is also
      *                           the package the contribution is emitted into
      * @param variantQualifiedName fully qualified contributing variant class name
-     * @param variantSimpleName simple name of the contributing variant class
+     * @param variantSimpleName name of the contributing variant class within its package,
+     *                          dotted for a nested class
      * @param featurePackageName package of the target feature interface
-     * @param featureSimpleName simple name of the target feature interface
+     * @param featureSimpleName name of the target feature interface within its package
      * @param variants the value-carrying variant models this class declares for that feature
      * @param featureVisibleAtCompileTime whether the target feature's own source was being
      *                                    compiled in the same round as this variant, which
@@ -80,7 +82,7 @@ final class ContributionGenerator {
 
         /** Returns the name of the generated contribution class. */
         String contributionClassName() {
-            return variantSimpleName + "_" + featureSimpleName + "_FlagZenContribution";
+            return flat(variantSimpleName) + "_" + flat(featureSimpleName) + "_FlagZenContribution";
         }
 
         /** Returns the fully qualified name of the generated contribution class. */
@@ -105,9 +107,10 @@ final class ContributionGenerator {
      *                           the package the contribution is emitted into, so a
      *                           package-private default stays reachable
      * @param defaultQualifiedName fully qualified contributing default class name
-     * @param defaultSimpleName simple name of the contributing default class
+     * @param defaultSimpleName name of the contributing default class within its package,
+     *                          dotted for a nested class
      * @param featurePackageName package of the target feature interface
-     * @param featureSimpleName simple name of the target feature interface
+     * @param featureSimpleName name of the target feature interface within its package
      */
     record DefaultContributionModel(String defaultPackageName, String defaultQualifiedName,
                                     String defaultSimpleName, String featurePackageName,
@@ -115,7 +118,7 @@ final class ContributionGenerator {
 
         /** Returns the name of the generated default contribution class. */
         String contributionClassName() {
-            return defaultSimpleName + "_" + featureSimpleName + "_FlagZenDefaultContribution";
+            return flat(defaultSimpleName) + "_" + flat(featureSimpleName) + "_FlagZenDefaultContribution";
         }
 
         /** Returns the fully qualified name of the generated default contribution class. */
@@ -138,8 +141,8 @@ final class ContributionGenerator {
      * @return the generated source file
      */
     JavaFile generateDefaultContribution(DefaultContributionModel model) {
-        ClassName featureType = ClassName.get(model.featurePackageName(), model.featureSimpleName());
-        ClassName defaultType = ClassName.get(model.defaultPackageName(), model.defaultSimpleName());
+        ClassName featureType = className(model.featurePackageName(), model.featureSimpleName());
+        ClassName defaultType = className(model.defaultPackageName(), model.defaultSimpleName());
         ParameterizedTypeName supplierType = ParameterizedTypeName.get(
                 ClassName.get(Supplier.class), featureType);
 
@@ -177,8 +180,8 @@ final class ContributionGenerator {
     }
 
     JavaFile generateContribution(ContributionModel model) {
-        ClassName featureType = ClassName.get(model.featurePackageName(), model.featureSimpleName());
-        ClassName variantType = ClassName.get(model.variantPackageName(), model.variantSimpleName());
+        ClassName featureType = className(model.featurePackageName(), model.featureSimpleName());
+        ClassName variantType = className(model.variantPackageName(), model.variantSimpleName());
         ParameterizedTypeName supplierType = ParameterizedTypeName.get(
                 ClassName.get(Supplier.class), featureType);
         ParameterizedTypeName suppliersMapType = ParameterizedTypeName.get(
@@ -253,5 +256,20 @@ final class ContributionGenerator {
                 .returns(suppliersMapType)
                 .addStatement(mapBuilder.build())
                 .build();
+    }
+
+    /**
+     * Builds the class name of a type from its package and its name within that package,
+     * which for a nested type is dotted ({@code Outer.Inner}). A bare simple name would
+     * drop the enclosing class and generate a reference that does not compile.
+     */
+    static ClassName className(String packageName, String nameInPackage) {
+        String[] names = nameInPackage.split("\\.");
+        return ClassName.get(packageName, names[0], Arrays.copyOfRange(names, 1, names.length));
+    }
+
+    /** A name within a package as one identifier: {@code Outer.Inner} becomes {@code Outer_Inner}. */
+    static String flat(String nameInPackage) {
+        return nameInPackage.replace('.', '_');
     }
 }

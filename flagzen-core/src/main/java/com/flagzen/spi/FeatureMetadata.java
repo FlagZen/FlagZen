@@ -35,6 +35,18 @@ public interface FeatureMetadata<T> {
 
     /**
      * Returns the variant suppliers keyed by variant value.
+     *
+     * <p>Generated metadata reports this feature's OWN variants that its own package can
+     * reference -- every variant whose package equals the feature's, plus every variant
+     * whose type and enclosing types are all public. A top-level package-private variant
+     * in another package is deliberately absent: the supplier lives in the feature's
+     * package, where that class is not visible, so the reference could not be compiled at
+     * all. Such a variant reaches dispatch through the {@link VariantContribution}
+     * generated in its OWN package, and the merge is what makes the two routes one map.
+     *
+     * <p>This is a narrowing of what generated metadata carries, not of what dispatch
+     * serves. It therefore constrains no hand-written implementation: an author who can
+     * write the supplier may report it here.
      */
     Map<String, Supplier<T>> variantSuppliers();
 
@@ -80,6 +92,10 @@ public interface FeatureMetadata<T> {
      * announces a variant this metadata already baked in -- the same class reaching the
      * catalog by two routes, which is what happens for every same-module variant.
      * Identical names deduplicate silently; differing names for one value are reported.
+     *
+     * <p>Keyed exactly like {@link #variantSuppliers()}, and over exactly the same
+     * variants: generated metadata withholds a name whenever it withholds the supplier,
+     * so a variant this feature's package cannot reference appears in neither map.
      *
      * <p>Metadata generated before FlagZen 1.2.0 does not override this and returns an
      * empty map. An absent name simply contributes nothing to compare against, so the

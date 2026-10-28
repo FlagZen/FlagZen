@@ -13,6 +13,7 @@ import com.squareup.javapoet.ParameterizedTypeName;
 import com.squareup.javapoet.TypeSpec;
 
 import javax.lang.model.element.Modifier;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,15 @@ import java.util.function.Supplier;
  */
 final class MetadataGenerator {
 
-    JavaFile generateMetadata(FeatureModel model) {
+    /**
+     * Generates the feature's metadata class.
+     *
+     * @param model the feature's compile-time model
+     * @param accessibility whether the feature's own package can reference a given variant
+     *     class; an INPUT to the two variant maps below, so no supplier the feature's
+     *     package cannot compile is ever emitted (ADR-031)
+     */
+    JavaFile generateMetadata(FeatureModel model, VariantAccessibility accessibility) {
         ClassName interfaceType = ClassName.get(model.packageName(), model.interfaceName());
         ClassName proxyType = ClassName.get(model.packageName(), model.proxyClassName());
         ClassName flagProviderType = ClassName.get(FlagProvider.class);
@@ -69,11 +78,17 @@ final class MetadataGenerator {
                 .addStatement("return $T.$L", FallbackStrategy.class, model.fallbackStrategy().name())
                 .build());
 
+        // The feature's own variants that its OWN PACKAGE can reference. Both variant maps
+        // below are built from this ONE filtered list, so they stay keyed alike -- the
+        // invariant variantClassNames() states about variantSuppliers().
+        List<VariantModel> referenceableVariants = referenceableVariants(model, accessibility);
+
         // variantSuppliers()
-        metadataBuilder.addMethod(buildVariantSuppliersMethod(model, supplierType, variantsMapType));
+        metadataBuilder.addMethod(buildVariantSuppliersMethod(referenceableVariants, supplierType,
+                variantsMapType));
 
         // variantClassNames() -- what the merge dedupes a same-module contribution against
-        metadataBuilder.addMethod(buildVariantClassNamesMethod(model));
+        metadataBuilder.addMethod(buildVariantClassNamesMethod(referenceableVariants));
 
         // declaredVariantValues() -- what startup judges a contributed value against
         metadataBuilder.addMethod(buildDeclaredVariantValuesMethod(model));
@@ -133,7 +148,26 @@ final class MetadataGenerator {
         return JavaFile.builder(model.packageName(), metadataClass).build();
     }
 
-    private MethodSpec buildVariantSuppliersMethod(FeatureModel model,
+    /**
+     * Keeps the feature's own variants whose class the feature's package can reference.
+     *
+     * <p>Unconditional -- no ordered-dispatch special case. An ordered feature's generated
+     * {@code createProxy} ignores the variants map entirely, so filtering its vestigial
+     * metadata map changes nothing observable, and a per-shape exception here would be a
+     * second rule to keep in step with the first.
+     */
+    private List<VariantModel> referenceableVariants(FeatureModel model,
+                                                      VariantAccessibility accessibility) {
+        List<VariantModel> kept = new ArrayList<>();
+        for (VariantModel variant : model.variants()) {
+            if (accessibility.referenceableFromFeaturePackage(variant.qualifiedClassName())) {
+                kept.add(variant);
+            }
+        }
+        return kept;
+    }
+
+    private MethodSpec buildVariantSuppliersMethod(List<VariantModel> variants,
                                                     ParameterizedTypeName supplierType,
                                                     ParameterizedTypeName variantsMapType) {
         MethodSpec.Builder builder = MethodSpec.methodBuilder("variantSuppliers")
@@ -141,12 +175,12 @@ final class MetadataGenerator {
                 .addModifiers(Modifier.PUBLIC)
                 .returns(variantsMapType);
 
-        if (model.variants().isEmpty()) {
+        if (variants.isEmpty()) {
             builder.addStatement("return $T.of()", Map.class);
         } else {
             CodeBlock.Builder mapBuilder = CodeBlock.builder().add("return $T.of(", Map.class);
-            for (int i = 0; i < model.variants().size(); i++) {
-                VariantModel variant = model.variants().get(i);
+            for (int i = 0; i < variants.size(); i++) {
+                VariantModel variant = variants.get(i);
                 if (i > 0) mapBuilder.add(",");
                 // Metadata always uses string keys (SPI contract)
                 mapBuilder.add("\n    $S, ($T) $T::new",
@@ -168,8 +202,13 @@ final class MetadataGenerator {
      * <p>Every same-module variant now reaches the catalog twice -- once baked into this
      * map and once as a generated contribution. This method is what lets the merge
      * recognise the second as the same class rather than a competing claim.
+     *
+     * <p>Built from the SAME filtered list as {@code variantSuppliers()}. Keeping a name
+     * whose supplier was withheld would merge correctly today -- the merge gates on the
+     * supplier map -- but it would falsify the invariant this method's contract states,
+     * for the next reader and for any future rule that keys on names.
      */
-    private MethodSpec buildVariantClassNamesMethod(FeatureModel model) {
+    private MethodSpec buildVariantClassNamesMethod(List<VariantModel> variants) {
         ParameterizedTypeName namesMapType = ParameterizedTypeName.get(
                 ClassName.get(Map.class), ClassName.get(String.class), ClassName.get(String.class));
         MethodSpec.Builder builder = MethodSpec.methodBuilder("variantClassNames")
@@ -178,7 +217,7 @@ final class MetadataGenerator {
                 .returns(namesMapType);
 
         Map<String, String> namesByKey = new LinkedHashMap<>();
-        for (VariantModel variant : model.variants()) {
+        for (VariantModel variant : variants) {
             namesByKey.putIfAbsent(variant.variantKeyLiteral(), variant.qualifiedClassName());
         }
 
