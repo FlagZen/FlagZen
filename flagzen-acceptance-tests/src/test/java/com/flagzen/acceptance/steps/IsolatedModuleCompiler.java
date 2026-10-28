@@ -46,7 +46,22 @@ final class IsolatedModuleCompiler implements AutoCloseable {
     private ClassLoader previousContextLoader;
 
     /**
+     * What one fixture compilation did: its exit status, everything javac said, and the
+     * class output directory it was writing into.
+     *
+     * @param exitCode    javac's exit status, 0 when the module compiled
+     * @param output      javac's combined standard output and error, verbatim
+     * @param classOutput the directory the module's classes were written into
+     */
+    record CompileOutcome(int exitCode, String output, Path classOutput) {
+    }
+
+    /**
      * Compiles one fixture module and returns its class output directory.
+     *
+     * <p>A compilation that fails here is BROKEN, not RED: use
+     * {@link #attemptCompile(String, Map, List)} instead whenever whether the module
+     * compiles at all is itself the scenario's observation.
      *
      * @param moduleName    directory-safe name, also the scenario's name for the module
      * @param sources       source file path (relative, slash-separated) to source text
@@ -54,6 +69,33 @@ final class IsolatedModuleCompiler implements AutoCloseable {
      * @return the class output directory of this module
      */
     Path compile(String moduleName, Map<String, String> sources, List<Path> extraClasspath) {
+        CompileOutcome outcome = attemptCompile(moduleName, sources, extraClasspath);
+        if (outcome.exitCode() != 0) {
+            throw new AssertionError(brokenSubstrate("""
+                    fixture module '%s' did not compile (javac exit %d):
+                    %s"""
+                    .formatted(moduleName, outcome.exitCode(), outcome.output())));
+        }
+        return outcome.classOutput();
+    }
+
+    /**
+     * Compiles one fixture module and REPORTS what javac did, instead of treating a
+     * failed compilation as a broken fixture.
+     *
+     * <p>This is the form a scenario uses when the module's own compilability is the
+     * promised behaviour -- a REQUIRED feature whose variants arrive from other modules
+     * compiles only once it declares itself cross-module. Such a scenario must be able to
+     * fail on its own public assertion, with a message that teaches what to make true;
+     * routing it through {@link #compile} would instead report the oracle's substrate as
+     * broken and tell the reader not to touch production code.
+     *
+     * @param moduleName    directory-safe name, also the scenario's name for the module
+     * @param sources       source file path (relative, slash-separated) to source text
+     * @param extraClasspath class output directories of the modules this one compiles against
+     * @return what javac did, for the scenario itself to judge
+     */
+    CompileOutcome attemptCompile(String moduleName, Map<String, String> sources, List<Path> extraClasspath) {
         Path moduleRoot = workDir.resolve(moduleName);
         Path sourceRoot = moduleRoot.resolve("src");
         Path classOutput = moduleRoot.resolve("classes");
@@ -87,8 +129,7 @@ final class IsolatedModuleCompiler implements AutoCloseable {
                 "-s", generatedOutput.toString()));
         command.addAll(sourceFiles);
 
-        runCompiler(moduleName, command);
-        return classOutput;
+        return runCompiler(moduleName, command, classOutput);
     }
 
     /**
@@ -142,19 +183,14 @@ final class IsolatedModuleCompiler implements AutoCloseable {
         }
     }
 
-    private void runCompiler(String moduleName, List<String> command) {
+    private CompileOutcome runCompiler(String moduleName, List<String> command, Path classOutput) {
         try {
             Process process = new ProcessBuilder(command)
                     .redirectErrorStream(true)
                     .start();
             String output = new String(process.getInputStream().readAllBytes());
             int exitCode = process.waitFor();
-            if (exitCode != 0) {
-                throw new AssertionError(brokenSubstrate("""
-                        fixture module '%s' did not compile (javac exit %d):
-                        %s"""
-                        .formatted(moduleName, exitCode, output)));
-            }
+            return new CompileOutcome(exitCode, output, classOutput);
         } catch (IOException e) {
             throw new AssertionError(brokenSubstrate(
                     "javac could not be launched for fixture module '%s'".formatted(moduleName)), e);
@@ -222,9 +258,9 @@ final class IsolatedModuleCompiler implements AutoCloseable {
                 WHY: this is a failure of the oracle's own fixture substrate, not an \
                 observation about FlagZen's admission of contributed variants -- no verdict \
                 about the product may be read from it.
-                HOW: repair the acceptance support (IsolatedModuleCompiler and the fixture \
-                sources in CrossModuleRefusalSteps) and re-run; do not change production \
-                code in response to this message."""
+                HOW: repair the acceptance support -- this class and the fixture sources in \
+                the calling step class -- and re-run; do not change production code in \
+                response to this message."""
                 .formatted(what);
     }
 }
