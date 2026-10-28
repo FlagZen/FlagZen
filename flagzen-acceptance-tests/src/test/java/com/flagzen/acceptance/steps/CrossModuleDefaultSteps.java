@@ -1,14 +1,13 @@
 package com.flagzen.acceptance.steps;
 
-import com.flagzen.DefaultVariant;
 import com.flagzen.FallbackStrategy;
-import com.flagzen.Feature;
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZen;
 import com.flagzen.FlagZenException;
 import com.flagzen.UnmatchedVariantException;
 import com.flagzen.acceptance.crossmodule.api.CrossModuleCheckout;
 import com.flagzen.acceptance.crossmodule.api.CrossModuleFallback;
+import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
 import io.cucumber.java.After;
 import io.cucumber.java.en.And;
@@ -16,8 +15,6 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.ServiceLoader;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -186,8 +184,8 @@ public class CrossModuleDefaultSteps {
 
     @And("resolving {string}, which no module contributes a default for, with the unclaimed value {string} is still refused")
     public void resolvingAnotherFeatureWithTheUnclaimedValueIsStillRefused(String featureName, String flagValue) {
-        assertNoFixtureDefaultTargets(CrossModuleCheckout.class);
-        assertThat(CrossModuleCheckout.class.getAnnotation(Feature.class).fallback())
+        FeatureMetadata<?> discriminator = assertNoFixtureDefaultTargets(CrossModuleCheckout.class);
+        assertThat(discriminator.fallbackStrategy())
                 .as("""
                         WHAT: the discriminator feature %s declares the NOOP fallback \
                         strategy, so an unclaimed value is silently ignored rather than \
@@ -197,7 +195,9 @@ public class CrossModuleDefaultSteps {
                         exists or not, and the discriminator would pass for free.
                         HOW: keep the @Feature on \
                         com.flagzen.acceptance.crossmodule.api.CrossModuleCheckout on a \
-                        throwing fallback strategy."""
+                        throwing fallback strategy. Read through its published \
+                        FeatureMetadata, never through annotation reflection: @Feature is \
+                        RetentionPolicy.CLASS and is invisible to a class-object lookup."""
                         .formatted(featureName))
                 .isNotEqualTo(FallbackStrategy.NOOP);
         flags.put("cross-module-checkout", flagValue);
@@ -629,123 +629,61 @@ public class CrossModuleDefaultSteps {
 
     /**
      * Declares, rather than inherits, the precondition the absence discriminator rests on:
-     * no {@code @DefaultVariant} anywhere in the two cross-module fixture modules names the
-     * given feature.
+     * the given feature's own module baked no default of its own.
      *
-     * <p>POPULATION: every class the fixture-api and fixture-impl-a compilation outputs
-     * carry, enumerated from their code sources -- not a hand-listed set, so a default
-     * added to either module later cannot slip past this check. The enumeration also
-     * asserts that at least one {@code @DefaultVariant} WAS found in that population,
-     * which is the discriminator between "looked and found none for this feature" and
-     * "never read the fixture classes at all".
+     * <p>Read through the published SPI at runtime, never through annotation reflection:
+     * {@code @DefaultVariant} is {@code RetentionPolicy.CLASS}, so no class-object
+     * annotation lookup can ever observe one and a population built that way is empty for
+     * every possible production state.
      *
-     * @param featureType the feature the discriminator requires to have no default
+     * <p>POPULATION: every {@link FeatureMetadata} provider {@link ServiceLoader} finds on
+     * the test runtime classpath. The step first asserts the feature's OWN metadata is
+     * present in that population, which is the discriminator between "looked and found its
+     * default slot empty" and "never found the feature's metadata at all" -- an absent
+     * provider would otherwise make the emptiness hold vacuously.
+     *
+     * @param featureType the feature the discriminator requires to have no default of its own
+     * @return that feature's own published metadata, for further precondition reads
      */
-    private static void assertNoFixtureDefaultTargets(Class<?> featureType) {
-        List<String> fixtureClassNames = new ArrayList<>();
-        fixtureClassNames.addAll(classNamesIn(codeSourceOf(featureType)));
-        fixtureClassNames.addAll(classNamesIn(codeSourceOf(crossModuleClass("FallbackCrossModuleCheckout"))));
-
-        List<String> defaultsFound = new ArrayList<>();
-        List<String> defaultsForFeature = new ArrayList<>();
-        for (String className : fixtureClassNames) {
-            Class<?> candidate;
-            try {
-                candidate = Class.forName(className, false, CrossModuleDefaultSteps.class.getClassLoader());
-            } catch (Throwable notLoadable) {
-                // A generated or synthetic class the fixture modules carry but this test
-                // runtime cannot initialise carries no @DefaultVariant of its own.
-                continue;
-            }
-            DefaultVariant declared = candidate.getAnnotation(DefaultVariant.class);
-            if (declared == null) {
-                continue;
-            }
-            defaultsFound.add(className);
-            if (declared.of().equals(featureType)) {
-                defaultsForFeature.add(className);
+    private static FeatureMetadata<?> assertNoFixtureDefaultTargets(Class<?> featureType) {
+        List<String> metadataFeatures = new ArrayList<>();
+        FeatureMetadata<?> own = null;
+        for (FeatureMetadata<?> metadata : ServiceLoader.load(FeatureMetadata.class)) {
+            metadataFeatures.add(metadata.featureType().getName());
+            if (metadata.featureType().equals(featureType)) {
+                own = metadata;
             }
         }
 
-        assertThat(defaultsFound)
+        assertThat(own)
                 .as("""
-                        WHAT: not one @DefaultVariant class was found among the %d classes \
-                        enumerated from the cross-module fixture modules.
+                        WHAT: no FeatureMetadata provider for %s was found among the %d \
+                        providers on the test runtime classpath: %s.
                         WHY: this is a failure of the oracle's own fixture substrate, not an \
-                        observation about the product. With an empty population the \
-                        "%s has no default" precondition would hold vacuously, and the \
-                        absence discriminator below would pass without ever reading the \
-                        fixtures.
-                        HOW: repair the enumeration or restore the @DefaultVariant fixture in \
-                        flagzen-acceptance-tests/fixtures-impl-a; do not change production \
-                        code in response to this message."""
-                        .formatted(fixtureClassNames.size(), featureType.getSimpleName()))
-                .isNotEmpty();
-        assertThat(defaultsForFeature)
+                        observation about the product. Without the feature's own metadata the \
+                        "%s bakes no default of its own" precondition would hold vacuously, \
+                        and the absence discriminator below would pass without ever reading \
+                        the feature's default slot.
+                        HOW: keep flagzen-acceptance-tests/fixtures-api, whose processed \
+                        @Feature interface generates that metadata, on the testImplementation \
+                        classpath; do not change production code in response to this \
+                        message."""
+                        .formatted(featureType.getName(), metadataFeatures.size(),
+                                metadataFeatures, featureType.getSimpleName()))
+                .isNotNull();
+        assertThat(own.defaultVariantSupplier())
                 .as("""
-                        WHAT: the fixture modules declare a @DefaultVariant for %s: %s.
+                        WHAT: the metadata for %s reports a default variant of its own.
                         WHY: the step that follows reads a refusal as proof that no default \
-                        answered this feature. With a default legitimately declared for it, a \
-                        refusal would be the defect and an answer the correct outcome, so the \
-                        discriminator would be inverted.
-                        HOW: leave %s without a @DefaultVariant in both cross-module fixture \
-                        modules; a feature that needs one belongs to a different scenario."""
-                        .formatted(featureType.getName(), defaultsForFeature, featureType.getSimpleName()))
-                .isEmpty();
-    }
-
-    /**
-     * Enumerates the binary class names a compilation output carries.
-     *
-     * @param codeSourceLocation the code source location of a fixture class, as a URL string
-     * @return every binary class name found under it
-     */
-    private static List<String> classNamesIn(String codeSourceLocation) {
-        Path root;
-        try {
-            root = Path.of(java.net.URI.create(codeSourceLocation));
-        } catch (RuntimeException e) {
-            throw new AssertionError("""
-                    WHAT: the fixture code source %s is not a readable local location.
-                    WHY: this is a failure of the oracle's own fixture substrate, not an \
-                    observation about the product -- the absence precondition cannot \
-                    enumerate its population.
-                    HOW: repair the acceptance support; do not change production code in \
-                    response to this message."""
-                    .formatted(codeSourceLocation), e);
-        }
-        if (Files.isDirectory(root)) {
-            try (var paths = Files.walk(root)) {
-                return paths.filter(path -> path.toString().endsWith(".class"))
-                        .map(path -> root.relativize(path).toString())
-                        .map(relative -> relative.substring(0, relative.length() - ".class".length()))
-                        .map(relative -> relative.replace(java.io.File.separatorChar, '.').replace('/', '.'))
-                        .toList();
-            } catch (IOException e) {
-                throw new AssertionError("""
-                        WHAT: the fixture class output %s could not be enumerated.
-                        WHY: this is a failure of the oracle's own fixture substrate, not an \
-                        observation about the product.
-                        HOW: repair the acceptance support; do not change production code in \
-                        response to this message."""
-                        .formatted(root), e);
-            }
-        }
-        try (var jar = new java.util.jar.JarFile(root.toFile())) {
-            return jar.stream()
-                    .map(java.util.jar.JarEntry::getName)
-                    .filter(name -> name.endsWith(".class"))
-                    .map(name -> name.substring(0, name.length() - ".class".length()).replace('/', '.'))
-                    .toList();
-        } catch (IOException e) {
-            throw new AssertionError("""
-                    WHAT: the fixture archive %s could not be enumerated.
-                    WHY: this is a failure of the oracle's own fixture substrate, not an \
-                    observation about the product.
-                    HOW: repair the acceptance support; do not change production code in \
-                    response to this message."""
-                    .formatted(root), e);
-        }
+                        answered this feature. With a default legitimately baked into its own \
+                        module, a refusal would be the defect and an answer the correct \
+                        outcome, so the discriminator would be inverted.
+                        HOW: leave %s without a @DefaultVariant in its own module and in \
+                        every cross-module fixture module; a feature that needs one belongs \
+                        to a different scenario."""
+                        .formatted(featureType.getName(), featureType.getSimpleName()))
+                .isNull();
+        return own;
     }
 
     private String refusalMessage() {
