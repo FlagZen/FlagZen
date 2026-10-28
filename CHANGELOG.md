@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-10-28
+
 ### Added
 
 #### Condition predicates (`flagzen-core`)
@@ -156,4 +158,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md
 - GitHub issue templates and PR template
 
+[2.0.0]: https://github.com/FlagZen/FlagZen/releases/tag/v2.0.0
 [1.1.0]: https://github.com/FlagZen/FlagZen/releases/tag/v1.1.0
