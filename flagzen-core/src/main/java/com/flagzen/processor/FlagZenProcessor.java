@@ -777,11 +777,9 @@ public class FlagZenProcessor extends AbstractProcessor {
             return models;
         }
         if (featureType == FeatureType.BOOLEAN) {
-            String boolStr = variantAnnotation.booleanValue();
-            if (!boolStr.isEmpty()) {
+            for (boolean booleanValue : variantAnnotation.booleanValue()) {
                 models.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
-                        Double.NaN, 0.0, Boolean.parseBoolean(boolStr), FeatureType.BOOLEAN,
-                        conditionModel, order));
+                        Double.NaN, 0.0, booleanValue, FeatureType.BOOLEAN, conditionModel, order));
             }
             return models;
         }
@@ -859,7 +857,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                 || annotation.intValue().length > 0
                 || annotation.longValue().length > 0
                 || annotation.doubleValue().length > 0
-                || !annotation.booleanValue().isEmpty();
+                || annotation.booleanValue().length > 0;
     }
 
     private boolean implementsInterface(TypeElement variantElement, TypeElement featureElement) {

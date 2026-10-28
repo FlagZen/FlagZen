@@ -53,17 +53,18 @@ Maps one or more flag values to a variant implementation class. A feature requir
 | `intValue`     | `int[]`        | `{}`                 | Integer variant value(s) for `INT`-type features. Auto-wraps scalars.                            |
 | `longValue`    | `long[]`       | `{}`                 | Long variant value(s) for `LONG`-type features. Auto-wraps scalars.                              |
 | `doubleValue`  | `CloseTo[]`    | `{}`                 | Double variant value(s) with approximate matching for `DOUBLE`-type features.                    |
-| `booleanValue` | `String`       | `""` (empty)         | Boolean variant value: `"true"` or `"false"`. Empty string means not set.                        |
+| `booleanValue` | `boolean[]`    | `{}`                 | Boolean variant value for `BOOLEAN`-type features: `booleanValue = true`. Empty means not set.   |
 | `of`           | `Class<?>`     | `void.class`         | The feature interface this variant belongs to. Required.                                         |
 | `when`         | `@Condition`   | `@Condition` (empty) | Condition predicate for conditional dispatch. See [`@Condition`](#condition) below.              |
-| `order`        | `int`          | `Integer.MAX_VALUE`  | Evaluation order (ascending, first match wins). Required when mixing exact matches + conditions. Not available cross-module: see below. |
+| `order`        | `int`          | `Integer.MAX_VALUE`  | Evaluation order (ascending, first match wins). Required when mixing exact matches + conditions. |
 
 ### Constraints
 
 - Must be applied to a class (not an interface)
 - The class must implement the interface specified in `of`
-- For value-based variants: at least one value array must be non-empty, or `booleanValue` must be non-empty
+- For value-based variants: at least one value array must be non-empty
 - For condition-based variants: `when` must reference a non-sentinel `@Condition`
+- `when` and `order` are not available to a variant contributed from another module: see below
 - All value types must match the feature's declared `type`
 - Variant values must be unique across all `@Variant` annotations for the same feature
 - No two variants may share the same `order` value within a feature
@@ -236,7 +237,7 @@ When `checkout-flow` flag is absent or unrecognized, `SafeCheckout` handles the 
 
 ## `@WhenTrue` / `@WhenFalse`
 
-Convenience annotations for `BOOLEAN`-type features. Equivalent to `@Variant(booleanValue = "true")` and `@Variant(booleanValue = "false")` respectively.
+Convenience annotations for `BOOLEAN`-type features. Equivalent to `@Variant(booleanValue = true)` and `@Variant(booleanValue = false)` respectively.
 
 ### Attributes
 

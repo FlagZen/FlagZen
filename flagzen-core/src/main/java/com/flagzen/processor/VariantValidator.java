@@ -245,7 +245,7 @@ class VariantValidator {
                     Diagnostic.Kind.ERROR,
                     "Feature \"" + flagKey + "\" uses REQUIRED fallback with BOOLEAN type "
                             + "but is missing a variant for true. "
-                            + "Add a @WhenTrue or @Variant(booleanValue=\"true\") variant, "
+                            + "Add a @WhenTrue or @Variant(booleanValue = true) variant, "
                             + "or add a @DefaultVariant.",
                     featureElement
             );
@@ -256,7 +256,7 @@ class VariantValidator {
                     Diagnostic.Kind.ERROR,
                     "Feature \"" + flagKey + "\" uses REQUIRED fallback with BOOLEAN type "
                             + "but is missing a variant for false. "
-                            + "Add a @WhenFalse or @Variant(booleanValue=\"false\") variant, "
+                            + "Add a @WhenFalse or @Variant(booleanValue = false) variant, "
                             + "or add a @DefaultVariant.",
                     featureElement
             );
@@ -271,7 +271,7 @@ class VariantValidator {
         boolean hasInt = annotation.intValue().length > 0;
         boolean hasLong = annotation.longValue().length > 0;
         boolean hasDouble = annotation.doubleValue().length > 0;
-        boolean hasBoolean = !annotation.booleanValue().isEmpty();
+        boolean hasBoolean = annotation.booleanValue().length > 0;
 
         return switch (featureType) {
             case INT -> checkMismatch(hasInt, "intValue",
