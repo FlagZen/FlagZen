@@ -64,7 +64,7 @@ final class VariantAdmission {
             return;
         }
         problems.sort(Comparator.comparing(Problem::featureTypeName)
-                .thenComparing(Problem::variantValue)
+                .thenComparing(Problem::variantValue, Comparator.nullsFirst(Comparator.naturalOrder()))
                 .thenComparing(Problem::kind));
         throw new FlagZenException(render(problems));
     }
@@ -76,7 +76,9 @@ final class VariantAdmission {
     private static void collectProblems(FeatureMetadata<?> metadata,
                                         List<VariantContribution<?>> contributions,
                                         List<Problem> problems) {
-        Map<String, Set<String>> claimantsByValue = new TreeMap<>();
+        // Null-tolerant: a hand-written contribution can carry a null key, which must reach
+        // the refusal below rather than crash the fold.
+        Map<String, Set<String>> claimantsByValue = new TreeMap<>(Comparator.nullsFirst(Comparator.naturalOrder()));
         metadata.variantClassNames().forEach((variantValue, className) ->
                 claim(claimantsByValue, variantValue, className));
         for (VariantContribution<?> contribution : contributions) {
@@ -87,6 +89,13 @@ final class VariantAdmission {
 
         List<String> declaredValues = metadata.declaredVariantValues().orElse(List.of());
         claimantsByValue.forEach((variantValue, claimants) -> {
+            if (variantValue == null) {
+                // No variant value is null, and the merged map cannot hold a null key, so
+                // this is refused whatever the feature declares.
+                problems.add(new Problem(Kind.NULL_VALUE, metadata, null,
+                        List.copyOf(claimants), declaredValues));
+                return;
+            }
             if (claimants.size() > 1) {
                 problems.add(new Problem(Kind.DUPLICATE_VALUE, metadata, variantValue,
                         List.copyOf(claimants), declaredValues));
@@ -161,6 +170,7 @@ final class VariantAdmission {
     private enum Kind {
         DUPLICATE_VALUE,
         UNDECLARED_VALUE,
+        NULL_VALUE,
         DUPLICATE_DEFAULT
     }
 
@@ -183,6 +193,9 @@ final class VariantAdmission {
             }
             if (kind == Kind.DUPLICATE_DEFAULT) {
                 return renderDuplicateDefault(number);
+            }
+            if (kind == Kind.NULL_VALUE) {
+                return renderNullValue(number);
             }
             return renderUndeclared(number);
         }
@@ -216,6 +229,15 @@ final class VariantAdmission {
                     variant value; when one claimant is the feature's own variant, change the \
                     contributing class."""
                     .formatted(number, variantValue, flagKey, featureTypeName, String.join(", ", claimants));
+        }
+
+        private String renderNullValue(int number) {
+            return """
+                    %d) a null variant value of flag '%s' (feature %s) is contributed by %s.
+                       WHY: no flag value is null, so a variant keyed by null can never run, \
+                    and the merged variant map cannot hold it.
+                       HOW: key the contribution by the variant value it serves."""
+                    .formatted(number, flagKey, featureTypeName, String.join(", ", claimants));
         }
 
         private String renderUndeclared(int number) {

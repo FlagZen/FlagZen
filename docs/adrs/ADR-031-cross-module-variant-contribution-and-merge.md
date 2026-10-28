@@ -52,7 +52,8 @@ the feature's compilation can never enumerate them.
    and therefore no way for it to answer it wrongly. Measured boundary: a package-private
    variant in a DIFFERENT package of the feature's OWN compilation still fails to compile,
    because the feature's generated metadata references it directly. That is pre-existing
-   (identical before 1.2.0) and is not changed by this slice.
+   (identical before 1.2.0) and is not changed by this slice. *(Superseded by the
+   amendment to decision 6: such a variant now compiles and dispatches.)*
 
 3. **One owner for discovery: `FeatureCatalog`.** Discovery previously ran three times,
    in `DefaultFeatureDispatcher`, `FeatureProxyRegistrar` and `FlagZenExtension`, each with
@@ -130,6 +131,10 @@ the feature's compilation can never enumerate them.
 
 13. **`FeatureMetadata.declaredVariantValues()`**, a new default method returning
    `Optional.empty()`, reports the feature's own enum constants in declaration order.
+   Only a `STRING` feature reports them: a `Variant` enum names string values, while a
+   typed feature's variants are keyed by their canonical typed value, which no enum
+   constant can equal, so reporting the constants would refuse every typed contribution
+   as undeclared. A typed feature reports `Optional.empty()`.
    The `Optional` keeps "this metadata does not report declared values" -- metadata
    generated before 1.2.0 -- apart from "this feature declares none". Startup admission
    treats both alike today, as the compile-time enum check does; the distinction is kept
@@ -185,7 +190,9 @@ the feature's compilation can never enumerate them.
    generated from `FeatureModel.hasOrderedDispatch()` -- the same compile-time
    predicate `ProxyGenerator` chooses the baked proxy by, so the metadata's self-report
    and the proxy's shape cannot diverge. `metadataVersion()` is NOT bumped: version 3
-   names one complete generation of members and only part of it exists.
+   names one complete generation of members and only part of it exists. *(Superseded:
+   the cross-module declaration completed the member set and stamped version 3; see
+   ADR-032 decision 7.)*
 
 20. **One refusal lists every unevaluable pair**, numbered and sorted by feature type
    name then contributing class name, so the message is byte-identical across runs and
@@ -227,7 +234,9 @@ the feature's compilation can never enumerate them.
    defects. When `valueType()` is empty the guard is SKIPPED, not warned, mirroring the
    completeness skip-not-warn rule for the same reason. `metadataVersion()` stays
    unbumped per rule 19; nothing branches on the number, and the guard branches on
-   `Optional.isPresent`, which is the honest three-state reading.
+   `Optional.isPresent`, which is the honest three-state reading. *(The version is now 3;
+   see the supersession note on decision 19. The guard still branches on
+   `Optional.isPresent`, not on the number.)*
 
 23. **The value-type mismatch diagnostic needs no `GeneratedFeatureDescriptor`**, which
    corrects an assumption of this feature's shared design. Measured: `@Feature` is
@@ -408,7 +417,9 @@ the feature's compilation can never enumerate them.
 environments. A last-wins merge would therefore produce different dispatch in
 development and in production, from identical source. Keeping the smallest name is
 total, associative, commutative and idempotent, so the merged result is the same set
-in every environment.
+in every environment. *(Superseded by decision 11: two differently named claims are
+now refused at startup rather than resolved by name; the merge stays a union keyed by
+class name, so it is still order-independent.)*
 
 ## Alternatives Considered
 
@@ -517,6 +528,11 @@ startup is the only place that judges it, and api-version skew -- a module compi
 against an edition that declared a value the running edition retired -- is a composition
 no compile-time check in any module could ever see.
 Cross-module `@DefaultVariant` is still not generated and belongs to value 8.
+*(Superseded on this branch: the cross-module declaration key and compile-time
+diagnostic split shipped with ADR-032, the startup completeness report with decisions
+on `VariantCompletenessReport`, and cross-module `@DefaultVariant` with the
+`DefaultVariantContribution` SPI. `GeneratedFeatureDescriptor` remains designed but not
+built; see ADR-032 decision 10.)*
 `@WhenTrue`/`@WhenFalse` are now announced (rule 24).
 
 Admitted and unchanged for a cross-module `DOUBLE` contribution: it carries only the

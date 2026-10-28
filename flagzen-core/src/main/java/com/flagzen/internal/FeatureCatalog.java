@@ -32,9 +32,10 @@ public final class FeatureCatalog {
     private static final System.Logger LOGGER = System.getLogger("com.flagzen");
 
     /**
-     * The lowest {@link FeatureMetadata#metadataVersion()} whose metadata implements the four
-     * members every cross-module check reads: {@code declaredVariantValues}, {@code valueType},
-     * {@code orderedDispatch} and {@code crossModuleDeclared}.
+     * The lowest {@link FeatureMetadata#metadataVersion()} whose metadata implements the
+     * members every cross-module check reads. Version 3 adds six members; these checks read
+     * four of them: {@code declaredVariantValues}, {@code valueType}, {@code orderedDispatch}
+     * and {@code crossModuleDeclared}.
      *
      * <p>Deliberately NOT the dispatcher's hook-aware threshold. That one answers whether a
      * proxy can emit events; this one answers whether a contribution may enter the merge at

@@ -75,9 +75,14 @@ final class VariantCompletenessReport {
             throw new FlagZenException(refusals.get(0));
         }
         if (!refusals.isEmpty()) {
-            StringBuilder message = new StringBuilder(
-                    "%d REQUIRED features declared cross-module cannot keep their promise on this classpath:"
-                            .formatted(refusals.size()));
+            StringBuilder message = new StringBuilder("""
+                    WHAT: %d REQUIRED features declared cross-module have declared values no \
+                    module on this classpath implements, listed below.
+                    WHY: each declared that its variants arrive from other modules, so its own \
+                    build could not prove that every declared value is served; that proof is \
+                    owed at startup and this classpath does not carry it.
+                    HOW: fix every listed feature; each entry states its own remedy."""
+                    .formatted(refusals.size()));
             for (int index = 0; index < refusals.size(); index++) {
                 message.append("\n\n").append(index + 1).append(". ").append(refusals.get(index));
             }

@@ -384,6 +384,24 @@ public class FlagZenProcessor extends AbstractProcessor {
         String defaultVariantClassName = findDefaultVariant(roundEnv, featureElement);
 
         List<String> variantEnumValues = collectVariantEnumValues(featureElement);
+        if (!variantEnumValues.isEmpty() && featureType != FeatureType.STRING) {
+            // A Variant enum names STRING values. A typed feature's variants are keyed by
+            // their typed value, which no constant can equal, so the enum could only ever
+            // decide REQUIRED coverage wrongly -- and the startup check, which judges typed
+            // features by no declared values, could never back it up.
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "WHAT: feature \"" + flagKey + "\" (" + interfaceName + ") is typed " + featureType
+                            + " but declares a nested Variant enum. "
+                            + "WHY: a Variant enum names STRING variant values, while a " + featureType
+                            + " feature's variants are keyed by their typed value, so no enum constant can"
+                            + " ever match one. "
+                            + "HOW: remove the Variant enum, or make the feature STRING-typed if its"
+                            + " variants are named values.",
+                    featureElement
+            );
+            return;
+        }
         if (!variantEnumValues.isEmpty()) {
             validator.validateVariantValuesAgainstEnum(variants, variantEnumValues, interfaceName);
         }

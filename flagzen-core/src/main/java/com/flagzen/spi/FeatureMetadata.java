@@ -132,7 +132,9 @@ public interface FeatureMetadata<T> {
     /**
      * Returns the variant values this feature's own {@code Variant} enum declares, in
      * declaration order, or {@link Optional#empty()} when this metadata does
-     * not report them.
+     * not report them. Only a {@code STRING} feature declares values: a typed feature's
+     * variants are keyed by their canonical typed value, so its metadata reports
+     * {@link Optional#empty()}.
      *
      * <p>Read by two startup consumers. The admission of contributed variants refuses a
      * contribution claiming a value outside this list, because such a value can never be

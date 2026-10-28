@@ -248,7 +248,7 @@ Marks a variant as the fallback when no flag value matches any `@Variant` annota
 - Must be applied to a class implementing the feature interface
 - At most one per feature
 - Cannot be used with `@Variant` on the same class
-- Only meaningful when the feature's `fallback = FallbackStrategy.EXCEPTION` (default)
+- Answers every unmatched value under `EXCEPTION` (default) and `REQUIRED`; under `REQUIRED` it is what lets a feature whose declared values are not all implemented pass the coverage check
 
 ### Example
 
@@ -367,6 +367,7 @@ Defines the runtime behavior when no variant matches the flag value.
 |         Value         |                Description                 |                                                                             Behavior                                                                              |
 | --------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `EXCEPTION` (default) | Throw an exception if no variant matches.  | Calls to the proxy throw `UnmatchedVariantException` if the flag value has no corresponding variant and no `@DefaultVariant` is defined. Fails loudly at runtime. |
+| `REQUIRED`            | Every declared value must be served.       | Like `EXCEPTION`, and the build fails unless every `Variant` value has a variant or a `@DefaultVariant` (a warning when declared cross-module).                   |
 | `NOOP`                | Silently do nothing if no variant matches. | Calls to the proxy return default values (null for objects, 0 for primitives, false for booleans). No exception. Used for optional features.                      |
 
 ### Usage
@@ -444,6 +445,7 @@ The annotation processor performs these validations at compile time:
 | No duplicate `order` values                                     | per feature | Error: duplicate order value                                |
 | REQUIRED + conditions requires `@DefaultVariant`                | per feature | Error: `@DefaultVariant` required for condition features    |
 | REQUIRED covers every `Variant` enum value                      | per feature | Error; warning if declared cross-module (see above)         |
+| `Variant` enum only on `STRING` features                        | per feature | Error: typed feature declares a `Variant` enum              |
 
 ## Generated Code
 

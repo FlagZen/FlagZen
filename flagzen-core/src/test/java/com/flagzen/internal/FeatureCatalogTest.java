@@ -328,6 +328,17 @@ class FeatureCatalogTest {
     }
 
     @Test
+    void aNullContributedKeyToAFeatureWithNoValueTypeIsRefusedRatherThanCrashing() {
+        Map<String, Supplier<Checkout>> nullKeyed = new java.util.HashMap<>();
+        nullKeyed.put(null, CLASSIC);
+
+        assertThatThrownBy(() -> FeatureCatalog.of(List.of(declaringMetadata(List.of("CLASSIC"))),
+                List.of(contribution("impl.NullKeyed", nullKeyed))))
+                .isInstanceOf(FlagZenException.class)
+                .hasMessageContaining("impl.NullKeyed");
+    }
+
+    @Test
     void aCanonicalContributedKeyIsAdmitted() {
         var catalog = FeatureCatalog.of(List.of(new IntCheckoutMetadata(metadata(Map.of(), Map.of()))),
                 List.of(contribution("impl.One", Map.of("1", CLASSIC))));

@@ -241,14 +241,12 @@ final class MetadataGenerator {
     }
 
     /**
-     * Builds {@code declaredVariantValues()}: the constants of the feature's own
-     * {@code Variant} enum, in declaration order.
-     *
-     * <p>Reported as {@code Optional.of(...)} even when the feature declares no enum, so
-     * "this feature declares no variant values" stays distinguishable from "this metadata
-     * does not report them", which is what metadata generated before FlagZen 1.2.0 means.
-     * Startup admission treats both alike today; the distinction is kept for consumers
-     * that need it.
+     * Builds {@code declaredVariantValues()}: for a {@code STRING} feature, the constants
+     * of its own {@code Variant} enum in declaration order -- an empty list when it declares
+     * none, so "declares no values" stays distinguishable from "does not report them". Every
+     * other type reports {@code Optional.empty()}: a typed feature's variants are keyed by
+     * their canonical typed value, which no enum constant can equal, and the processor
+     * already refuses a {@code Variant} enum on a typed feature.
      */
     private MethodSpec buildDeclaredVariantValuesMethod(FeatureModel model) {
         ParameterizedTypeName returnType = ParameterizedTypeName.get(
@@ -258,6 +256,15 @@ final class MetadataGenerator {
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PUBLIC)
                 .returns(returnType);
+
+        // A Variant enum names STRING values only. A typed feature's variants are keyed by
+        // their canonical typed value ("3", "true"), which no enum constant can equal, so
+        // reporting the constants would refuse every typed contribution as undeclared.
+        // Such a feature reports nothing, which constrains nothing at startup.
+        if (model.featureType() != FeatureType.STRING) {
+            builder.addStatement("return $T.empty()", Optional.class);
+            return builder.build();
+        }
 
         CodeBlock.Builder values = CodeBlock.builder().add("return $T.of($T.of(", Optional.class, List.class);
         boolean first = true;

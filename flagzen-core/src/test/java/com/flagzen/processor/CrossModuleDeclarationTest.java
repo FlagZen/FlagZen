@@ -165,6 +165,35 @@ class CrossModuleDeclarationTest {
                 """.formatted(value, simpleName, value));
     }
 
+    @Test
+    void aVariantEnumOnATypedFeatureFailsTheBuild() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(JavaFileObjects.forSourceString("com.example.PlanTier", """
+                        package com.example;
+
+                        import com.flagzen.Feature;
+                        import com.flagzen.FeatureType;
+
+                        @Feature(value = "plan-tier", type = FeatureType.INT)
+                        public interface PlanTier {
+
+                            String execute();
+
+                            enum Variant { CONSERVATIVE, AGGRESSIVE }
+                        }
+                        """));
+
+        // A Variant enum names STRING values; a typed feature's variants are keyed by their
+        // typed value, which no constant can equal. Without this error the enum would decide
+        // REQUIRED coverage at compile time while startup, reading no declared values, could
+        // never check it.
+        assertThat(compilation.errors())
+                .singleElement()
+                .satisfies(error -> assertThat(error.getMessage(null))
+                        .contains("plan-tier", "INT", "Variant enum", "STRING"));
+    }
+
     private static String generatedMetadata(Compilation compilation) throws IOException {
         var sourceFile = compilation.generatedSourceFile("com.example.PlanTier_FlagZenMetadata");
         assertThat(sourceFile).isPresent();
