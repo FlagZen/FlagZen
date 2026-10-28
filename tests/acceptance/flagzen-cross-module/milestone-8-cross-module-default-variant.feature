@@ -69,3 +69,22 @@ Feature: Cross-module default variant
     When the application starts with that single module on its classpath
     Then startup completes and hands the application a dispatcher for the contributed default
     And the contributed default "OwnDefaultCheckout" answers the unclaimed value "UNCLAIMED" of flag "local-default-checkout"
+
+  @US-XM-08
+  Scenario: A feature's own default and another module's default for it stop startup and name both, instead of one quietly winning
+    # The third and last shape a default dispute can take, and the only one in which the
+    # two claimants are not peers: the feature's OWN module baked a default into its
+    # metadata, and a module it cannot see contributes a differently named one. The
+    # preceding scenario proves the feature's own default is not a dispute with itself, so
+    # only this scenario can tell "the own default and a contributed one are merged by
+    # name" apart from "a contributed default silently displaces, or is displaced by, the
+    # feature's own".
+    Given the feature "OwnedDefaultCheckout" is published with flag key "owned-default-checkout" together with its own default variant "ZetaOwnedDefaultCheckout" in one module
+    # Simple-name order is again the reverse of fully-qualified order: the feature's own
+    # module holds ZetaOwnedDefaultCheckout, module "zeta" holds AlphaOwnedDefaultCheckout.
+    And the module "zeta" contributes the default variant "AlphaOwnedDefaultCheckout" for that feature
+    When the application starts with those default-contributing modules on its classpath
+    Then startup is refused before any default is chosen
+    And the default refusal names the feature "OwnedDefaultCheckout"
+    And the default refusal names the contributing default classes "ZetaOwnedDefaultCheckout" and "AlphaOwnedDefaultCheckout", in ascending order
+    And the default refusal tells the operator that one feature can have only one default, and how to fix it
