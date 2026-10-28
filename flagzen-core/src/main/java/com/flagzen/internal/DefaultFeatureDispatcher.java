@@ -162,11 +162,12 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
                             + ". Ensure the @Feature annotation is processed and the metadata is registered.");
         }
         warnWhenHooksCannotObserve(metadata);
-        // The merged map -- the feature's own variants plus every module's contributions --
-        // goes into the unchanged 4-arg createProxy, so the dispatch path itself is
-        // untouched and hook emission keeps its single construction route.
+        // The merged map and the merged DEFAULT -- each feature's own plus every module's
+        // contributions -- go into the unchanged 4-arg createProxy, so the dispatch path
+        // itself is untouched and hook emission keeps its single construction route. Both
+        // were resolved once while the catalog was built, never per dispatch.
         return metadata.createProxy(flagProvider, catalog.variantSuppliersFor(featureType),
-                metadata.defaultVariantSupplier(), hookNotifier);
+                catalog.defaultVariantSupplierFor(featureType), hookNotifier);
     }
 
     /**

@@ -6,6 +6,13 @@ import org.junit.jupiter.api.Test;
 
 import javax.tools.JavaFileObject;
 import javax.tools.StandardLocation;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
@@ -277,6 +284,136 @@ class ContributionGenerationTest {
                 public class %s implements %s {
                 }
                 """.formatted(annotation, simpleName, implemented));
+    }
+
+    @Test
+    void aDefaultVariantIsAnnouncedFromItsOwnPackage() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(), variant("FallbackCheckout", "@com.flagzen.DefaultVariant(of = CheckoutFlow.class)"));
+
+        assertThat(compilation).succeeded();
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.FallbackCheckout_CheckoutFlow_FlagZenDefaultContribution")
+                .contentsAsUtf8String()
+                .contains("return \"com.example.impl.FallbackCheckout\";");
+        assertThat(compilation)
+                .generatedSourceFile("com.example.impl.FallbackCheckout_CheckoutFlow_FlagZenDefaultContribution")
+                .contentsAsUtf8String()
+                .contains("FallbackCheckout::new");
+        assertThat(compilation)
+                .generatedFile(StandardLocation.CLASS_OUTPUT, "META-INF/services/com.flagzen.spi.DefaultVariantContribution")
+                .contentsAsUtf8String()
+                .isEqualTo("com.example.impl.FallbackCheckout_CheckoutFlow_FlagZenDefaultContribution\n");
+    }
+
+    @Test
+    void twoDefaultsForOneFeatureInOneCompilationAreBothAnnouncedForStartupToRefuse() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(),
+                        variant("FirstDefault", "@com.flagzen.DefaultVariant(of = CheckoutFlow.class)"),
+                        variant("SecondDefault", "@com.flagzen.DefaultVariant(of = CheckoutFlow.class)"));
+
+        assertThat(compilation).succeeded();
+        assertThat(compilation)
+                .generatedFile(StandardLocation.CLASS_OUTPUT, "META-INF/services/com.flagzen.spi.DefaultVariantContribution")
+                .contentsAsUtf8String()
+                .contains("com.example.impl.FirstDefault_CheckoutFlow_FlagZenDefaultContribution");
+        assertThat(compilation)
+                .generatedFile(StandardLocation.CLASS_OUTPUT, "META-INF/services/com.flagzen.spi.DefaultVariantContribution")
+                .contentsAsUtf8String()
+                .contains("com.example.impl.SecondDefault_CheckoutFlow_FlagZenDefaultContribution");
+    }
+
+    @Test
+    void aFeatureReportsTheClassOfItsOwnDefaultOrNone() {
+        Compilation withDefault = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(publicFeature(), variant("OwnDefault", "@com.flagzen.DefaultVariant(of = CheckoutFlow.class)"));
+        Compilation withoutDefault = javac().withProcessors(new FlagZenProcessor()).compile(publicFeature());
+
+        assertThat(withDefault)
+                .generatedSourceFile("com.example.api.CheckoutFlow_FlagZenMetadata")
+                .contentsAsUtf8String()
+                .containsMatch("defaultVariantClassName\\(\\) \\{\\s+return \"com.example.impl.OwnDefault\";");
+        assertThat(withoutDefault)
+                .generatedSourceFile("com.example.api.CheckoutFlow_FlagZenMetadata")
+                .contentsAsUtf8String()
+                .containsMatch("defaultVariantClassName\\(\\) \\{\\s+return null;");
+    }
+
+    @Test
+    void aDefaultFromAnotherModuleThatDoesNotImplementItsFeatureFailsItsOwnBuild() throws Exception {
+        File featureModule = compiledToDirectory(publicFeature());
+
+        Compilation contributing = javac()
+                .withProcessors(new FlagZenProcessor())
+                .withClasspath(classpathWith(featureModule))
+                .compile(JavaFileObjects.forSourceString("com.example.impl.StrayDefault", """
+                        package com.example.impl;
+
+                        import com.example.api.CheckoutFlow;
+
+                        @com.flagzen.DefaultVariant(of = CheckoutFlow.class)
+                        public class StrayDefault {
+                        }
+                        """));
+
+        assertThat(contributing).failed();
+        assertThat(contributing).hadErrorContaining(
+                "Default variant class StrayDefault must implement the feature interface CheckoutFlow");
+    }
+
+    @Test
+    void aDefaultNamingATypeThatIsNotAFeatureFailsTheBuild() {
+        Compilation compilation = javac()
+                .withProcessors(new FlagZenProcessor())
+                .compile(JavaFileObjects.forSourceString("com.example.impl.NotAFeature", """
+                                package com.example.impl;
+
+                                public interface NotAFeature {
+                                }
+                                """),
+                        JavaFileObjects.forSourceString("com.example.impl.OrphanDefault", """
+                                package com.example.impl;
+
+                                @com.flagzen.DefaultVariant(of = NotAFeature.class)
+                                public class OrphanDefault implements NotAFeature {
+                                }
+                                """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorContaining("NotAFeature is not a @Feature interface");
+        assertThat(compilation).hadErrorCount(1);
+    }
+
+    /** Compiles sources with the processor and writes their class files to a fresh directory. */
+    private static File compiledToDirectory(JavaFileObject... sources) throws IOException {
+        Compilation compilation = javac().withProcessors(new FlagZenProcessor()).compile(sources);
+        assertThat(compilation).succeeded();
+        Path directory = Files.createTempDirectory("flagzen-feature-module");
+        for (JavaFileObject file : compilation.generatedFiles()) {
+            if (file.getKind() != JavaFileObject.Kind.CLASS) {
+                continue;
+            }
+            String path = file.toUri().getPath();
+            Path target = directory.resolve(path.substring(path.indexOf("/CLASS_OUTPUT/") + "/CLASS_OUTPUT/".length()));
+            Files.createDirectories(target.getParent());
+            try (InputStream in = file.openInputStream()) {
+                Files.copy(in, target);
+            }
+        }
+        return directory.toFile();
+    }
+
+    private static List<File> classpathWith(File extra) {
+        List<File> entries = new ArrayList<>();
+        for (String entry : System.getProperty("java.class.path").split(File.pathSeparator)) {
+            entries.add(new File(entry));
+        }
+        entries.add(extra);
+        return entries;
     }
 
     private static JavaFileObject publicFeature() {

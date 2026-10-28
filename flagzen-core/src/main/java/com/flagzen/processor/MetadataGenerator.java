@@ -81,6 +81,10 @@ final class MetadataGenerator {
         // defaultVariantSupplier()
         metadataBuilder.addMethod(buildDefaultVariantSupplierMethod(model, supplierType));
 
+        // defaultVariantClassName() -- what merges this baked default and that same class's
+        // own generated default contribution into ONE claimant of the default slot
+        metadataBuilder.addMethod(buildDefaultVariantClassNameMethod(model));
+
         // createProxy() -- 3-arg SPI method delegates to the notifier-aware 4-arg form
         metadataBuilder.addMethod(buildDelegatingCreateProxyMethod(interfaceType, flagProviderType,
                 variantsMapType, supplierType));
@@ -105,7 +109,10 @@ final class MetadataGenerator {
         // the startup guard -- so the two must be kept in step by hand.
         metadataBuilder.addMethod(buildValueTypeMethod(model));
 
-        // metadataVersion() -- version 2 marks notifier-aware generated metadata
+        // metadataVersion() -- version 2 marks notifier-aware generated metadata. NOT
+        // bumped to 3 by this slice: every version-3 member is generated above, but no
+        // consumer reads the stamp 3 yet. The bump belongs to the slice that adds the
+        // pre-version-3 contribution refusal, which is the stamp's first reader (ADR-031).
         metadataBuilder.addMethod(MethodSpec.methodBuilder("metadataVersion")
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PUBLIC)
@@ -302,6 +309,29 @@ final class MetadataGenerator {
                 varName, boxedType, parseMethod);
         builder.addStatement("return new $T(flagProvider, $L, defaultVariant, $T.$L, notifier)",
                 proxyType, varName, FallbackStrategy.class, model.fallbackStrategy().name());
+    }
+
+    /**
+     * Builds {@code defaultVariantClassName()}: the class behind
+     * {@code defaultVariantSupplier()}, or null when this feature's own module holds no
+     * {@code @DefaultVariant}.
+     *
+     * <p>Read from the SAME model field the supplier is generated from, so the name and the
+     * supplier it describes cannot drift. This is what lets the merge recognise this
+     * feature's own default and that class's generated default contribution as one
+     * claimant rather than two.
+     */
+    private MethodSpec buildDefaultVariantClassNameMethod(FeatureModel model) {
+        MethodSpec.Builder builder = MethodSpec.methodBuilder("defaultVariantClassName")
+                .addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(String.class);
+        if (model.defaultVariantClassName() == null) {
+            builder.addStatement("return null");
+            return builder.build();
+        }
+        builder.addStatement("return $S", model.defaultVariantClassName());
+        return builder.build();
     }
 
     private MethodSpec buildDefaultVariantSupplierMethod(FeatureModel model,

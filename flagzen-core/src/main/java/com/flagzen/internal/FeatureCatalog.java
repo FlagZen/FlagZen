@@ -2,6 +2,7 @@ package com.flagzen.internal;
 
 import com.flagzen.FeatureType;
 import com.flagzen.FlagZenException;
+import com.flagzen.spi.DefaultVariantContribution;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.VariantContribution;
 import com.flagzen.spi.VariantKey;
@@ -31,28 +32,46 @@ public final class FeatureCatalog {
 
     private final Map<Class<?>, FeatureMetadata<?>> metadataByType;
     private final Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature;
+    private final Map<Class<?>, List<DefaultVariantContribution<?>>> defaultsByFeature;
 
     private FeatureCatalog(Map<Class<?>, FeatureMetadata<?>> metadataByType,
-                           Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature) {
+                           Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature,
+                           Map<Class<?>, List<DefaultVariantContribution<?>>> defaultsByFeature) {
         this.metadataByType = metadataByType;
         this.contributionsByFeature = contributionsByFeature;
+        this.defaultsByFeature = defaultsByFeature;
     }
 
     /**
-     * Builds the catalog from every {@link FeatureMetadata} and
-     * {@link VariantContribution} provider visible to the current thread's context
+     * Builds the catalog from every {@link FeatureMetadata}, {@link VariantContribution} and
+     * {@link DefaultVariantContribution} provider visible to the current thread's context
      * class loader.
      *
-     * <p>Both service loads run once here, at startup. Nothing in this class runs per
+     * <p>All three service loads run once here, at startup. Nothing in this class runs per
      * dispatch.
      *
      * @return the catalog of discovered features
      * @throws FlagZenException if two differently named metadata classes describe one
-     *         feature, or if contributions cannot be admitted: two classes claim one variant
-     *         value, or a contributed value is not declared by the feature's Variant enum
+     *         feature, or if contributions cannot be admitted: a contribution a
+     *         condition-ordered feature can never evaluate, a contributed key that is not the
+     *         canonical form of the feature's value type, two classes claiming one variant
+     *         value, a contributed value the feature's Variant enum does not declare, or more
+     *         than one class claiming a feature's default
      */
     public static FeatureCatalog load() {
-        return of(ServiceLoader.load(FeatureMetadata.class), ServiceLoader.load(VariantContribution.class));
+        return of(ServiceLoader.load(FeatureMetadata.class),
+                ServiceLoader.load(VariantContribution.class),
+                ServiceLoader.load(DefaultVariantContribution.class));
+    }
+
+    /**
+     * Builds the catalog from already-discovered metadata and variant contributions,
+     * with no contributed default.
+     */
+    @SuppressWarnings("rawtypes")
+    static FeatureCatalog of(Iterable<? extends FeatureMetadata> metadata,
+                             Iterable<? extends VariantContribution> contributions) {
+        return of(metadata, contributions, List.of());
     }
 
     /**
@@ -62,10 +81,13 @@ public final class FeatureCatalog {
      */
     @SuppressWarnings("rawtypes")
     static FeatureCatalog of(Iterable<? extends FeatureMetadata> metadata,
-                             Iterable<? extends VariantContribution> contributions) {
+                             Iterable<? extends VariantContribution> contributions,
+                             Iterable<? extends DefaultVariantContribution> defaults) {
         Map<Class<?>, FeatureMetadata<?>> metadataByType = indexMetadata(metadata);
         Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature =
                 groupContributions(metadataByType, contributions);
+        Map<Class<?>, List<DefaultVariantContribution<?>>> defaultsByFeature =
+                groupDefaults(metadataByType, defaults);
         // Decided before admission, because an unevaluable contribution is wrong whatever
         // value it claims: a refusal about the claimed value would send the operator after
         // a declaration that is not the problem.
@@ -78,14 +100,14 @@ public final class FeatureCatalog {
         // the claims are fully known from the metadata and the contributions alone, and a
         // conflict discovered later would reach the operator as a dispatch anomaly instead
         // of a refusal. Any problem is absorbing -- no catalog, so no proxy, is produced.
-        VariantAdmission.admit(metadataByType, contributionsByFeature);
+        VariantAdmission.admit(metadataByType, contributionsByFeature, defaultsByFeature);
         // Reported after the merge is decidable and before any proxy exists: a declared
         // value no module implements is a fact of the assembled classpath, so an operator
         // can learn it at startup rather than from the first dispatch that selects it.
         VariantCompletenessReport.report(metadataByType.values(),
                 candidate -> implementedValues(candidate,
                         contributionsByFeature.getOrDefault(candidate.featureType(), List.of())));
-        return new FeatureCatalog(metadataByType, contributionsByFeature);
+        return new FeatureCatalog(metadataByType, contributionsByFeature, defaultsByFeature);
     }
 
     /**
@@ -112,6 +134,52 @@ public final class FeatureCatalog {
             return Map.of();
         }
         return Map.copyOf(mergeVariants(metadata, contributionsByFeature.getOrDefault(featureType, List.of())));
+    }
+
+    /**
+     * Returns the merged default supplier for the given feature: its own baked default, or
+     * the one another module contributed, or null when nothing claims the slot.
+     *
+     * <p>WHICH default is disputed was already decided when the catalog was built, so a
+     * classpath with two claimants never reaches this method. Only the supplier itself is
+     * read here, for the same reason {@link #variantSuppliersFor} composes on call:
+     * {@code defaultVariantSupplier()} is read when a feature's proxy is first created, not
+     * when the catalog is built, and metadata is free to finish populating itself in
+     * between. Callers invoke this from their proxy cache's miss path, so it runs at most
+     * once per feature type and never per dispatch.
+     *
+     * <p>The feature's OWN supplier wins when it has one. For a feature holding its own
+     * {@code @DefaultVariant}, its baked supplier and the contributed one are
+     * {@code X::new} on the same class -- admission proved the names equal -- so preferring
+     * the incumbent keeps construction byte-identical to v1.1.x.
+     *
+     * <p>A null answer is exactly what {@code defaultVariantSupplier()} returned for a
+     * feature with no default, which is what makes the declared fallback strategy -- an
+     * {@code UnmatchedVariantException} under REQUIRED -- still apply.
+     *
+     * @param featureType the feature interface
+     * @return the merged default supplier, or null when nothing claims the slot
+     */
+    public Supplier<?> defaultVariantSupplierFor(Class<?> featureType) {
+        FeatureMetadata<?> metadata = metadataByType.get(featureType);
+        if (metadata == null) {
+            return null;
+        }
+        Supplier<?> own = metadata.defaultVariantSupplier();
+        if (own != null) {
+            if (metadata.defaultVariantClassName() == null) {
+                // Metadata generated before FlagZen 1.2.0 names no default class, so
+                // admission could not compare a contributed default against it. The
+                // incumbent is kept, as for variants, and the contribution reported.
+                defaultsByFeature.getOrDefault(featureType, List.of())
+                        .forEach(FeatureCatalog::warnUnnamedDefaultIncumbent);
+            }
+            return own;
+        }
+        return defaultsByFeature.getOrDefault(featureType, List.of()).stream()
+                .findFirst()
+                .map(DefaultVariantContribution::supplier)
+                .orElse(null);
     }
 
     /**
@@ -158,6 +226,28 @@ public final class FeatureCatalog {
         for (VariantContribution<?> contribution : contributions) {
             if (!metadataByType.containsKey(contribution.featureType())) {
                 warnUnknownTarget(contribution);
+                continue;
+            }
+            byFeature.computeIfAbsent(contribution.featureType(), key -> new ArrayList<>())
+                    .add(contribution);
+        }
+        return byFeature;
+    }
+
+    /**
+     * Groups every contributed default by the feature it serves, reusing the unknown-target
+     * rule the variant contributions already follow: a default whose target feature has no
+     * metadata on this classpath is kept out of the groups and reported here, because
+     * nothing would ever look that feature up and deferring would make it a silent loss.
+     */
+    @SuppressWarnings("rawtypes")
+    private static Map<Class<?>, List<DefaultVariantContribution<?>>> groupDefaults(
+            Map<Class<?>, FeatureMetadata<?>> metadataByType,
+            Iterable<? extends DefaultVariantContribution> defaults) {
+        Map<Class<?>, List<DefaultVariantContribution<?>>> byFeature = new LinkedHashMap<>();
+        for (DefaultVariantContribution<?> contribution : defaults) {
+            if (!metadataByType.containsKey(contribution.featureType())) {
+                warnUnknownDefaultTarget(contribution);
                 continue;
             }
             byFeature.computeIfAbsent(contribution.featureType(), key -> new ArrayList<>())
@@ -432,6 +522,19 @@ public final class FeatureCatalog {
                         contribution.featureType().getName()));
     }
 
+    private static void warnUnknownDefaultTarget(DefaultVariantContribution<?> contribution) {
+        LOGGER.log(System.Logger.Level.WARNING, () -> """
+                WHAT: default variant %s contributes to feature %s, which has no \
+                FeatureMetadata on this classpath, so the contributed default is not merged.
+                WHY: without the feature's generated metadata there is no default slot to \
+                merge into and no flag key to dispatch on.
+                HOW: put the module owning %s on the runtime classpath, compiled with the \
+                FlagZen annotation processor."""
+                .formatted(contribution.contributingClassName(),
+                        contribution.featureType().getName(),
+                        contribution.featureType().getName()));
+    }
+
     private static void warnUnnamedIncumbent(VariantContribution<?> contribution, String variantValue) {
         LOGGER.log(System.Logger.Level.WARNING, () -> """
                 WHAT: variant value '%s' of feature %s is already served by metadata that \
@@ -444,6 +547,18 @@ public final class FeatureCatalog {
                 .formatted(variantValue, contribution.featureType().getName(),
                         contribution.contributingClassName(),
                         contribution.featureType().getName(), variantValue));
+    }
+
+    private static void warnUnnamedDefaultIncumbent(DefaultVariantContribution<?> contribution) {
+        LOGGER.log(System.Logger.Level.WARNING, () -> """
+                WHAT: feature %s already has a default from metadata that does not name its \
+                default class, so the default contributed by %s is not used.
+                WHY: with no incumbent class name the two defaults cannot be compared, and \
+                replacing the feature's own default on a guess would change dispatch silently.
+                HOW: recompile the module owning %s with FlagZen 1.2.0 or later, or remove \
+                one of the two defaults."""
+                .formatted(contribution.featureType().getName(), contribution.contributingClassName(),
+                        contribution.featureType().getName()));
     }
 
     @SuppressWarnings("rawtypes")

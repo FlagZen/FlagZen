@@ -1,6 +1,7 @@
 package com.flagzen.internal;
 
 import com.flagzen.FlagZenException;
+import com.flagzen.spi.DefaultVariantContribution;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.VariantContribution;
 
@@ -16,13 +17,16 @@ import java.util.TreeSet;
  * Decides whether the variant claims a classpath carries can be admitted, and renders
  * the one refusal that reports every claim it cannot.
  *
- * <p>Two claims are refused:
+ * <p>Three claims are refused:
  *
  * <ul>
  *   <li>one (feature, variant value) claimed by two differently named classes -- dispatch
  *       for that value would otherwise reach an arbitrary one of them;</li>
  *   <li>a contributed value the feature's own {@code Variant} enum does not declare --
- *       such a value can never be dispatched, so the variant would never run.</li>
+ *       such a value can never be dispatched, so the variant would never run;</li>
+ *   <li>one feature's DEFAULT slot claimed by two differently named classes -- the
+ *       fallback served would otherwise be whichever module the classpath was read from
+ *       first.</li>
  * </ul>
  *
  * <p>The fold is a union into a SET of contributing class names per (feature, value).
@@ -41,17 +45,21 @@ final class VariantAdmission {
     }
 
     /**
-     * Refuses the classpath if any contributed variant cannot be admitted.
+     * Refuses the classpath if any contributed variant or default cannot be admitted.
      *
      * @param metadataByType         the discovered metadata by feature type
-     * @param contributionsByFeature the discovered contributions grouped by feature type
+     * @param contributionsByFeature the discovered variant contributions grouped by feature type
+     * @param defaultsByFeature      the discovered default contributions grouped by feature type
      * @throws FlagZenException listing every admission problem, if there is one
      */
     static void admit(Map<Class<?>, FeatureMetadata<?>> metadataByType,
-                      Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature) {
+                      Map<Class<?>, List<VariantContribution<?>>> contributionsByFeature,
+                      Map<Class<?>, List<DefaultVariantContribution<?>>> defaultsByFeature) {
         List<Problem> problems = new ArrayList<>();
-        metadataByType.forEach((featureType, metadata) ->
-                collectProblems(metadata, contributionsByFeature.getOrDefault(featureType, List.of()), problems));
+        metadataByType.forEach((featureType, metadata) -> {
+            collectProblems(metadata, contributionsByFeature.getOrDefault(featureType, List.of()), problems);
+            collectDefaultProblems(metadata, defaultsByFeature.getOrDefault(featureType, List.of()), problems);
+        });
         if (problems.isEmpty()) {
             return;
         }
@@ -93,17 +101,52 @@ final class VariantAdmission {
         });
     }
 
+    /**
+     * Folds every claimant of one feature's single DEFAULT slot and judges them by exactly
+     * the rule {@link #collectProblems} applies to a variant value: union into a set of
+     * contributing class names, then refuse when two or more DISTINCT names remain.
+     *
+     * <p>The claimants are the feature's own baked default, when its class name is known,
+     * plus every discovered default contribution. Every feature whose own module holds its
+     * {@code @DefaultVariant} therefore has TWO claims and ONE name, which is what keeps a
+     * build that is correct today admitted.
+     *
+     * <p>A metadata that does NOT report its default's class name contributes no claim at
+     * all. Unknown is treated as not comparable rather than as a name, because that is
+     * every metadata generated before FlagZen 1.2.0 and every hand-written one: counting
+     * it would refuse a classpath over a name nobody can read, and no contribution can
+     * target such a feature anyway.
+     */
+    private static void collectDefaultProblems(FeatureMetadata<?> metadata,
+                                               List<DefaultVariantContribution<?>> defaults,
+                                               List<Problem> problems) {
+        if (defaults.isEmpty()) {
+            return;
+        }
+        Set<String> claimants = new TreeSet<>();
+        String ownDefault = metadata.defaultVariantClassName();
+        if (ownDefault != null) {
+            claimants.add(ownDefault);
+        }
+        defaults.forEach(contribution -> claimants.add(contribution.contributingClassName()));
+        if (claimants.size() <= 1) {
+            return;
+        }
+        problems.add(new Problem(Kind.DUPLICATE_DEFAULT, metadata, "",
+                List.copyOf(claimants), List.of()));
+    }
+
     private static void claim(Map<String, Set<String>> claimantsByValue, String variantValue, String className) {
         claimantsByValue.computeIfAbsent(variantValue, key -> new TreeSet<>()).add(className);
     }
 
     private static String render(List<Problem> problems) {
         StringBuilder message = new StringBuilder("""
-                WHAT: FlagZen found %d problem(s) admitting variant contributions on this \
-                classpath, listed below.
-                WHY: each listed claim would make dispatch for the named flag value reach \
-                an arbitrary implementation or none at all, which is invisible from the \
-                call site.
+                WHAT: FlagZen found %d problem(s) admitting the variant and default \
+                contributions on this classpath, listed below.
+                WHY: each listed claim would make dispatch for the named feature reach an \
+                arbitrary implementation or none at all, which is invisible from the call \
+                site.
                 HOW: fix every listed problem; each one states its own remedy. Startup is \
                 refused until then, before any feature proxy exists."""
                 .formatted(problems.size()));
@@ -113,10 +156,11 @@ final class VariantAdmission {
         return message.toString();
     }
 
-    /** What is wrong with one (feature, variant value) claim. */
+    /** What is wrong with one (feature, variant value) or (feature, default slot) claim. */
     private enum Kind {
         DUPLICATE_VALUE,
-        UNDECLARED_VALUE
+        UNDECLARED_VALUE,
+        DUPLICATE_DEFAULT
     }
 
     /**
@@ -136,7 +180,28 @@ final class VariantAdmission {
             if (kind == Kind.DUPLICATE_VALUE) {
                 return renderDuplicate(number);
             }
+            if (kind == Kind.DUPLICATE_DEFAULT) {
+                return renderDuplicateDefault(number);
+            }
             return renderUndeclared(number);
+        }
+
+        /**
+         * Renders the disputed default slot. The claimants arrive already sorted by their
+         * fully qualified name, so this entry is a function of the classpath's CONTENT and
+         * byte-identical whatever order the classpath was read in.
+         */
+        private String renderDuplicateDefault(int number) {
+            return """
+                    %d) the default variant of flag '%s' (feature %s) is claimed by more \
+                    than one class: %s.
+                       WHY: a feature can have only one default, and choosing between these \
+                    claims would follow the order the classpath happens to be read in, so \
+                    the fallback served would differ between environments while nothing in \
+                    either run said so.
+                       HOW: remove the @DefaultVariant from all but one module, leaving the \
+                    single class that owns the decision."""
+                    .formatted(number, flagKey, featureTypeName, String.join(", ", claimants));
         }
 
         private String renderDuplicate(int number) {

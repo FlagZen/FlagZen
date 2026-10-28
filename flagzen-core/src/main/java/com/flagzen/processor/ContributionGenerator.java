@@ -1,5 +1,6 @@
 package com.flagzen.processor;
 
+import com.flagzen.spi.DefaultVariantContribution;
 import com.flagzen.spi.VariantContribution;
 import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.CodeBlock;
@@ -17,7 +18,8 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Generates {Variant}_{Feature}_FlagZenContribution classes using JavaPoet.
+ * Generates {Variant}_{Feature}_FlagZenContribution and
+ * {Default}_{Feature}_FlagZenDefaultContribution classes using JavaPoet.
  *
  * <p>The class is emitted in the VARIANT's own package, which is what makes a
  * package-private variant reachable through a compiled {@code X::new} supplier. It is
@@ -87,6 +89,91 @@ final class ContributionGenerator {
                     ? contributionClassName()
                     : variantPackageName + "." + contributionClassName();
         }
+    }
+
+    /**
+     * Compile-time model of one ({@code @DefaultVariant} class, target feature)
+     * contribution.
+     *
+     * <p>Carries no variant key and no condition flags: a default answers for the feature
+     * when NO value claimed the flag, so there is no key it could be indexed by and no
+     * order it could take part in. That is exactly why it travels on its own SPI rather
+     * than on {@code VariantContribution}, whose key-indexed shape would force a
+     * default-only contribution to invent one.
+     *
+     * @param defaultPackageName package of the contributing default class, which is also
+     *                           the package the contribution is emitted into, so a
+     *                           package-private default stays reachable
+     * @param defaultQualifiedName fully qualified contributing default class name
+     * @param defaultSimpleName simple name of the contributing default class
+     * @param featurePackageName package of the target feature interface
+     * @param featureSimpleName simple name of the target feature interface
+     */
+    record DefaultContributionModel(String defaultPackageName, String defaultQualifiedName,
+                                    String defaultSimpleName, String featurePackageName,
+                                    String featureSimpleName) {
+
+        /** Returns the name of the generated default contribution class. */
+        String contributionClassName() {
+            return defaultSimpleName + "_" + featureSimpleName + "_FlagZenDefaultContribution";
+        }
+
+        /** Returns the fully qualified name of the generated default contribution class. */
+        String qualifiedContributionClassName() {
+            return defaultPackageName.isEmpty()
+                    ? contributionClassName()
+                    : defaultPackageName + "." + contributionClassName();
+        }
+    }
+
+    /**
+     * Generates the announcement that one class is the {@code @DefaultVariant} of one
+     * feature.
+     *
+     * <p>Emitted identically whether the feature is in the same module or another one, for
+     * the same reason {@link #generateContribution} is: the contribution carries no
+     * knowledge of module boundaries, so there is no generation-time branch to get wrong.
+     *
+     * @param model the (default class, feature) pair to announce
+     * @return the generated source file
+     */
+    JavaFile generateDefaultContribution(DefaultContributionModel model) {
+        ClassName featureType = ClassName.get(model.featurePackageName(), model.featureSimpleName());
+        ClassName defaultType = ClassName.get(model.defaultPackageName(), model.defaultSimpleName());
+        ParameterizedTypeName supplierType = ParameterizedTypeName.get(
+                ClassName.get(Supplier.class), featureType);
+
+        TypeSpec contributionClass = TypeSpec.classBuilder(model.contributionClassName())
+                .addJavadoc("Generated announcement that $L is the default variant of $L.\n",
+                        model.defaultSimpleName(), model.featureSimpleName())
+                .addModifiers(Modifier.PUBLIC)
+                .addSuperinterface(ParameterizedTypeName.get(
+                        ClassName.get(DefaultVariantContribution.class), featureType))
+                .addMethod(MethodSpec.constructorBuilder()
+                        .addJavadoc("Required by $T.\n", java.util.ServiceLoader.class)
+                        .addModifiers(Modifier.PUBLIC)
+                        .build())
+                .addMethod(MethodSpec.methodBuilder("featureType")
+                        .addAnnotation(Override.class)
+                        .addModifiers(Modifier.PUBLIC)
+                        .returns(ParameterizedTypeName.get(ClassName.get(Class.class), featureType))
+                        .addStatement("return $T.class", featureType)
+                        .build())
+                .addMethod(MethodSpec.methodBuilder("contributingClassName")
+                        .addAnnotation(Override.class)
+                        .addModifiers(Modifier.PUBLIC)
+                        .returns(String.class)
+                        .addStatement("return $S", model.defaultQualifiedName())
+                        .build())
+                .addMethod(MethodSpec.methodBuilder("supplier")
+                        .addAnnotation(Override.class)
+                        .addModifiers(Modifier.PUBLIC)
+                        .returns(supplierType)
+                        .addStatement("return $T::new", defaultType)
+                        .build())
+                .build();
+
+        return JavaFile.builder(model.defaultPackageName(), contributionClass).build();
     }
 
     JavaFile generateContribution(ContributionModel model) {

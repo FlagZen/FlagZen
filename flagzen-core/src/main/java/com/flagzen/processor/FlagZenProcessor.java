@@ -50,6 +50,7 @@ public class FlagZenProcessor extends AbstractProcessor {
     private final ContributionGenerator contributionGenerator = new ContributionGenerator();
     private final List<String> metadataClassNames = new ArrayList<>();
     private final List<String> contributionClassNames = new ArrayList<>();
+    private final List<String> defaultContributionClassNames = new ArrayList<>();
     private VariantValidator validator;
 
     @Override
@@ -82,6 +83,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (roundEnv.processingOver()) {
             writeServiceFile();
             writeContributionServiceFile();
+            writeDefaultContributionServiceFile();
             return true;
         }
 
@@ -124,6 +126,9 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
         collectSugarContributions(roundEnv, featuresCompiledHere, contributions);
         contributions.values().forEach(this::generateContribution);
+        // The default slot travels on its own SPI, so it is collected separately rather
+        // than folded into the key-indexed models above.
+        processDefaultContributions(roundEnv, featuresCompiledHere);
     }
 
     /**
@@ -523,27 +528,180 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
     }
 
-    private String findDefaultVariant(RoundEnvironment roundEnv, TypeElement featureElement) {
+    /**
+     * One {@code @DefaultVariant} element resolved to the pair it declares: the default
+     * class and the feature interface it names.
+     *
+     * @param defaultElement the annotated class
+     * @param featureElement the feature interface it names
+     */
+    private record DefaultVariantPair(TypeElement defaultElement, TypeElement featureElement) {
+    }
+
+    /**
+     * Resolves every {@code @DefaultVariant} in this round to its (default class, target
+     * feature) pair.
+     *
+     * <p>Does NOT require the target feature to be in the current round: {@code @Feature}
+     * has CLASS retention, so a target read off a dependency's jar resolves exactly as one
+     * compiled here. That is what makes a default contributed from another module visible
+     * to this processor at all; before, such an element was silently dropped.
+     *
+     * <p>Reports nothing, and keeps the iteration order of the annotated elements, so the
+     * local feature pass reading this list sees exactly the elements and the order it saw
+     * before. Skips an element whose {@code of} names nothing. One whose {@code of} names a
+     * type that is not a feature is skipped too, and reported only when
+     * {@code reportNonFeatureTargets} is set, so the two passes that resolve pairs report it
+     * once between them.
+     *
+     * @param roundEnv the current round
+     * @return the resolved pairs, in annotated-element order
+     */
+    private List<DefaultVariantPair> resolveDefaultVariantPairs(RoundEnvironment roundEnv,
+                                                                 boolean reportNonFeatureTargets) {
+        List<DefaultVariantPair> pairs = new ArrayList<>();
         for (Element element : roundEnv.getElementsAnnotatedWith(DefaultVariant.class)) {
-            DefaultVariant annotation = element.getAnnotation(DefaultVariant.class);
-            TypeMirror targetFeature = extractDefaultVariantOf(annotation);
+            TypeMirror targetFeature = extractDefaultVariantOf(element.getAnnotation(DefaultVariant.class));
             if (targetFeature == null) {
                 continue;
             }
-            TypeElement targetElement = (TypeElement) processingEnv.getTypeUtils()
-                    .asElement(targetFeature);
-            if (targetElement == null || !targetElement.equals(featureElement)) {
+            Element target = processingEnv.getTypeUtils().asElement(targetFeature);
+            if (!(target instanceof TypeElement featureElement)
+                    || featureElement.getAnnotation(Feature.class) == null) {
+                if (reportNonFeatureTargets) {
+                    reportDefaultTargetIsNotAFeature(element, target);
+                }
                 continue;
             }
-            TypeElement defaultElement = (TypeElement) element;
+            if (!(element instanceof TypeElement defaultElement)) {
+                continue;
+            }
+            pairs.add(new DefaultVariantPair(defaultElement, featureElement));
+        }
+        return pairs;
+    }
+
+    /**
+     * Emits one {@code DefaultVariantContribution} per ({@code @DefaultVariant} class,
+     * target feature) pair in this round, in the DEFAULT class's own package.
+     *
+     * <p>Additive and branch-free, exactly as {@link #processContributions}: it keys off
+     * the {@code @DefaultVariant} elements, never off the {@code @Feature} elements, which
+     * is why it fires in a module containing no feature source at all. A same-module
+     * default is emitted identically and deduplicates against the feature's own
+     * {@code defaultVariantClassName()} at startup by class name.
+     *
+     * @param roundEnv             the current round
+     * @param featuresCompiledHere qualified names of the features whose own source is in
+     *                             this round
+     */
+    private void processDefaultContributions(RoundEnvironment roundEnv, Set<String> featuresCompiledHere) {
+        Map<String, ContributionGenerator.DefaultContributionModel> models = new LinkedHashMap<>();
+        for (DefaultVariantPair pair : resolveDefaultVariantPairs(roundEnv, true)) {
+            TypeElement defaultElement = pair.defaultElement();
+            TypeElement featureElement = pair.featureElement();
             if (!implementsInterface(defaultElement, featureElement)) {
-                processingEnv.getMessager().printMessage(
-                        Diagnostic.Kind.ERROR,
-                        "Default variant class " + defaultElement.getSimpleName()
-                                + " must implement the feature interface "
-                                + featureElement.getSimpleName(),
-                        defaultElement
-                );
+                // Reported here ONLY when the feature was not compiled in this round: the
+                // feature pass makes the same report otherwise, and making it twice would
+                // read as two defects. Reported on the @DefaultVariant element, so a wrong
+                // default class can never surface as a javac error inside generated code.
+                if (!featuresCompiledHere.contains(featureElement.getQualifiedName().toString())) {
+                    reportDefaultVariantMustImplement(defaultElement, featureElement);
+                }
+                continue;
+            }
+            ContributionGenerator.DefaultContributionModel model =
+                    new ContributionGenerator.DefaultContributionModel(
+                            getPackageName(defaultElement),
+                            defaultElement.getQualifiedName().toString(),
+                            defaultElement.getSimpleName().toString(),
+                            getPackageName(featureElement),
+                            featureElement.getSimpleName().toString());
+            // The pair is the generation unit, keyed by the class it would emit, so one
+            // class naming one feature twice cannot emit the same file twice.
+            models.putIfAbsent(model.qualifiedContributionClassName(), model);
+        }
+        models.values().forEach(this::generateDefaultContribution);
+    }
+
+    private void generateDefaultContribution(ContributionGenerator.DefaultContributionModel model) {
+        try {
+            contributionGenerator.generateDefaultContribution(model).writeTo(processingEnv.getFiler());
+            defaultContributionClassNames.add(model.qualifiedContributionClassName());
+        } catch (IOException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Failed to generate default variant contribution for "
+                            + model.defaultQualifiedName() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * A default naming a type that is not a {@code @Feature} has no default slot to fill,
+     * so it would compile and never dispatch. Reported once, here, because no other pass
+     * resolves such a pair.
+     */
+    private void reportDefaultTargetIsNotAFeature(Element defaultElement, Element target) {
+        String targetName = target == null ? "the named type" : target.getSimpleName().toString();
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                "@DefaultVariant on " + defaultElement.getSimpleName() + " names " + targetName
+                        + ", but " + targetName + " is not a @Feature interface, so this default"
+                        + " would never be used. Name the @Feature-annotated interface in 'of'.",
+                defaultElement
+        );
+    }
+
+    private void reportDefaultVariantMustImplement(TypeElement defaultElement, TypeElement featureElement) {
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                "Default variant class " + defaultElement.getSimpleName()
+                        + " must implement the feature interface "
+                        + featureElement.getSimpleName(),
+                defaultElement
+        );
+    }
+
+    /**
+     * Writes the default-contribution service file beside the variant one.
+     *
+     * <p>An aggregating output for the same reason {@link #writeContributionServiceFile()}
+     * is: it names every default contribution generated across all rounds, so this
+     * processor must stay non-incremental or a deleted default's entry would be left
+     * behind.
+     */
+    private void writeDefaultContributionServiceFile() {
+        if (defaultContributionClassNames.isEmpty()) {
+            return;
+        }
+        try {
+            FileObject serviceFile = processingEnv.getFiler().createResource(
+                    StandardLocation.CLASS_OUTPUT,
+                    "",
+                    "META-INF/services/com.flagzen.spi.DefaultVariantContribution"
+            );
+            try (Writer writer = serviceFile.openWriter()) {
+                for (String className : defaultContributionClassNames) {
+                    writer.write(className);
+                    writer.write("\n");
+                }
+            }
+        } catch (IOException e) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.WARNING,
+                    "Failed to write default variant contribution service file: " + e.getMessage()
+            );
+        }
+    }
+
+    private String findDefaultVariant(RoundEnvironment roundEnv, TypeElement featureElement) {
+        for (DefaultVariantPair pair : resolveDefaultVariantPairs(roundEnv, false)) {
+            if (!pair.featureElement().equals(featureElement)) {
+                continue;
+            }
+            TypeElement defaultElement = pair.defaultElement();
+            if (!implementsInterface(defaultElement, featureElement)) {
+                reportDefaultVariantMustImplement(defaultElement, featureElement);
                 continue;
             }
             return defaultElement.getQualifiedName().toString();

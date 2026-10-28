@@ -3,6 +3,7 @@ package com.flagzen.internal;
 import com.flagzen.FallbackStrategy;
 import com.flagzen.FeatureType;
 import com.flagzen.FlagZenException;
+import com.flagzen.spi.DefaultVariantContribution;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
 import com.flagzen.spi.VariantContribution;
@@ -342,6 +343,75 @@ class FeatureCatalogTest {
         assertThat(catalog.variantSuppliersFor(Checkout.class)).containsOnlyKeys("01");
     }
 
+    @Test
+    void aDefaultContributedFromAnotherModuleServesAFeatureWithNoneOfItsOwn() {
+        var catalog = FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())), List.of(),
+                List.of(new StubDefault<>(Checkout.class, "impl.Fallback", CLASSIC)));
+
+        assertThat(catalog.defaultVariantSupplierFor(Checkout.class)).isSameAs(CLASSIC);
+        assertThat(catalog.defaultVariantSupplierFor(Unpublished.class)).isNull();
+    }
+
+    @Test
+    void aFeaturesOwnDefaultAnnouncingItselfIsOneClaimNotADispute() {
+        var catalog = FeatureCatalog.of(List.of(new OwnDefaultMetadata(metadata(Map.of(), Map.of()), "app.Default")),
+                List.of(), List.of(new StubDefault<>(Checkout.class, "app.Default", RIVAL)));
+
+        assertThat(catalog.defaultVariantSupplierFor(Checkout.class)).isSameAs(CLASSIC);
+    }
+
+    @Test
+    void twoContributedDefaultsAreRefusedNamingBothSortedWhateverTheDiscoveryOrder() {
+        StubDefault<Checkout> zed = new StubDefault<>(Checkout.class, "z.Default", RIVAL);
+        StubDefault<Checkout> alpha = new StubDefault<>(Checkout.class, "a.Default", CLASSIC);
+
+        String zedFirst = defaultRefusalOf(List.of(metadata(Map.of(), Map.of())), List.of(zed, alpha));
+        String alphaFirst = defaultRefusalOf(List.of(metadata(Map.of(), Map.of())), List.of(alpha, zed));
+
+        assertThat(zedFirst).isEqualTo(alphaFirst)
+                .contains("the default variant of flag 'checkout' (feature " + Checkout.class.getName()
+                        + ") is claimed by more than one class: a.Default, z.Default.");
+    }
+
+    @Test
+    void aContributedDefaultCompetingWithTheFeaturesOwnIsRefused() {
+        String refusal = defaultRefusalOf(
+                List.of(new OwnDefaultMetadata(metadata(Map.of(), Map.of()), "app.Default")),
+                List.of(new StubDefault<>(Checkout.class, "impl.Default", RIVAL)));
+
+        assertThat(refusal).contains("is claimed by more than one class: app.Default, impl.Default.");
+    }
+
+    @Test
+    void aDefaultContributedToAFeatureWithNoMetadataIsReportedAndDropped() {
+        var catalog = FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())), List.of(),
+                List.of(new StubDefault<Unpublished>(Unpublished.class, "impl.OrphanDefault", () -> () -> "orphan")));
+
+        assertThat(catalog.defaultVariantSupplierFor(Checkout.class)).isNull();
+        assertThat(warnings).singleElement().satisfies(warning -> assertThat(warning.getMessage())
+                .contains("impl.OrphanDefault", Unpublished.class.getName()));
+    }
+
+    @Test
+    void aDefaultContributedAgainstAnUnnamedOwnDefaultIsReportedAndNotUsed() {
+        var catalog = FeatureCatalog.of(List.of(new DefaultingCheckoutMetadata(metadata(Map.of(), Map.of()))),
+                List.of(), List.of(new StubDefault<>(Checkout.class, "impl.Fallback", RIVAL)));
+
+        assertThat(catalog.defaultVariantSupplierFor(Checkout.class)).isSameAs(CLASSIC);
+        assertThat(warnings).singleElement().satisfies(warning -> assertThat(warning.getMessage())
+                .contains("impl.Fallback", Checkout.class.getName(), "does not name its default class"));
+    }
+
+    private static String defaultRefusalOf(List<FeatureMetadata<?>> metadata,
+                                           List<DefaultVariantContribution<?>> defaults) {
+        try {
+            FeatureCatalog.of(metadata, List.of(), defaults);
+            throw new AssertionError("the competing defaults were admitted");
+        } catch (FlagZenException refusal) {
+            return refusal.getMessage();
+        }
+    }
+
     private static String refusalOf(List<FeatureMetadata<?>> metadata, List<VariantContribution<?>> contributions) {
         try {
             FeatureCatalog.of(metadata, contributions);
@@ -611,6 +681,50 @@ class FeatureCatalogTest {
                                     Supplier<Checkout> defaultVariant) {
             return delegate.createProxy(flagProvider, suppliers, defaultVariant);
         }
+    }
+
+    /** The same feature, shipping its own named {@code @DefaultVariant} answering with CLASSIC. */
+    private record OwnDefaultMetadata(FeatureMetadata<Checkout> delegate, String defaultClassName)
+            implements FeatureMetadata<Checkout> {
+        @Override
+        public Class<Checkout> featureType() {
+            return delegate.featureType();
+        }
+
+        @Override
+        public String flagKey() {
+            return delegate.flagKey();
+        }
+
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return delegate.fallbackStrategy();
+        }
+
+        @Override
+        public Map<String, Supplier<Checkout>> variantSuppliers() {
+            return delegate.variantSuppliers();
+        }
+
+        @Override
+        public Supplier<Checkout> defaultVariantSupplier() {
+            return CLASSIC;
+        }
+
+        @Override
+        public String defaultVariantClassName() {
+            return defaultClassName;
+        }
+
+        @Override
+        public Checkout createProxy(FlagProvider flagProvider, Map<String, Supplier<Checkout>> suppliers,
+                                    Supplier<Checkout> defaultVariant) {
+            return delegate.createProxy(flagProvider, suppliers, defaultVariant);
+        }
+    }
+
+    private record StubDefault<T>(Class<T> featureType, String contributingClassName, Supplier<T> supplier)
+            implements DefaultVariantContribution<T> {
     }
 
     /** The same feature, shipping a {@code @DefaultVariant}. */

@@ -234,6 +234,109 @@ the feature's compilation can never enumerate them.
    feature was compiled in another module; in the feature's own module the feature pass
    reports it.
 
+25. **A cross-module default announces itself through its OWN additive SPI**,
+    `DefaultVariantContribution<T>`, carrying `featureType()`, `contributingClassName()`
+    and `supplier()` and NO variant-key member, registered in
+    `META-INF/services/com.flagzen.spi.DefaultVariantContribution`. `VariantContribution`
+    is not touched: its shape carries a key-indexed supplier map, so a default-only
+    contribution would have to announce itself under `null` or a magic empty key -- a
+    representable invalid state standing for "no key". A class that is both a `@Variant`
+    and the `@DefaultVariant` of one feature generates one contribution of each kind, so
+    no shape ever carries a both-or-neither flag.
+
+26. **The (default class, target feature) pair is the generation unit**, emitted as
+    `{Default}_{Feature}_FlagZenDefaultContribution` in the DEFAULT CLASS's own package,
+    for the same reason decision 2 emits a variant contribution there: a compiled
+    `X::new` supplier then reaches a package-private default class by one mechanism, with
+    no generation-time branching.
+
+27. **The processor stops silently dropping a `@DefaultVariant` whose target `@Feature`
+    is not in the current compilation.** Measured before this decision: such a module
+    compiled with exit 0, emitted no diagnostic and generated nothing. The resolution of
+    a `@DefaultVariant` element to its (default class, target feature) pair is extracted
+    out of `findDefaultVariant`, so it no longer assumes the target is in the current
+    round, and the contributing module's compilation reuses the existing "must implement
+    the feature interface" refusal, reported on the `@DefaultVariant` element. A wrong
+    default class therefore can never produce a javac error inside generated code. The
+    report is made in the contribution pass only when the target was NOT compiled in this
+    round; otherwise the feature pass makes it, and making it twice would read as two
+    defects.
+
+28. **`FeatureMetadata.defaultVariantClassName()` is a version-3 default method returning
+    `null` when unknown.** Load-bearing, not cosmetic: every feature whose own module
+    holds its `@DefaultVariant` now reaches the catalog TWICE -- once baked into its
+    metadata and once as that class's own generated default contribution -- and name
+    equality is the only thing that merges the two into one claimant. Without the name
+    the unnamed metadata claimant and its own contribution would look like two claimants,
+    and a build that is correct today would be refused as a dispute with itself. An
+    unknown name is treated as NOT COMPARABLE rather than as an empty name, which is why
+    pre-1.2 and hand-written metadata can never stand in a dispute and the hand-written
+    acceptance fixtures cannot be falsely refused.
+
+29. **The default slot is merged by exactly the rule decision 6 already owns, applied
+    once through `VariantAdmission`**, so there is a single conflict implementation and a
+    single message shape. Collect every claimant of a feature's default slot -- the
+    feature's own metadata default, when its name is known, plus every discovered
+    `DefaultVariantContribution` -- deduplicate by contributing class name, and refuse
+    when two or more DISTINCT names remain. Union into a set of names is associative,
+    commutative and idempotent with one absorbing refusal, so the merged default cannot
+    depend on `ServiceLoader` provider order.
+
+30. **The refusal is a `FlagZenException` thrown at catalog build, before any proxy
+    exists**, naming the feature type, its flag key and every claiming default class name
+    in ascending order, so the message bytes are identical across classpath orders. It
+    states WHAT failed, WHY one feature can have only one default, and HOW to fix it:
+    remove the `@DefaultVariant` from all but one module.
+
+31. **This deliberately replaces the previous silent, source-order-dependent pick for two
+    `@DefaultVariant` classes in ONE compilation.** Measured before this decision: with
+    `Alpha` first the processor baked `AlphaDefault::new`, with `Beta` first it baked
+    `BetaDefault::new`, both exit 0 with no diagnostic, because `findDefaultVariant`
+    returned the first element of an unordered `Set`. Under this decision both classes
+    generate contributions, both names reach the merge, and the refusal names both
+    deterministically -- the metadata's own baked name is always one of the two, so which
+    one it is cannot change the message. Recorded in `CHANGELOG.md` as a v1.2.0 behaviour
+    change. No compilation unit in this repository declares two defaults for one feature,
+    so the refusal cannot fire on existing repository code.
+
+32. **The ordered-contribution refusal of decision 16 is narrowed to VALUE slots**: a
+    default contribution is admitted for a condition-ordered target. The basis is read
+    code -- `MetadataGenerator` already passes `defaultVariant` into the ordered proxy
+    constructor, so the default slot carries no ordering semantics -- and
+    `flagzen-examples` really ships a condition-ordered `RetryStrategy` with a local
+    `@DefaultVariant StandardRetry` compiled by the processor. Recorded here so a later
+    slice does not re-broaden it.
+
+33. **`FeatureCatalog` owns the merged default alongside the merged variant map**, and
+    `DefaultFeatureDispatcher` hands that merged default to the unchanged 4-argument
+    `createProxy` instead of `metadata.defaultVariantSupplier()`. `flagzen-spring` and
+    `flagzen-test` need no change: measured, `FeatureProxyRegistrar` and
+    `FlagZenExtension` read metadata only for the feature TYPE set and delegate proxy
+    construction to `FeatureDispatcher`, so one merged default reaches all three public
+    ports by construction. The supplier is read on the proxy-cache miss path rather than
+    snapshotted at catalog build, for the same reason decision 5 composes the variant map
+    on call: `defaultVariantSupplier()` is read when a feature's proxy is first created,
+    and metadata is free to finish populating itself in between. WHICH default wins was
+    already decided at catalog build, so no conflict can reach that path. The feature's
+    own supplier is preferred when it has one, which keeps construction byte-identical to
+    v1.1.x for every feature holding its own default.
+
+34. **A merged default still pre-empts the declared fallback strategy**, which is the
+    existing observable: with REQUIRED fallback and an unmatched flag value, the default
+    serves instead of an `UnmatchedVariantException`. If a shaded or repackaged jar drops
+    the `DefaultVariantContribution` service file, the feature degrades to its own
+    compiled default or, with none, to its declared fallback -- an
+    `UnmatchedVariantException` under REQUIRED. The failure is loud; no wrong variant is
+    ever served silently.
+
+35. **The `metadataVersion()` stamp is NOT yet bumped to 3.** Every version-3 member is
+    generated, but the stamp's first reader -- the refusal of a contribution whose target
+    metadata predates version 3 -- is not implemented, and the existing green generation
+    oracle pins 2. Producing a stamp no consumer reads would be an unjustified datum, so
+    the bump belongs to the slice that introduces that reader. A pre-version-3 default is
+    already excluded from every dispute by decision 28, which is the guarantee that
+    mattered here.
+
 ### Why order-independence needs an explicit rule
 
 `ServiceLoader` provider order follows classpath order, which is unspecified across
@@ -389,6 +492,16 @@ nothing.
   canonical key admitted by the same route as the discriminator, and the cross-module
   value-type mismatch failing the contributing module's own build:
   `tests/acceptance/flagzen-cross-module/milestone-7-typed-cross-module-dispatch.feature`.
+- The cross-module default (decisions 25-34): a default compiled in a separate module
+  answering a value no variant claims, both disputed-default refusals with their
+  ascending class order and byte-identical message across the two classpath orders, the
+  single-claimant start with its dispatch discriminator, and a feature whose own module
+  holds its default not being refused as a dispute with itself:
+  `tests/acceptance/flagzen-cross-module/milestone-8-cross-module-default-variant.feature`.
+- Decision 32, that a condition-ordered feature's own default contribution is admitted
+  rather than refused: measured against the `flagzen-examples` clean build, which
+  generates `StandardRetry_RetryStrategy_FlagZenDefaultContribution` for the
+  condition-ordered `RetryStrategy` and starts without a refusal.
 - Same-module dispatch with the contribution present and deduplicated, producing no
   warning: measured against the `flagzen-examples` output.
 - Hand-written pre-1.2 metadata that overrides neither `variantClassNames()` nor
