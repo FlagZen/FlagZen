@@ -314,7 +314,7 @@ public final class FeatureCatalog {
         // refuse, so it is ordered first rather than allowed to crash the catalog build.
         contribution.variantSuppliers().keySet().stream()
                 .sorted(Comparator.nullsFirst(Comparator.naturalOrder()))
-                .filter(key -> !VariantKey.isCanonical(declaredType, key))
+                .filter(key -> !CanonicalVariantKey.isCanonical(declaredType, key))
                 .map(key -> nonCanonicalEntry(metadata, declaredType, contribution, key))
                 .forEach(entries::add);
     }
@@ -331,7 +331,7 @@ public final class FeatureCatalog {
      */
     private static String nonCanonicalEntry(FeatureMetadata<?> metadata, FeatureType declaredType,
                                             VariantContribution<?> contribution, String key) {
-        String problem = VariantKey.canonicalFormOf(declaredType, key)
+        String problem = CanonicalVariantKey.canonicalFormOf(declaredType, key)
                 .map(canonical -> "key '%s' is not the canonical form of the %s value it denotes; the canonical form is '%s'"
                         .formatted(key, declaredType, canonical))
                 .orElseGet(() -> "key '%s' is not a value of the declared value type %s at all"
