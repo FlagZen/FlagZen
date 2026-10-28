@@ -585,24 +585,24 @@ DES could not record it, because a bound design is replaced only from its full m
 - The refusal of an unevaluable contribution (decisions 16-20), its one-message numbered
   report, its classpath-independent order, and the ignore-when-visible branch that keeps
   a same-module ordered variant dispatching:
-  `tests/acceptance/flagzen-cross-module/milestone-6-condition-ordered-refusal.feature`.
+  `tests/acceptance/flagzen-cross-module/condition-ordered-contribution-refusal.feature`.
 
 - Cross-module dispatch and the refusal that still names the contributed value among the
-  known variants: `tests/acceptance/flagzen-cross-module/milestone-1-cross-module-dispatch.feature`.
+  known variants: `tests/acceptance/flagzen-cross-module/cross-module-variant-dispatch.feature`.
 - Both startup refusals, their order-independence and the single-refusal promise:
-  `tests/acceptance/flagzen-cross-module/milestone-4-contribution-refusal.feature`.
+  `tests/acceptance/flagzen-cross-module/conflicting-contribution-refusal.feature`.
 - Typed cross-module dispatch for INT, LONG, BOOLEAN and DOUBLE, the `@WhenTrue` /
   `@WhenFalse` sugar across modules, the canonical-key refusals (non-canonical spelling,
   a key the type cannot hold at all, and a boolean key no value can take) with the
   canonical key admitted by the same route as the discriminator, and the cross-module
   value-type mismatch failing the contributing module's own build:
-  `tests/acceptance/flagzen-cross-module/milestone-7-typed-cross-module-dispatch.feature`.
+  `tests/acceptance/flagzen-cross-module/typed-cross-module-dispatch.feature`.
 - The cross-module default (decisions 25-34): a default compiled in a separate module
   answering a value no variant claims, both disputed-default refusals with their
   ascending class order and byte-identical message across the two classpath orders, the
   single-claimant start with its dispatch discriminator, and a feature whose own module
   holds its default not being refused as a dispute with itself:
-  `tests/acceptance/flagzen-cross-module/milestone-8-cross-module-default-variant.feature`.
+  `tests/acceptance/flagzen-cross-module/cross-module-default-variant.feature`.
 - Decision 32, that a condition-ordered feature's own default contribution is admitted
   rather than refused: measured against the `flagzen-examples` clean build, which
   generates `StandardRetry_RetryStrategy_FlagZenDefaultContribution` for the
@@ -615,7 +615,7 @@ DES could not record it, because a bound design is replaced only from its full m
   single numbered refusal covering two contributions in sorted order, the byte-identical
   message across both classpath orders, and the over-refusal guard -- a pre-1.2 target
   nobody contributes to still serving its own variant:
-  `tests/acceptance/flagzen-cross-module/milestone-10-pre-1-2-target-refusal.feature`.
+  `tests/acceptance/flagzen-cross-module/older-flagzen-target-refusal.feature`.
   The stimulus is two fixture modules compiled for the scenario, the published one with
   annotation processing OFF, which is the only way a module can report version 2 here.
 - That a target reporting 1 is refused identically to one reporting 2, that several stale

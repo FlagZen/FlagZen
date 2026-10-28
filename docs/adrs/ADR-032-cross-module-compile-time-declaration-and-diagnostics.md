@@ -205,10 +205,10 @@ it inherits Alternative A's objection, and it buys nothing the runtime
 ## Verification
 
 - The contributing module's own build failing on a cross-module value-type mismatch:
-  `tests/acceptance/flagzen-cross-module/milestone-7-typed-cross-module-dispatch.feature`.
+  `tests/acceptance/flagzen-cross-module/typed-cross-module-dispatch.feature`.
 - The disputed default reaching the operator as a startup refusal that names every
   contributor, in all three conflict shapes the design admits:
-  `tests/acceptance/flagzen-cross-module/milestone-8-cross-module-default-variant.feature`.
+  `tests/acceptance/flagzen-cross-module/cross-module-default-variant.feature`.
 - A cross-module `@DefaultVariant` that does not implement its feature, and one whose
   `of` names a type that is not a feature, each failing the contributing module's build
   with one error: `ContributionGenerationTest`.
@@ -217,7 +217,7 @@ it inherits Alternative A's objection, and it buys nothing the runtime
 - A declared REQUIRED feature compiling with a deferral warning, through either channel;
   an undeclared sibling in the same compilation still refused; and startup refusing,
   admitting a feature two modules complete, and admitting one its own default covers:
-  `tests/acceptance/flagzen-cross-module/milestone-9-cross-module-required-declaration.feature`.
+  `tests/acceptance/flagzen-cross-module/cross-module-required-declaration.feature`.
 - A declared NON-REQUIRED feature staying silent about values implemented elsewhere, a
   declared REQUIRED feature's deferral warning, the declaration reaching the generated
   metadata through either channel, and the contract version-3 stamp:
