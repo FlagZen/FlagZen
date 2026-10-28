@@ -1,0 +1,202 @@
+schema_version: 1
+
+# Jobs derived from docs/feature/flagzen/discover/ (problem-validation.md JTBD map,
+# opportunity-tree.md scores, lean-canvas.md) and per-feature DISCUSS artifacts
+# (objectives/hypotheses in outcome-kpis.md, user-stories motivation clauses).
+# No jtbd-analysis.md existed in the old model. opportunity_score values are the
+# real Importance + max(0, Importance - Satisfaction) scores from
+# opportunity-tree.md; jobs without a scored opportunity omit the field.
+
+jobs:
+  - id: JOB-001
+    statement: "When I implement flag-dependent behavior in a Java codebase, I want to replace scattered if/else conditionals with type-safe polymorphic dispatch, so I can keep flag decisions decoupled from business logic and remove flags with minimal code impact."
+    level: strategic
+    type: functional
+    outcomes:
+      - "Minimize boilerplate to branch on flag values"
+      - "Minimize time to find all code affected by a flag"
+      - "Minimize effort to remove a flag after rollout is complete"
+    opportunity_score: 12
+    validated_by: "flagzen discover: problem-validation.md P2 (moderate, 5 signals) + solution-testing.md H2 (mostly proven); delivered as flagzen core"
+    status: validated
+    feature: flagzen
+
+  - id: JOB-002
+    statement: "When my team uses multiple flag sources (env vars for infrastructure, LaunchDarkly for product flags), I want one unified flag API that hides the provider behind an SPI, so I can switch or combine providers without touching business logic."
+    level: strategic
+    type: functional
+    outcomes:
+      - "Minimize effort to change flag provider or add a new one"
+      - "Minimize effort to set up flag infrastructure in dev/test"
+      - "Zero provider-specific code in business logic"
+    opportunity_score: 14
+    validated_by: "flagzen discover: problem-validation.md P1 (strong, 7+ signals; OpenFeature's existence validates the need) + solution-testing.md H3 (mostly proven); proven by flagzen-env, flagzen-launchdarkly, flagzen-togglz, flagzen-openfeature adapters"
+    status: validated
+    feature: flagzen
+
+  - id: JOB-003
+    statement: "When I test flag-dependent code, I want to pin flag values with a single annotation or one programmatic call, so I can write the actual test instead of building provider-specific mocks."
+    level: strategic
+    type: functional
+    outcomes:
+      - "Minimize test setup: <5 lines vs 15-30 lines for LaunchDarkly/Togglz mocking"
+      - "Minimize effort to set up flag infrastructure in tests (no connections, no API keys)"
+    opportunity_score: 15
+    validated_by: "flagzen discover: problem-validation.md P3 (strong, 6 signals) + solution-testing.md H1 (proven, 5-10x less verbose); highest-scored opportunity O3, designated adoption wedge"
+    status: validated
+    feature: flagzen
+
+  - id: JOB-004
+    statement: "When I configure features and variants, I want configuration errors caught at compile time, so I can avoid runtime failures from flag name typos, type mismatches, and incomplete variant coverage."
+    level: strategic
+    type: functional
+    outcomes:
+      - "Minimize uncertainty about flag configuration correctness"
+      - "100% of invalid variant configurations rejected at compile time"
+    opportunity_score: 14
+    validated_by: "flagzen discover: opportunity-tree.md O4 (no existing library validates at compile time) + solution-testing.md H4 (mostly proven); delivered across flagzen, flagzen-typed-variants, flagzen-multi-value-variant, flagzen-conditions"
+    status: validated
+    feature: flagzen
+
+  - id: JOB-005
+    statement: "When I build Spring Boot applications, I want @Feature interfaces injectable via @Autowired like any other bean, so I can adopt flag dispatch with zero manual wiring."
+    level: operational
+    type: functional
+    outcomes:
+      - "100% of @Feature interfaces available as beans without manual FeatureDispatcher setup"
+      - "Actionable error messages for every misconfiguration path"
+    opportunity_score: 11
+    validated_by: "flagzen discover: opportunity-tree.md O5 + solution-testing.md H5 (proven, FactoryBean pattern); flagzen-spring DISCUSS (outcome-kpis.md, journey-spring-integration)"
+    status: validated
+    feature: flagzen-spring
+
+  - id: JOB-006
+    statement: "When I run A/B tests or serve multiple tenants, I want a per-user evaluation context that flows to flag resolution (explicit > accessor > scoped > default), so I can target flags without drilling parameters through every call."
+    level: operational
+    type: functional
+    outcomes:
+      - "Add per-user resolution with 1-3 lines of context-building code and zero changes to existing resolve() call sites"
+      - "Existing FlagProvider implementations upgrade with zero code changes"
+    opportunity_score: 11
+    validated_by: "flagzen discover: opportunity-tree.md O7; flagzen-eval-context DISCUSS (outcome-kpis.md hypothesis, journey-eval-context)"
+    status: validated
+    feature: flagzen-eval-context
+
+  - id: JOB-007
+    statement: "When flags accumulate in my codebase, I want usage statistics, unused-variant warnings, and dead flag detection, so I can find hotspots and remove stale flags safely."
+    level: operational
+    type: functional
+    outcomes:
+      - "Minimize effort to track which flags are active and where"
+    opportunity_score: 9
+    validated_by: "flagzen discover: opportunity-tree.md O6 (deprioritized: build after core adoption); project-brief.md statistics module goal"
+    status: identified
+    feature: flagzen-hooks
+
+  - id: JOB-008
+    statement: "When I deploy 12-factor apps, I want to source feature flags from environment variables with zero configuration for the default convention, so I can toggle features without an external flag management service."
+    level: operational
+    type: functional
+    outcomes:
+      - "0 lines of configuration for the default FLAGZEN_ convention"
+      - "At most 3 lines of builder configuration for any custom naming convention"
+      - "Flag key conflicts caught explicitly, never silently ignored"
+    validated_by: "flagzen-env DISCUSS (outcome-kpis.md hypothesis, journey persona Kenji Tanaka deploying to Kubernetes)"
+    status: validated
+    feature: flagzen-env
+
+  - id: JOB-009
+    statement: "When my flags carry int, boolean, long, or double values, I want typed dispatch with compile-time type checking, so I can eliminate string-encoding workarounds and manual parsing boilerplate."
+    level: operational
+    type: functional
+    outcomes:
+      - "100% of type mismatches caught at compile time"
+      - "Zero manual getString+parse calls for typed flags"
+      - "Zero breaking changes to existing string-typed features"
+    validated_by: "flagzen-typed-variants DISCUSS (outcome-kpis.md objective and hypothesis)"
+    status: validated
+    feature: flagzen-typed-variants
+
+  - id: JOB-010
+    statement: "When several flag values map to the same behavior, I want to declare them in one @Variant array, so I can avoid repeated annotations while keeping compile-time duplicate and overlap detection."
+    level: operational
+    type: functional
+    outcomes:
+      - "100% of repeated-for-same-class annotations eliminated"
+      - "100% of cross-array duplicates and overlapping @CloseTo ranges caught at compile time"
+    validated_by: "flagzen-multi-value-variant DISCUSS (outcome-kpis.md objective and hypothesis)"
+    status: validated
+    feature: flagzen-multi-value-variant
+
+  - id: JOB-011
+    statement: "When my organization standardizes on OpenFeature, I want FlagZen to bridge to my existing OpenFeature provider, so I can adopt polymorphic dispatch without replacing my flag infrastructure."
+    level: operational
+    type: functional
+    outcomes:
+      - "100% FlagProvider SPI contract parity through the adapter"
+      - "Native typed resolution without string round-tripping"
+      - "Full EvaluationContext mapping to OpenFeature targeting context"
+    validated_by: "flagzen-openfeature DISCUSS (outcome-kpis.md hypothesis); discover positioning of OpenFeature as complement, not competitor (opportunity-tree.md O1 key insight)"
+    status: validated
+    feature: flagzen-openfeature
+
+  - id: JOB-012
+    statement: "When variant selection depends on ranges or thresholds of the flag value, I want declarative condition predicates on variants, so I can express the Strategy pattern without manual if/else chains."
+    level: operational
+    type: functional
+    outcomes:
+      - "One @Condition annotation per variant selection rule"
+      - "100% of invalid predicate configurations caught at compile time"
+      - "Deterministic dispatch: same flag value always selects the same variant"
+    validated_by: "flagzen-conditions DISCUSS (outcome-kpis.md objective and hypothesis)"
+    status: validated
+    feature: flagzen-conditions
+
+  - id: JOB-013
+    statement: "When I invest months of craft into an open-source library, I want it recognized as a technically excellent and novel approach to feature flags, so I can build eminence in the Java ecosystem."
+    level: strategic
+    type: social
+    outcomes:
+      - "Community recognition signals: stars, external articles, conference talk, contributors"
+      - "Technical excellence signals: zero runtime reflection, minimal API surface, full Javadoc"
+    validated_by: "lean-canvas.md value streams (developer reputation listed as primary motivator; 'passion/craft project with reputational value') + flagzen outcome-kpis.md objective ('measured by community recognition and adoption signals, not revenue')"
+    status: validated
+    feature: flagzen
+
+  - id: JOB-014
+    statement: "When I operate flag-dependent services in production, I want dispatch events (feature resolved, variant selected, fallback triggered) emitted through a hook SPI to my existing metrics and logging stack, so I can see flag behavior in the tools I already run without provider-specific instrumentation."
+    level: operational
+    type: functional
+    outcomes:
+      - "Zero provider-specific instrumentation to observe flag dispatch"
+      - "Near-zero dispatch overhead when no hooks are registered"
+      - "A failing hook never breaks or alters dispatch"
+    validated_by: "docs/project-brief.md extensibility goal ('Hooks (metrics, structured logging, ...)') listed separately from the statistics module; platform-engineer persona goals; ADR-004 per-call proxy resolution makes per-dispatch events architecturally natural. No scored discovery opportunity exists for this job (closest is O6, which scores the JOB-007 hygiene job); score omitted rather than invented."
+    status: identified
+    feature: flagzen-hooks
+
+  - id: JOB-015
+    statement: "When my @Feature interface lives in a shared api module and its variant implementations live in the feature modules that own them, I want the flag to dispatch to those variants while keeping module-internal implementations package-private, so I can adopt polymorphic flag dispatch without collapsing my module boundaries or widening my public API."
+    level: operational
+    type: functional
+    outcomes:
+      - "A @Variant compiled in a different module from its @Feature is dispatched"
+      - "Package-private variant implementations stay dispatchable, in the feature's package or their own"
+      - "A contribution FlagZen cannot honor (conflict, undeclared value, duplicate default, condition-ordered feature) stops startup with the contributor named, never silently"
+    validated_by: "M11 in docs/progress.md (planned v1.2.0) and docs/site/explanation/zero-reflection.md, which already promises cross-module variants 'via startup validation'; distinct circumstance (modular codebase) from JOB-001. Added by maintainer decision 2026-10-27 in flagzen-cross-module DISCUSS. No scored discovery opportunity exists; score omitted rather than invented."
+    status: identified
+    feature: flagzen-cross-module
+
+changelog:
+  - date: "2026-10-27"
+    feature: "flagzen-cross-module"
+    change: "Appended JOB-015 (adopt flag dispatch in a modular codebase without breaking module boundaries) from flagzen-cross-module DISCUSS, confirmed by the maintainer as a new job rather than an extension of JOB-001. The completeness diagnostic of the same feature traces to the existing JOB-004."
+  - date: "2026-07-03"
+    feature: "flagzen-hooks"
+    change: "Scope decision settled (feature-level, epic-mode declined per ESC-5): set feature: flagzen-hooks on JOB-007 and JOB-014. Both jobs are delivered by the single M8 feature; journey docs/product/journeys/flag-observability.yaml added."
+  - date: "2026-07-03"
+    feature: "flagzen-hooks"
+    change: "Appended JOB-014 (production flag-dispatch observability via hook SPI) discovered during flagzen-hooks DISCUSS Phase 1 -- the M8 'Hook SPI for dispatch events' capability serves a distinct operator job, not JOB-007's developer hygiene job (project-brief lists hooks under extensibility, separate from the statistics module bullet). JOB-007 is picked up by the same milestone, unchanged. Neither job carries a feature field yet: M8 fired the Elephant Carpaccio scope gate (two independent jobs, cross-cutting runtime+compile-time), and the feature-vs-epic decision is pending -- feature assignment follows that decision. The unused-variant-warnings capability additionally traces to JOB-004 (opportunity-tree S4c)."
+  - date: "2026-07-03"
+    feature: "ssot-bootstrap"
+    change: "Initial SSOT bootstrap -- extracted 13 jobs from the flagzen project-level DISCOVER artifacts (problem-validation, opportunity-tree, lean-canvas, solution-testing) and 8 per-feature DISCUSS artifacts. No jtbd-analysis.md existed; jobs derived per migration-guide fallback. opportunity_score values taken verbatim from opportunity-tree.md scoring table; note the tree diagram there labels O7 as 'Score: 10' while its own scoring table and formula give 11 -- the table value (11) is used for JOB-006. JOB-007 (flag lifecycle/observability, O6) has no feature yet: identified but deliberately deprioritized in discovery."

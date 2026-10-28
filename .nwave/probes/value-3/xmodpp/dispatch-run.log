@@ -1,0 +1,7 @@
+DISPATCH RESULT: classic-xmod-pp
+variant class: com.example.impl3.ClassicPpCheckout
+variant is public: false
+feature package: com.example.api3
+variant package: com.example.impl3
+same classloader: true
+PROBE PASS

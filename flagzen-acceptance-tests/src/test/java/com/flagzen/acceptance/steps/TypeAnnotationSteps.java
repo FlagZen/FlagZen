@@ -117,12 +117,12 @@ public class TypeAnnotationSteps {
 
     @And("a variant {string} with boolean value true")
     public void variantWithBooleanTrue(String variantName) {
-        addVariant(variantName, "booleanValue = \"true\"", "standard", null);
+        addVariant(variantName, "booleanValue = true", "standard", null);
     }
 
     @And("a variant {string} with boolean value false")
     public void variantWithBooleanFalse(String variantName) {
-        addVariant(variantName, "booleanValue = \"false\"", "standard", null);
+        addVariant(variantName, "booleanValue = false", "standard", null);
     }
 
     @And("a variant {string} with long value {long}")
@@ -159,7 +159,7 @@ public class TypeAnnotationSteps {
 
     @And("a variant with boolean value true")
     public void unnamedVariantWithBooleanTrue() {
-        addVariant("BoolTrueVariant", "booleanValue = \"true\"", "standard", null);
+        addVariant("BoolTrueVariant", "booleanValue = true", "standard", null);
     }
 
     @And("a variant with integer value {int}")

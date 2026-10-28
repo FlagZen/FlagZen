@@ -18,7 +18,7 @@ Use Togglz as your FlagZen flag source for boolean toggles and string-valued fea
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-togglz:1.2.0")
+    implementation("com.flagzen:flagzen-togglz:2.0.0")
 }
 ```
 
@@ -42,7 +42,7 @@ Wrap your `FeatureManager` with `TogglzFlagProvider`:
 ```java
 FeatureManager featureManager = // your existing FeatureManager
 FlagProvider provider = TogglzFlagProvider.create(featureManager);
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 DarkMode darkMode = dispatcher.resolve(DarkMode.class);
 ```
 

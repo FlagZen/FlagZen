@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 
 /**
  * Convenience annotation for boolean feature variants activated when the flag is {@code false}.
- * Equivalent to {@code @Variant(booleanValue = "false")}.
+ * Equivalent to {@code @Variant(booleanValue = false)}.
  */
 @Retention(RetentionPolicy.CLASS)
 @Target(ElementType.TYPE)

@@ -10,7 +10,7 @@ All five flag types (string, boolean, int, double, long) are resolved natively t
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-launchdarkly:1.2.0")
+    implementation("com.flagzen:flagzen-launchdarkly:2.0.0")
 }
 ```
 
@@ -21,7 +21,7 @@ The LaunchDarkly Java Server SDK (7.x) is included transitively. Requires Java 1
 ```java
 LDClient ldClient = new LDClient("sdk-your-key");
 FlagProvider provider = LaunchDarklyFlagProvider.create(ldClient);
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
 ### With evaluation context

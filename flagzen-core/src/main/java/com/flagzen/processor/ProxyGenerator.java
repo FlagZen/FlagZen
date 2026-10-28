@@ -5,8 +5,11 @@ import com.flagzen.FallbackStrategy;
 import com.flagzen.FeatureType;
 import com.flagzen.FlagContext;
 import com.flagzen.UnmatchedVariantException;
+import com.flagzen.internal.DispatchHookNotifier;
+import com.flagzen.spi.DispatchOutcome;
 import com.flagzen.spi.FlagProvider;
 import com.squareup.javapoet.ClassName;
+import com.squareup.javapoet.CodeBlock;
 import com.squareup.javapoet.FieldSpec;
 import com.squareup.javapoet.JavaFile;
 import com.squareup.javapoet.MethodSpec;
@@ -82,6 +85,7 @@ final class ProxyGenerator {
         proxyBuilder.addField(FieldSpec.builder(variantsMapType, "variants", Modifier.PRIVATE, Modifier.FINAL).build());
         proxyBuilder.addField(FieldSpec.builder(supplierType, "defaultVariant", Modifier.PRIVATE, Modifier.FINAL).build());
         proxyBuilder.addField(FieldSpec.builder(FallbackStrategy.class, "fallbackStrategy", Modifier.PRIVATE, Modifier.FINAL).build());
+        proxyBuilder.addField(FieldSpec.builder(DispatchHookNotifier.class, "notifier", Modifier.PRIVATE, Modifier.FINAL).build());
 
         // Package-private constructor
         proxyBuilder.addMethod(MethodSpec.constructorBuilder()
@@ -89,10 +93,12 @@ final class ProxyGenerator {
                 .addParameter(variantsMapType, "variants")
                 .addParameter(supplierType, "defaultVariant")
                 .addParameter(FallbackStrategy.class, "fallbackStrategy")
+                .addParameter(DispatchHookNotifier.class, "notifier")
                 .addStatement("this.flagProvider = flagProvider")
                 .addStatement("this.variants = variants")
                 .addStatement("this.defaultVariant = defaultVariant")
                 .addStatement("this.fallbackStrategy = fallbackStrategy")
+                .addStatement("this.notifier = notifier")
                 .build());
     }
 
@@ -105,6 +111,7 @@ final class ProxyGenerator {
         proxyBuilder.addField(FieldSpec.builder(flagProviderType, "flagProvider", Modifier.PRIVATE, Modifier.FINAL).build());
         proxyBuilder.addField(FieldSpec.builder(supplierType, "defaultVariant", Modifier.PRIVATE, Modifier.FINAL).build());
         proxyBuilder.addField(FieldSpec.builder(FallbackStrategy.class, "fallbackStrategy", Modifier.PRIVATE, Modifier.FINAL).build());
+        proxyBuilder.addField(FieldSpec.builder(DispatchHookNotifier.class, "notifier", Modifier.PRIVATE, Modifier.FINAL).build());
 
         // Sort variants by order for deterministic field naming and dispatch sequence
         List<VariantModel> sortedVariants = model.variants().stream()
@@ -116,9 +123,11 @@ final class ProxyGenerator {
                 .addParameter(flagProviderType, "flagProvider")
                 .addParameter(supplierType, "defaultVariant")
                 .addParameter(FallbackStrategy.class, "fallbackStrategy")
+                .addParameter(DispatchHookNotifier.class, "notifier")
                 .addStatement("this.flagProvider = flagProvider")
                 .addStatement("this.defaultVariant = defaultVariant")
-                .addStatement("this.fallbackStrategy = fallbackStrategy");
+                .addStatement("this.fallbackStrategy = fallbackStrategy")
+                .addStatement("this.notifier = notifier");
 
         for (int i = 0; i < sortedVariants.size(); i++) {
             VariantModel variant = sortedVariants.get(i);
@@ -204,25 +213,15 @@ final class ProxyGenerator {
 
         builder.beginControlFlow("if (flagValue.isPresent())")
                 .addStatement("$T supplier = variants.get(flagValue.getAsInt())", supplierType)
-                .beginControlFlow("if (supplier != null)")
-                .addStatement("return supplier.get()")
+                .beginControlFlow("if (supplier != null)");
+        FlagValueShape.INT.addResolvedEmission(builder, model.flagKey());
+        builder.addStatement("return supplier.get()")
                 .endControlFlow()
                 .endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder.beginControlFlow("if (flagValue.isEmpty())")
-                    .addStatement("throw $T.noFlagValue($S)",
-                            UnmatchedVariantException.class, model.flagKey())
-                    .endControlFlow()
-                    .addStatement("throw new $T($S, $T.valueOf(flagValue.getAsInt()), variants.keySet())",
-                            UnmatchedVariantException.class, model.flagKey(), String.class);
-        }
+        addFallbackTail(builder, model, FlagValueShape.INT,
+                CodeBlock.of("throw new $T($S, $T.valueOf(flagValue.getAsInt()), variants.keySet())",
+                        UnmatchedVariantException.class, model.flagKey(), String.class));
 
         return builder.build();
     }
@@ -258,27 +257,17 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $L)", variant.intVariantValue());
             }
 
+            FlagValueShape.INT.addResolvedEmission(builder, model.flagKey());
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
 
         builder.endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder.beginControlFlow("if (flagValue.isEmpty())")
-                    .addStatement("throw $T.noFlagValue($S)",
-                            UnmatchedVariantException.class, model.flagKey())
-                    .endControlFlow()
-                    .addStatement("throw $T.forConditionFeature($S, $T.valueOf(flagValue.getAsInt()), $S)",
-                            UnmatchedVariantException.class, model.flagKey(), String.class,
-                            buildPredicateDescription(model));
-        }
+        addFallbackTail(builder, model, FlagValueShape.INT,
+                CodeBlock.of("throw $T.forConditionFeature($S, $T.valueOf(flagValue.getAsInt()), $S)",
+                        UnmatchedVariantException.class, model.flagKey(), String.class,
+                        buildPredicateDescription(model)));
 
         return builder.build();
     }
@@ -294,25 +283,15 @@ final class ProxyGenerator {
 
         builder.beginControlFlow("if (flagValue.isPresent())")
                 .addStatement("$T supplier = variants.get(flagValue.getAsLong())", supplierType)
-                .beginControlFlow("if (supplier != null)")
-                .addStatement("return supplier.get()")
+                .beginControlFlow("if (supplier != null)");
+        FlagValueShape.LONG.addResolvedEmission(builder, model.flagKey());
+        builder.addStatement("return supplier.get()")
                 .endControlFlow()
                 .endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder.beginControlFlow("if (flagValue.isEmpty())")
-                    .addStatement("throw $T.noFlagValue($S)",
-                            UnmatchedVariantException.class, model.flagKey())
-                    .endControlFlow()
-                    .addStatement("throw new $T($S, $T.valueOf(flagValue.getAsLong()), variants.keySet())",
-                            UnmatchedVariantException.class, model.flagKey(), String.class);
-        }
+        addFallbackTail(builder, model, FlagValueShape.LONG,
+                CodeBlock.of("throw new $T($S, $T.valueOf(flagValue.getAsLong()), variants.keySet())",
+                        UnmatchedVariantException.class, model.flagKey(), String.class));
 
         return builder.build();
     }
@@ -348,27 +327,17 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $LL)", variant.longVariantValue());
             }
 
+            FlagValueShape.LONG.addResolvedEmission(builder, model.flagKey());
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
 
         builder.endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder.beginControlFlow("if (flagValue.isEmpty())")
-                    .addStatement("throw $T.noFlagValue($S)",
-                            UnmatchedVariantException.class, model.flagKey())
-                    .endControlFlow()
-                    .addStatement("throw $T.forConditionFeature($S, $T.valueOf(flagValue.getAsLong()), $S)",
-                            UnmatchedVariantException.class, model.flagKey(), String.class,
-                            buildPredicateDescription(model));
-        }
+        addFallbackTail(builder, model, FlagValueShape.LONG,
+                CodeBlock.of("throw $T.forConditionFeature($S, $T.valueOf(flagValue.getAsLong()), $S)",
+                        UnmatchedVariantException.class, model.flagKey(), String.class,
+                        buildPredicateDescription(model)));
 
         return builder.build();
     }
@@ -385,25 +354,15 @@ final class ProxyGenerator {
         builder.beginControlFlow("if (flagValue.isPresent())")
                 .addStatement("double rawValue = flagValue.getAsDouble()")
                 .addStatement("$T supplier = variants.get(rawValue)", supplierType)
-                .beginControlFlow("if (supplier != null)")
-                .addStatement("return supplier.get()")
+                .beginControlFlow("if (supplier != null)");
+        FlagValueShape.DOUBLE.addResolvedEmission(builder, model.flagKey());
+        builder.addStatement("return supplier.get()")
                 .endControlFlow()
                 .endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder.beginControlFlow("if (flagValue.isEmpty())")
-                    .addStatement("throw $T.noFlagValue($S)",
-                            UnmatchedVariantException.class, model.flagKey())
-                    .endControlFlow()
-                    .addStatement("throw new $T($S, $T.valueOf(flagValue.getAsDouble()), variants.keySet())",
-                            UnmatchedVariantException.class, model.flagKey(), String.class);
-        }
+        addFallbackTail(builder, model, FlagValueShape.DOUBLE,
+                CodeBlock.of("throw new $T($S, $T.valueOf(flagValue.getAsDouble()), variants.keySet())",
+                        UnmatchedVariantException.class, model.flagKey(), String.class));
 
         return builder.build();
     }
@@ -440,27 +399,17 @@ final class ProxyGenerator {
                         Math.class, variant.doubleVariantValue(), variant.doubleDelta());
             }
 
+            FlagValueShape.DOUBLE.addResolvedEmission(builder, model.flagKey());
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
 
         builder.endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder.beginControlFlow("if (flagValue.isEmpty())")
-                    .addStatement("throw $T.noFlagValue($S)",
-                            UnmatchedVariantException.class, model.flagKey())
-                    .endControlFlow()
-                    .addStatement("throw $T.forConditionFeature($S, $T.valueOf(flagValue.getAsDouble()), $S)",
-                            UnmatchedVariantException.class, model.flagKey(), String.class,
-                            buildPredicateDescription(model));
-        }
+        addFallbackTail(builder, model, FlagValueShape.DOUBLE,
+                CodeBlock.of("throw $T.forConditionFeature($S, $T.valueOf(flagValue.getAsDouble()), $S)",
+                        UnmatchedVariantException.class, model.flagKey(), String.class,
+                        buildPredicateDescription(model)));
 
         return builder.build();
     }
@@ -475,25 +424,15 @@ final class ProxyGenerator {
 
         builder.beginControlFlow("if (flagValue.isPresent())")
                 .addStatement("$T supplier = variants.get(flagValue.get())", supplierType)
-                .beginControlFlow("if (supplier != null)")
-                .addStatement("return supplier.get()")
+                .beginControlFlow("if (supplier != null)");
+        FlagValueShape.BOOLEAN.addResolvedEmission(builder, model.flagKey());
+        builder.addStatement("return supplier.get()")
                 .endControlFlow()
                 .endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder.beginControlFlow("if (flagValue.isEmpty())")
-                    .addStatement("throw $T.noFlagValue($S)",
-                            UnmatchedVariantException.class, model.flagKey())
-                    .endControlFlow()
-                    .addStatement("throw new $T($S, $T.valueOf(flagValue.get()), variants.keySet())",
-                            UnmatchedVariantException.class, model.flagKey(), String.class);
-        }
+        addFallbackTail(builder, model, FlagValueShape.BOOLEAN,
+                CodeBlock.of("throw new $T($S, $T.valueOf(flagValue.get()), variants.keySet())",
+                        UnmatchedVariantException.class, model.flagKey(), String.class));
 
         return builder.build();
     }
@@ -528,27 +467,17 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $L)", variant.booleanVariantValue());
             }
 
+            FlagValueShape.BOOLEAN.addResolvedEmission(builder, model.flagKey());
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
 
         builder.endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder.beginControlFlow("if (flagValue.isEmpty())")
-                    .addStatement("throw $T.noFlagValue($S)",
-                            UnmatchedVariantException.class, model.flagKey())
-                    .endControlFlow()
-                    .addStatement("throw $T.forConditionFeature($S, $T.valueOf(flagValue.get()), $S)",
-                            UnmatchedVariantException.class, model.flagKey(), String.class,
-                            buildPredicateDescription(model));
-        }
+        addFallbackTail(builder, model, FlagValueShape.BOOLEAN,
+                CodeBlock.of("throw $T.forConditionFeature($S, $T.valueOf(flagValue.get()), $S)",
+                        UnmatchedVariantException.class, model.flagKey(), String.class,
+                        buildPredicateDescription(model)));
 
         return builder.build();
     }
@@ -571,26 +500,15 @@ final class ProxyGenerator {
 
         builder.beginControlFlow("if (rawValue != null)")
                 .addStatement("$T supplier = variants.get(rawValue)", supplierType)
-                .beginControlFlow("if (supplier != null)")
-                .addStatement("return supplier.get()")
+                .beginControlFlow("if (supplier != null)");
+        FlagValueShape.STRING.addResolvedEmission(builder, model.flagKey());
+        builder.addStatement("return supplier.get()")
                 .endControlFlow()
                 .endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder
-                .beginControlFlow("if (rawValue == null)")
-                .addStatement("throw $T.noFlagValue($S)",
-                        UnmatchedVariantException.class, model.flagKey())
-                .endControlFlow()
-                .addStatement("throw new $T($S, rawValue, variants.keySet())",
-                        UnmatchedVariantException.class, model.flagKey());
-        }
+        addFallbackTail(builder, model, FlagValueShape.STRING,
+                CodeBlock.of("throw new $T($S, rawValue, variants.keySet())",
+                        UnmatchedVariantException.class, model.flagKey()));
 
         return builder.build();
     }
@@ -629,28 +547,17 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (rawValue.equals($S))", variant.variantValue());
             }
 
+            FlagValueShape.STRING.addResolvedEmission(builder, model.flagKey());
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
 
         builder.endControlFlow();
 
-        builder.beginControlFlow("if (defaultVariant != null)")
-                .addStatement("return defaultVariant.get()")
-                .endControlFlow();
-
-        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
-            builder.addStatement("return null");
-        } else {
-            builder
-                .beginControlFlow("if (rawValue == null)")
-                .addStatement("throw $T.noFlagValue($S)",
-                        UnmatchedVariantException.class, model.flagKey())
-                .endControlFlow()
-                .addStatement("throw $T.forConditionFeature($S, rawValue, $S)",
+        addFallbackTail(builder, model, FlagValueShape.STRING,
+                CodeBlock.of("throw $T.forConditionFeature($S, rawValue, $S)",
                         UnmatchedVariantException.class, model.flagKey(),
-                        buildPredicateDescription(model));
-        }
+                        buildPredicateDescription(model)));
 
         return builder.build();
     }
@@ -756,6 +663,118 @@ final class ProxyGenerator {
             case DOUBLE -> ClassName.get(Double.class);
             default -> ClassName.get(String.class);
         };
+    }
+
+    /**
+     * Appends the shared fallback tail of a generated {@code resolveVariant()} body:
+     * default-variant serve, then NOOP null or the FLAG_MISSING/UNMATCHED_VALUE throws,
+     * each preceded by its dispatch-event emission (event-then-return, event-then-throw;
+     * ADR-026 taxonomy). The tail is identical across all resolve shapes except for the
+     * value shape and the unmatched-value exception the caller supplies.
+     */
+    private void addFallbackTail(MethodSpec.Builder builder, FeatureModel model,
+                                 FlagValueShape shape, CodeBlock unmatchedThrow) {
+        builder.beginControlFlow("if (defaultVariant != null)");
+        shape.addFallbackEmission(builder, model.flagKey(), DispatchOutcome.DEFAULT_VARIANT);
+        builder.addStatement("return defaultVariant.get()");
+        builder.endControlFlow();
+
+        if (model.fallbackStrategy() == FallbackStrategy.NOOP) {
+            shape.addFallbackEmission(builder, model.flagKey(), DispatchOutcome.NOOP_FALLBACK);
+            builder.addStatement("return null");
+            return;
+        }
+
+        builder.beginControlFlow("if ($L)", shape.absentCondition());
+        builder.addStatement("notifier.dispatched($S, $T.FLAG_MISSING, null, null)",
+                model.flagKey(), DispatchOutcome.class);
+        builder.addStatement("throw $T.noFlagValue($S)",
+                UnmatchedVariantException.class, model.flagKey());
+        builder.endControlFlow();
+        shape.addUnmatchedEmission(builder, model.flagKey());
+        builder.addStatement(unmatchedThrow);
+    }
+
+    /**
+     * The shape of the provider-returned flag value inside a generated
+     * {@code resolveVariant()} body, owning the dispatch-event emission for every exit
+     * path (ADR-024/ADR-026). Typed shapes read the value from the provider optional and
+     * pass the primitive through the notifier overload, which stringifies only when hooks
+     * are registered (zero allocation on the hook-free fast path); the string shape holds
+     * the value in a nullable {@code rawValue} local and passes it to the notifier
+     * directly.
+     */
+    private enum FlagValueShape {
+
+        STRING("rawValue") {
+            @Override
+            void addResolvedEmission(MethodSpec.Builder builder, String flagKey) {
+                builder.addStatement("notifier.dispatched($S, $T.RESOLVED, rawValue, rawValue)",
+                        flagKey, DispatchOutcome.class);
+            }
+
+            @Override
+            void addFallbackEmission(MethodSpec.Builder builder, String flagKey, DispatchOutcome outcome) {
+                builder.addStatement("notifier.dispatched($S, $T.$L, null, rawValue)",
+                        flagKey, DispatchOutcome.class, outcome.name());
+            }
+
+            @Override
+            void addUnmatchedEmission(MethodSpec.Builder builder, String flagKey) {
+                builder.addStatement("notifier.dispatched($S, $T.UNMATCHED_VALUE, null, rawValue)",
+                        flagKey, DispatchOutcome.class);
+            }
+
+            @Override
+            String absentCondition() {
+                return "rawValue == null";
+            }
+        },
+        INT("flagValue.getAsInt()"),
+        LONG("flagValue.getAsLong()"),
+        DOUBLE("flagValue.getAsDouble()"),
+        BOOLEAN("flagValue.get()");
+
+        private final String rawValueExpression;
+
+        FlagValueShape(String rawValueExpression) {
+            this.rawValueExpression = rawValueExpression;
+        }
+
+        /**
+         * Emits the RESOLVED event at a matched-variant exit path (event-then-return).
+         * Typed dispatch matches variants by the flag value itself, so the value serves
+         * as both variant and raw value.
+         */
+        void addResolvedEmission(MethodSpec.Builder builder, String flagKey) {
+            builder.addStatement("notifier.dispatched($S, $T.RESOLVED, $L)",
+                    flagKey, DispatchOutcome.class, rawValueExpression);
+        }
+
+        /**
+         * Emits a DEFAULT_VARIANT or NOOP_FALLBACK event. The flag value may be present
+         * (carried as the raw value) or absent (nulls), so typed shapes branch on
+         * presence; the string shape passes its nullable {@code rawValue} directly.
+         */
+        void addFallbackEmission(MethodSpec.Builder builder, String flagKey, DispatchOutcome outcome) {
+            builder.beginControlFlow("if (flagValue.isPresent())")
+                    .addStatement("notifier.dispatched($S, $T.$L, $L)",
+                            flagKey, DispatchOutcome.class, outcome.name(), rawValueExpression)
+                    .nextControlFlow("else")
+                    .addStatement("notifier.dispatched($S, $T.$L, null, null)",
+                            flagKey, DispatchOutcome.class, outcome.name())
+                    .endControlFlow();
+        }
+
+        /** Emits the UNMATCHED_VALUE event; the flag value is known present at this path. */
+        void addUnmatchedEmission(MethodSpec.Builder builder, String flagKey) {
+            builder.addStatement("notifier.dispatched($S, $T.UNMATCHED_VALUE, $L)",
+                    flagKey, DispatchOutcome.class, rawValueExpression);
+        }
+
+        String absentCondition() {
+            return "flagValue.isEmpty()";
+        }
     }
 
 }

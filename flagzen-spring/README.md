@@ -31,9 +31,13 @@ public class OrderService {
 }
 ```
 
-The auto-configuration scans for `@Feature`-annotated interfaces, creates proxy beans via `FeatureProxyFactoryBean`, and registers a `FlagProvider` from the application context.
+The auto-configuration scans for `@Feature`-annotated interfaces, creates proxy beans via `FeatureProxyFactoryBean`, and uses the `FlagProvider` bean from the application context (falling back to an in-memory provider with a warning if there is none).
 
 See [flagzen-examples](../flagzen-examples) for a complete Spring Boot example.
+
+### Dispatch hooks
+
+Declare `DispatchHook` beans and the auto-configuration registers them on the dispatcher, in Spring `@Order` order. An optional `HookFailureHandler` bean replaces the default logging handler. See [How-to: Observe Flag Usage with Hooks](../docs/site/how-to/hooks.md).
 
 ## API Overview
 

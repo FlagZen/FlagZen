@@ -1,8 +1,11 @@
 com.flagzen.acceptance.fixtures.CheckoutFlowMetadata
 com.flagzen.acceptance.fixtures.DarkModeMetadata
 com.flagzen.acceptance.fixtures.PaymentMethodMetadata
+com.flagzen.acceptance.fixtures.PaymentRetryMetadata
 com.flagzen.acceptance.fixtures.RetryStrategyMetadata
 com.flagzen.acceptance.fixtures.RateLimiterMetadata
 com.flagzen.acceptance.fixtures.SamplingStrategyMetadata
 com.flagzen.acceptance.fixtures.PricingTierMetadata
 com.flagzen.acceptance.fixtures.ShippingMethodMetadata
+com.flagzen.acceptance.fixtures.LegacyInvoiceFormatMetadata
+com.flagzen.acceptance.fixtures.YearEndStatementsMetadata

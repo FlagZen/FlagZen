@@ -18,7 +18,7 @@ Use LaunchDarkly as your FlagZen flag source with native typed resolution and fu
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-launchdarkly:1.2.0")
+    implementation("com.flagzen:flagzen-launchdarkly:2.0.0")
 }
 ```
 
@@ -38,7 +38,7 @@ Wrap the client with `LaunchDarklyFlagProvider`:
 
 ```java
 FlagProvider provider = LaunchDarklyFlagProvider.create(ldClient);
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 ```
 

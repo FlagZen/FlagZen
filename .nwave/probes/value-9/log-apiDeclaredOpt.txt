@@ -1,0 +1,10 @@
+src/apiDeclared/com/example/api/PlanTier.java:8: error: Feature "plan-tier" uses REQUIRED fallback but variant BASIC has no implementation.
+public interface PlanTier {
+       ^
+src/apiDeclared/com/example/api/PlanTier.java:8: error: Feature "plan-tier" uses REQUIRED fallback but variant PREMIUM has no implementation.
+public interface PlanTier {
+       ^
+warning: The following options were not recognized by any processor: '[flagzen.crossModuleVariants]'
+2 errors
+1 warning
+exit=1

@@ -1,0 +1,1 @@
+Note: PROBE target=com.example.legacy.LegacyCheckout kind=INTERFACE hasFeature=true flagKey=legacy-checkout

@@ -7,18 +7,26 @@ import com.flagzen.acceptance.fixtures.CheckoutFlowMetadata;
 import com.flagzen.acceptance.fixtures.DefaultCheckout;
 import com.flagzen.acceptance.fixtures.ShippingMethod;
 import com.flagzen.acceptance.fixtures.ShippingMethodMetadata;
+import com.flagzen.spi.DispatchEvent;
+import com.flagzen.spi.DispatchHook;
+import com.flagzen.spi.DispatchOutcome;
 import com.flagzen.spi.FlagProvider;
+import com.flagzen.spi.HookFailureHandler;
 import com.flagzen.spring.FlagZenAutoConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.NoUniqueBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -149,6 +157,7 @@ class SpringAutoConfigurationTest {
                         assertThat(context).hasFailed();
                         assertThat(context.getStartupFailure())
                                 .rootCause()
+                                .isInstanceOf(NoUniqueBeanDefinitionException.class)
                                 .hasMessageContaining("FlagProvider");
                     });
         }
@@ -400,6 +409,63 @@ class SpringAutoConfigurationTest {
     }
 
     // ==================================================================================
+    // hook bean injection (D8: ObjectProvider<DispatchHook> + optional HookFailureHandler)
+    // ==================================================================================
+
+    @Nested
+    @DisplayName("Hook Bean Injection")
+    class HookBeanInjection {
+
+        @Test
+        @DisplayName("DispatchHook beans receive dispatch events from the auto-configured dispatcher")
+        void hookBeansReceiveDispatchEvents() {
+            contextRunner
+                    .withUserConfiguration(ClassicFlagProviderConfig.class, RecordingHookConfig.class)
+                    .run(context -> {
+                        CheckoutFlow checkoutFlow = context.getBean(CheckoutFlow.class);
+                        checkoutFlow.execute();
+
+                        RecordingHook hook = context.getBean(RecordingHook.class);
+                        assertThat(hook.events).hasSize(1);
+                        DispatchEvent event = hook.events.get(0);
+                        assertThat(event.featureKey()).isEqualTo("checkout-flow");
+                        assertThat(event.outcome()).isEqualTo(DispatchOutcome.RESOLVED);
+                        assertThat(event.variantValue()).isEqualTo("CLASSIC");
+                    });
+        }
+
+        @Test
+        @DisplayName("Spring @Order defines hook registration order, not bean declaration order")
+        void springOrderDefinesHookRegistrationOrder() {
+            contextRunner
+                    .withUserConfiguration(ClassicFlagProviderConfig.class, OrderedHooksConfig.class)
+                    .run(context -> {
+                        CheckoutFlow checkoutFlow = context.getBean(CheckoutFlow.class);
+                        checkoutFlow.execute();
+
+                        OrderedHooksConfig config = context.getBean(OrderedHooksConfig.class);
+                        assertThat(config.arrivals).containsExactly("first", "second");
+                    });
+        }
+
+        @Test
+        @DisplayName("Optional HookFailureHandler bean receives failures of throwing hooks")
+        void hookFailureHandlerBeanReceivesHookFailures() {
+            contextRunner
+                    .withUserConfiguration(ClassicFlagProviderConfig.class, FailingHookConfig.class)
+                    .run(context -> {
+                        CheckoutFlow checkoutFlow = context.getBean(CheckoutFlow.class);
+                        // Dispatch survives the throwing hook (ADR-027 isolation).
+                        assertThat(checkoutFlow.execute()).isEqualTo("ClassicCheckout");
+
+                        CapturingFailureHandler handler = context.getBean(CapturingFailureHandler.class);
+                        assertThat(handler.failures).hasSize(1);
+                        assertThat(handler.failures.get(0)).isInstanceOf(IllegalStateException.class);
+                    });
+        }
+    }
+
+    // ==================================================================================
     // Configuration classes
     // ==================================================================================
 
@@ -507,6 +573,66 @@ class SpringAutoConfigurationTest {
         @Bean
         FlagProvider flagProvider() {
             return key -> Optional.of("OVERRIDE");
+        }
+    }
+
+    @Configuration
+    static class RecordingHookConfig {
+        @Bean
+        RecordingHook recordingHook() {
+            return new RecordingHook();
+        }
+    }
+
+    static class RecordingHook implements DispatchHook {
+        final List<DispatchEvent> events = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void onDispatch(DispatchEvent event) {
+            events.add(event);
+        }
+    }
+
+    @Configuration
+    static class OrderedHooksConfig {
+        final List<String> arrivals = new CopyOnWriteArrayList<>();
+
+        // Declared out of @Order sequence on purpose: without @Order-driven ordering
+        // the declaration order would notify "second" first.
+        @Bean
+        @Order(2)
+        DispatchHook secondHook() {
+            return event -> arrivals.add("second");
+        }
+
+        @Bean
+        @Order(1)
+        DispatchHook firstHook() {
+            return event -> arrivals.add("first");
+        }
+    }
+
+    @Configuration
+    static class FailingHookConfig {
+        @Bean
+        DispatchHook failingHook() {
+            return event -> {
+                throw new IllegalStateException("hook sink unavailable");
+            };
+        }
+
+        @Bean
+        CapturingFailureHandler capturingFailureHandler() {
+            return new CapturingFailureHandler();
+        }
+    }
+
+    static class CapturingFailureHandler implements HookFailureHandler {
+        final List<Throwable> failures = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void onHookFailure(DispatchHook hook, DispatchEvent event, Throwable failure) {
+            failures.add(failure);
         }
     }
 

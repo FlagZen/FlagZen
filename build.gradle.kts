@@ -37,8 +37,18 @@ subprojects {
         }
     }
 
-    // Only publish library modules, not acceptance tests or examples
-    val isPublishable = project.name != "flagzen-acceptance-tests" && project.name != "flagzen-examples"
+    // Only publish library modules, not acceptance tests, examples, or benchmarks
+    val nonPublishable = setOf(
+        "flagzen-acceptance-tests",
+        "fixtures-api",
+        "fixtures-impl-a",
+        "fixtures-ordered-api",
+        "fixtures-ordered-impl",
+        "fixtures-conditioned-impl",
+        "flagzen-examples",
+        "flagzen-benchmarks"
+    )
+    val isPublishable = project.name !in nonPublishable
 
     if (isPublishable) {
         apply(plugin = "info.solidsoft.pitest")

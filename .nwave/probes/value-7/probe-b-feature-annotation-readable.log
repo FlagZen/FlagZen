@@ -1,0 +1,5 @@
+Note: [PROBE-B] variant element = probe.impl.TwoIsStreamlined  intValue.length=1  value.length=0
+Note: [PROBE-B] target element = probe.api.TypedCheckout  kind=INTERFACE  fromSourceRound=false
+Note: [PROBE-B] MEASURED: @Feature readable from classpath element: value=typed-checkout type=INT fallback=EXCEPTION
+Note: [PROBE-B] variant interfaces = probe.api.TypedCheckout
+Note: [PROBE-B] enclosing package of variant = probe.impl

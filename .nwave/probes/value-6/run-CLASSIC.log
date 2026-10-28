@@ -1,0 +1,4 @@
+MERGED MAP KEYS HANDED TO createProxy: [CLASSIC, STREAMLINED]
+PROXY CONSTRUCTED WITHOUT ANY DIAGNOSTIC: FlagZenProxy[ordered-checkout]
+DISPATCH RESULT for flag 'CLASSIC': classic
+FeatureMetadata PUBLIC MEMBERS: [createProxy, createProxy, defaultVariantSupplier, fallbackStrategy, featureType, flagKey, metadataVersion, variantSuppliers]

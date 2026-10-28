@@ -30,7 +30,7 @@ public class StreamlinedCheckout implements CheckoutFlow {
     public String execute() { return "streamlined"; }
 }
 
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 ```
 

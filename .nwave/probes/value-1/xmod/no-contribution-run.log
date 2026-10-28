@@ -1,0 +1,13 @@
+metadata discovered: [interface com.example.api.CheckoutFlow]
+contributions discovered: 0
+own variantSuppliers (api module): []
+merged variant keys: []
+Exception in thread "main" java.lang.reflect.InvocationTargetException
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:119)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at com.example.run.MergeProbe.main(MergeProbe.java:46)
+Caused by: com.flagzen.UnmatchedVariantException: No variant matches flag value 'STREAMLINED' for key 'checkout-flow'. Known variants: 
+	at com.example.api.CheckoutFlow_FlagZenProxy.resolveVariant(CheckoutFlow_FlagZenProxy.java:57)
+	at com.example.api.CheckoutFlow_FlagZenProxy.execute(CheckoutFlow_FlagZenProxy.java:62)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	... 2 more

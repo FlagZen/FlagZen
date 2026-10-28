@@ -27,7 +27,7 @@ api.setProviderAndWait(new MyOpenFeatureProvider());
 // Bridge to FlagZen
 Client client = api.getClient();
 FlagProvider provider = new OpenFeatureFlagProvider(client);
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
 ## API Overview

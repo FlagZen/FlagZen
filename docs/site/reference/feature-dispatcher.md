@@ -45,13 +45,12 @@ Resolves a feature interface to a dispatch proxy implementing that interface.
 **Exceptions**
 
 - `IllegalArgumentException`: if `featureType` is null
-- `NoProviderException`: if no `FlagProvider` is available
 - `UnmatchedVariantException`: if no variant matches and `fallback = FallbackStrategy.EXCEPTION`
 
 **Example**
 
 ```java
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(flagProvider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider));
 
 // First call: proxy created and cached
 CheckoutFlow flow1 = dispatcher.resolve(CheckoutFlow.class);
@@ -99,7 +98,7 @@ Resolves a feature interface to a dispatch proxy using a provided evaluation con
 **Example**
 
 ```java
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(flagProvider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(flagProvider));
 
 EvaluationContext context = EvaluationContext.builder()
     .targetingKey("user-7291")
@@ -116,24 +115,164 @@ String result = flow.execute(); // provider can make targeted decision based on 
 
 ### Factory Methods
 
-**`FeatureDispatcher.withProvider(FlagProvider provider)`**
+**`FlagZen.dispatcher(Consumer<FlagZenConfiguration> configurer)`**
 
-Creates a dispatcher with an explicit flag provider.
+Creates a dispatcher with an explicit flag provider. This is the only way to create a dispatcher.
 
 ```java
 FlagProvider provider = new InMemoryFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
-**`FeatureDispatcher.discover()`**
+FlagZen does not discover a `FlagProvider` on its own. You always pass one with `provider(...)`. If the configuration sets no provider, `FlagZen.dispatcher` throws `FlagZenException` ("No FlagProvider configured. Call provider() on FlagZenConfiguration."). Generated `FeatureMetadata` is the only thing discovered via `ServiceLoader`.
 
-Creates a dispatcher using the first `FlagProvider` discovered via `ServiceLoader`.
+### Hooks and Failure Handling (v2.0.0)
+
+**`FlagZen.dispatcher(Consumer<FlagZenConfiguration> configurer)`**
+
+Creates a dispatcher from a configuration lambda. Besides the provider, the configuration registers dispatch hooks and a hook-failure handler.
+
+| Method | Description |
+| --- | --- |
+| `provider(FlagProvider)` | Sets the flag provider. Required |
+| `hook(DispatchHook)` | Registers a hook. Throws `NullPointerException` for `null`. May be called repeatedly |
+| `hookFailureHandler(HookFailureHandler)` | Replaces the default failure handler. Throws `NullPointerException` for `null` |
 
 ```java
-FeatureDispatcher dispatcher = FeatureDispatcher.discover();
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
+        .provider(provider)
+        .hook(first)
+        .hook(second)
+        .hookFailureHandler((hook, event, failure) -> failures.add(failure)));
 ```
 
-If no provider is found, throws `NoProviderException`.
+**Hook SPI types** (package `com.flagzen.spi`, module `flagzen-core`):
+
+| Type | Description |
+| --- | --- |
+| `DispatchHook` | Functional interface: `void onDispatch(DispatchEvent event)` |
+| `DispatchEvent` | Record: `featureKey`, `outcome`, `variantValue` (non-null only for `RESOLVED`), `rawFlagValue` (nullable, unbounded cardinality) |
+| `DispatchOutcome` | Enum: `RESOLVED`, `DEFAULT_VARIANT`, `NOOP_FALLBACK`, `UNMATCHED_VALUE`, `FLAG_MISSING`. May gain constants in minor releases |
+| `HookFailureHandler` | Functional interface: `void onHookFailure(DispatchHook hook, DispatchEvent event, Throwable failure)` |
+
+**Delivery contract**:
+
+- One event per proxy method call, delivered to every registered hook in registration order
+- Synchronous, on the dispatching thread. The hook set is fixed once the dispatcher is built
+- Hooks observe only. They cannot change the served variant
+- A throwing hook never alters dispatch. The failure goes to the `HookFailureHandler`, and the remaining hooks still receive the event
+- The default handler logs at `WARNING` through `System.Logger` named `com.flagzen.hooks`
+- A throwing handler is swallowed. A `VirtualMachineError` from a hook or a handler propagates to the caller
+
+See [How to Observe and Analyze Flag Usage with Hooks](../how-to/hooks.md) and [`flagzen-hooks`](modules.md#flagzen-hooks) for ready-made statistics consumers.
+
+### Startup Completeness Report
+
+Constructing a dispatcher assembles the feature catalog: the generated metadata on the
+classpath plus the variants other modules contribute to it. While it does so, FlagZen
+checks every feature whose metadata reports its declared variant values against the
+assembled variant map, and logs **one `WARNING` per incomplete feature** through
+`System.Logger("com.flagzen")`:
+
+```text
+WHAT: flag 'cross-module-checkout' (feature com.example.CrossModuleCheckout) declares the
+variant value(s) CLASSIC, PREMIUM, which no module on this classpath implements;
+implemented: STREAMLINED.
+WHY: ...
+HOW: write a @Variant in any module for each value listed above, or give the feature a
+@DefaultVariant to answer for them, or remove the value from the Variant enum when nothing
+is meant to serve it.
+```
+
+Both lists are in the order the feature's `Variant` enum declares them, and together they
+account for every declared value.
+
+The report is **additive**, with one exception. Startup is not refused, the variant map
+is unchanged, and a reported value still dispatches exactly as the feature's fallback
+strategy says — an `UnmatchedVariantException` when that value is active. It exists so the
+gap is visible at startup rather than at the first dispatch that selects it, which matters
+once a feature's variants may be compiled in another module.
+
+The exception: a `REQUIRED` feature that has
+[declared itself cross-module](annotations.md#cross-module-variants) promised that every
+declared value is served, and its own build could no longer check that. Such a feature
+with no default is **refused** with `FlagZenException` instead of reported, in the same
+words. Several such features are reported in one refusal, sorted by feature type.
+
+The check reads each reported feature's own variant map when the catalog is built.
+Generated metadata answers with a constant map, so this is exact for it; hand-written
+metadata that fills its map in later can be reported, or refused, on the incomplete map.
+
+A feature is **skipped without a record** when:
+
+- its metadata reports no declared variant values — metadata generated by FlagZen
+  &lt;= 1.1.x, or hand-written metadata. The runtime does not know what such a feature
+  declares, so it asserts nothing about it; or
+- it has a `@DefaultVariant`, its own or contributed from another module, which answers
+  for any value no variant claims. This mirrors the compile-time coverage check, which is
+  silent for the same reason.
+
+The report is emitted once per catalog build and is not deduplicated across the process,
+so an application that constructs two dispatchers — Spring registering proxies and then
+building a dispatcher, for instance — sees it twice. The same holds for every refusal below:
+each catalog build evaluates all of them, and in a Spring application the first one is
+met while proxy bean definitions are registered, so it surfaces as a context startup
+failure. Visibility depends on the host's
+logging configuration: a configuration that routes `com.flagzen` below `WARNING`
+suppresses it, as it does FlagZen's other startup warnings.
+
+### Startup Refusals
+
+Building the catalog refuses a classpath that cannot dispatch correctly, before any proxy
+exists. Each refusal is one `FlagZenException` that lists every problem of its kind,
+sorted, so its text does not depend on classpath order:
+
+| Refused when                                                                    |
+| ------------------------------------------------------------------------------- |
+| Two differently named `FeatureMetadata` classes describe one feature            |
+| A contribution targets a feature compiled by an older FlagZen (see below)       |
+| A contribution targets a condition-ordered feature, or declares its own order   |
+| A contributed key is not the canonical form of the feature's value type         |
+| Two classes claim one variant value of a feature                                |
+| A contributed value is not in the feature's `Variant` enum, or is null          |
+| More than one class claims a feature's default                                  |
+| A `REQUIRED` feature declared cross-module still has an unimplemented value     |
+
+### Startup Refusal: a Contributed Variant Whose Target Module Is Too Old
+
+**Any module whose `@Feature` a variant in another module contributes to must be compiled
+with FlagZen 2.0.0 or later.** This is the one requirement to check before you move a
+variant across a module boundary: the feature's module, not only the contributing one.
+
+Metadata generated before 2.0.0 cannot report its declared variant values, its value type,
+or whether it dispatches by condition order — the facts every cross-module check reads.
+Constructing a dispatcher over such a target plus a contribution aimed at it therefore
+throws `FlagZenException` instead of merging:
+
+```text
+WHAT: 1 variant(s) contributed from another module target a feature whose own module was
+compiled by an older FlagZen:
+  1. com.example.LegacyCheckout (flag 'legacy-checkout') <- impl.StreamlinedLegacyCheckout,
+     value(s) STREAMLINED: the target's metadata reports version 2, below version 3
+WHY: ...
+HOW: recompile the module owning each feature listed above with FlagZen 2.0.0 or later ...
+```
+
+The refusal is raised while the catalog is assembled, before any proxy exists, so the
+application is never handed a dispatcher built on a contribution nothing could check.
+Every stale target on the classpath is reported in **one** numbered refusal, sorted by
+feature then contributing class, so a half-finished upgrade is one piece of work rather
+than one restart per module — and the text is byte-identical whatever order the classpath
+is read in.
+
+The check is evaluated **per contribution, never per feature**. A feature compiled by an
+older FlagZen that no other module contributes to keeps dispatching its own variants
+exactly as it did; nothing about upgrading FlagZen itself requires recompiling it.
+
+Hand-written `FeatureMetadata` states its own `metadataVersion()`. If it claims 3 without
+implementing the version-3 methods, contributions to it are admitted and the cross-module
+checks silently read empty answers — keeping that number truthful is the author's
+obligation.
 
 ## Proxy Behavior
 
@@ -158,7 +297,7 @@ public class PremiumCheckout implements CheckoutFlow {
 }
 
 FlagProvider provider = new InMemoryFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 
 provider.set("checkout-flow", "CLASSIC");
@@ -200,6 +339,7 @@ The `FallbackStrategy` enum on `@Feature` determines what happens when no varian
 |       Strategy        |                                   Behavior                                   |
 | --------------------- | ---------------------------------------------------------------------------- |
 | `EXCEPTION` (default) | Throw `UnmatchedVariantException`                                            |
+| `REQUIRED`            | Throw `UnmatchedVariantException`; the build checks every value is covered   |
 | `NOOP`                | Return default value (null for objects, 0 for primitives, false for boolean) |
 
 The proxy is not aware of the strategy -- the generated proxy code handles it.
@@ -235,16 +375,16 @@ public class ClassicCheckout implements CheckoutFlow {
 }
 
 FlagProvider provider = new InMemoryFlagProvider();
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 
 provider.set("checkout-flow", "UNKNOWN");
 flow.execute(); // throws UnmatchedVariantException
 ```
 
-### `NoProviderException`
+### `FlagZenException`
 
-Thrown when no `FlagProvider` is available (e.g., when using `discover()` with no providers on classpath).
+Thrown by `FlagZen.dispatcher(...)` when the configuration sets no `FlagProvider`.
 
 ## Integration
 
@@ -290,3 +430,4 @@ class CheckoutTest {
 - `FlagProvider` — pluggable flag value source
 - `EvaluationContext` — context for targeted resolution
 - `ContextAccessor` — ambient context source SPI
+- `DispatchHook` — dispatch observation SPI ([how-to](../how-to/hooks.md))

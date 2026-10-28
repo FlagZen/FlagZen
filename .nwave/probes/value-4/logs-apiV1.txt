@@ -1,0 +1,13 @@
+src/apiV1/com/probe/api/Checkout.java:6: warning: [flagzen] Checkout.Variant.CLASSIC has no @Variant implementation (implemented: )
+public interface Checkout {
+       ^
+src/apiV1/com/probe/api/Checkout.java:6: warning: [flagzen] Checkout.Variant.STREAMLINED has no @Variant implementation (implemented: )
+public interface Checkout {
+       ^
+src/apiV1/com/probe/api/Checkout.java:6: warning: [flagzen] Checkout.Variant.PREMIUM has no @Variant implementation (implemented: )
+public interface Checkout {
+       ^
+src/apiV1/com/probe/api/Checkout.java:6: warning: [flagzen] Checkout.Variant.LEGACY has no @Variant implementation (implemented: )
+public interface Checkout {
+       ^
+4 warnings

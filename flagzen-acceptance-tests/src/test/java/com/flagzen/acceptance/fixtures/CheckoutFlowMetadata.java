@@ -1,6 +1,7 @@
 package com.flagzen.acceptance.fixtures;
 
 import com.flagzen.FallbackStrategy;
+import com.flagzen.internal.DispatchHookNotifier;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
 
@@ -70,6 +71,19 @@ public class CheckoutFlowMetadata implements FeatureMetadata<CheckoutFlow> {
     public CheckoutFlow createProxy(FlagProvider flagProvider,
                                     Map<String, Supplier<CheckoutFlow>> variants,
                                     Supplier<CheckoutFlow> defaultVariant) {
-        return new CheckoutFlowProxy(flagProvider, variants, defaultVariant);
+        return createProxy(flagProvider, variants, defaultVariant, DispatchHookNotifier.NOOP);
+    }
+
+    @Override
+    public CheckoutFlow createProxy(FlagProvider flagProvider,
+                                    Map<String, Supplier<CheckoutFlow>> variants,
+                                    Supplier<CheckoutFlow> defaultVariant,
+                                    DispatchHookNotifier notifier) {
+        return new CheckoutFlowProxy(flagProvider, variants, defaultVariant, notifier);
+    }
+
+    @Override
+    public int metadataVersion() {
+        return 2;
     }
 }

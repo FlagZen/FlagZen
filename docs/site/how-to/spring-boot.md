@@ -107,7 +107,7 @@ public class FlagsConfig {
 
     @Bean
     public FeatureDispatcher featureDispatcher(FlagProvider provider) {
-        return FeatureDispatcher.withProvider(provider);
+        return FlagZen.dispatcher(c -> c.provider(provider));
     }
 }
 ```

@@ -1,0 +1,4 @@
+SEEN metadata=com.example.legacy.LegacyCheckoutMetadata feature=com.example.legacy.LegacyCheckout metadataVersion=2 ownVariants=[CLASSIC]
+TODAY flag=CLASSIC dispatch=classic
+MERGED-NO-CHECK flag=CLASSIC dispatch=classic
+TARGET metadataVersion=2

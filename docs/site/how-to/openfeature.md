@@ -41,7 +41,7 @@ Get an OpenFeature `Client` and wrap it with `OpenFeatureFlagProvider`:
 ```java
 Client client = api.getClient();
 FlagProvider provider = new OpenFeatureFlagProvider(client);
-FeatureDispatcher dispatcher = FeatureDispatcher.withProvider(provider);
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 ```
 

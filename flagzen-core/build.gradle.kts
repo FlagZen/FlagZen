@@ -12,4 +12,5 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("com.google.testing.compile:compile-testing:0.23.0")
     testImplementation("org.assertj:assertj-core:3.27.3")
+    testImplementation("com.tngtech.archunit:archunit-junit5:1.4.1")
 }

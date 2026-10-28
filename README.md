@@ -93,6 +93,7 @@ FlagZen passes evaluation context (user ID, attributes) through to your provider
 | `flagzen-openfeature` | OpenFeature SDK adapter |
 | `flagzen-launchdarkly` | LaunchDarkly Java Server SDK adapter |
 | `flagzen-togglz` | Togglz feature toggle adapter |
+| `flagzen-hooks` | Usage statistics, dead-flag detection, and hotspot ranking on top of the `DispatchHook` SPI |
 
 ## Module Documentation
 
@@ -106,6 +107,7 @@ Each module has its own README with installation, usage, and API details:
 - [flagzen-openfeature](flagzen-openfeature/README.md) -- OpenFeature SDK adapter
 - [flagzen-launchdarkly](flagzen-launchdarkly/README.md) -- LaunchDarkly Java Server SDK adapter
 - [flagzen-togglz](flagzen-togglz/README.md) -- Togglz feature toggle adapter
+- [flagzen-hooks](flagzen-hooks/README.md) -- usage statistics, dead-flag detection, hotspot ranking
 - [flagzen-examples](flagzen-examples/README.md) -- runnable examples (not published to Maven Central)
 
 ## Typed Dispatch

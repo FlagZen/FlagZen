@@ -347,7 +347,7 @@ class TypedConditionDispatchTest {
                 import com.flagzen.Condition;
                 import com.flagzen.Variant;
 
-                @Variant(booleanValue = "true", of = AuditMode.class,
+                @Variant(booleanValue = true, of = AuditMode.class,
                          when = @Condition(matches = IsEnabled.class),
                          order = 1)
                 public class FullAudit implements AuditMode {

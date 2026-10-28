@@ -28,6 +28,7 @@ import static com.google.testing.compile.Compiler.javac;
 public class CompileTimeSteps {
 
     private static final String PACKAGE = "com.example";
+    private static final String FLAGZEN_WARNING_MARKER = "[flagzen]";
 
     private String featureInterfaceName;
     private String flagKey;
@@ -568,5 +569,72 @@ public class CompileTimeSteps {
             return "";
         }
         return "    enum Variant { " + String.join(", ", variantEnumValues) + " }\n";
+    }
+
+    // --- Slice-07 (US-6): unused-variant compile warnings ---
+
+    @Given("CheckoutFlow declares Variant enum CLASSIC, STREAMLINED, PREMIUM with NOOP fallback")
+    public void checkoutFlowDeclaresVariantEnumWithNoopFallback() {
+        addCheckoutFlowWithVariantEnum("NOOP");
+    }
+
+    @Given("only CLASSIC and STREAMLINED have variant implementations")
+    public void onlyClassicAndStreamlinedHaveVariantImplementations() {
+        aVariantImplementingForValue("ClassicCheckout", "CheckoutFlow", "CLASSIC");
+        aVariantImplementingForValue("StreamlinedCheckout", "CheckoutFlow", "STREAMLINED");
+    }
+
+    @Given("all CheckoutFlow.Variant values have variant implementations")
+    public void allCheckoutFlowVariantValuesHaveVariantImplementations() {
+        addCheckoutFlowWithVariantEnum("NOOP");
+        aVariantImplementingForValue("ClassicCheckout", "CheckoutFlow", "CLASSIC");
+        aVariantImplementingForValue("StreamlinedCheckout", "CheckoutFlow", "STREAMLINED");
+        aVariantImplementingForValue("PremiumCheckout", "CheckoutFlow", "PREMIUM");
+    }
+
+    @Given("CheckoutFlow uses FallbackStrategy.REQUIRED and PREMIUM has no implementation")
+    public void checkoutFlowUsesRequiredFallbackAndPremiumHasNoImplementation() {
+        addCheckoutFlowWithVariantEnum("REQUIRED");
+        aVariantImplementingForValue("ClassicCheckout", "CheckoutFlow", "CLASSIC");
+        aVariantImplementingForValue("StreamlinedCheckout", "CheckoutFlow", "STREAMLINED");
+    }
+
+    @When("Marco compiles the project")
+    public void marcoCompilesTheProject() {
+        theProjectCompiles();
+    }
+
+    @Then("a warning names CheckoutFlow.Variant.PREMIUM and lists the implemented values")
+    public void aWarningNamesPremiumAndListsTheImplementedValues() {
+        assertThat(compilation).hadWarningContaining(
+                FLAGZEN_WARNING_MARKER + " CheckoutFlow.Variant.PREMIUM has no @Variant implementation "
+                        + "(implemented: CLASSIC, STREAMLINED)");
+    }
+
+    @Then("no flagzen warning is emitted")
+    public void noFlagzenWarningIsEmitted() {
+        assertThat(compilation).succeeded();
+        assertNoFlagzenWarningEmitted();
+    }
+
+    @Then("compilation fails with the existing missing-variant error, not a warning")
+    public void compilationFailsWithTheExistingMissingVariantErrorNotAWarning() {
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorContaining("REQUIRED");
+        assertThat(compilation).hadErrorContaining("PREMIUM");
+        assertThat(compilation).hadErrorContaining("has no implementation");
+        assertNoFlagzenWarningEmitted();
+    }
+
+    private void assertNoFlagzenWarningEmitted() {
+        org.assertj.core.api.Assertions.assertThat(compilation.warnings())
+                .noneMatch(warning -> warning.getMessage(null).contains(FLAGZEN_WARNING_MARKER));
+    }
+
+    private void addCheckoutFlowWithVariantEnum(String fallback) {
+        this.fallbackStrategy = fallback;
+        this.variantEnumValues = List.of("CLASSIC", "STREAMLINED", "PREMIUM");
+        this.featureKeyMap.put("CheckoutFlow", "checkout-flow");
+        ensureFeatureSourceExists("CheckoutFlow");
     }
 }

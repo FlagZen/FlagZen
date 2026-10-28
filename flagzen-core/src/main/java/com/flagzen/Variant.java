@@ -25,8 +25,13 @@ public @interface Variant {
     /** The double variant value that activates this implementation, with approximate matching. */
     CloseTo[] doubleValue() default {};
 
-    /** The boolean variant value that activates this implementation. Empty string means not set. */
-    String booleanValue() default "";
+    /**
+     * The boolean variant value that activates this implementation, for a
+     * {@link FeatureType#BOOLEAN} feature. Empty means not set; Java annotations cannot
+     * default a {@code boolean} to "absent", so an array carries that distinction, exactly
+     * as for {@link #intValue()} and {@link #longValue()}. Write {@code booleanValue = true}.
+     */
+    boolean[] booleanValue() default {};
 
     /** The feature interface this variant belongs to. */
     Class<?> of() default void.class;

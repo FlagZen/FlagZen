@@ -1,0 +1,49 @@
+schema_version: 1
+
+persona:
+  name: "Backend Java Developer"
+  role: "Senior backend developer using feature flags in production"
+  description: >
+    The primary FlagZen persona (lean-canvas.md primary segment: backend Java
+    devs using feature flags in production; secondary: devs who value type
+    safety and compile-time checks). Manages flag lifecycles across services,
+    often with 2+ flag sources (e.g. LaunchDarkly for product flags, env vars
+    for infrastructure). Frustrated by provider lock-in, if/else conditional
+    sprawl, and disproportionate test setup for flag-dependent code.
+  goals:
+    - "Manage flag lifecycle with minimal coupling to a specific provider"
+    - "Catch flag configuration errors before runtime"
+    - "Test flag-dependent code with trivial setup"
+  # Named instances used across old-model journey and user-story artifacts.
+  # These are illustrative stand-ins from DISCUSS, not interviewed users
+  # (discover evidence basis was ecosystem analysis, not direct interviews).
+  named_instances:
+    - name: "Marco Pellegrini"
+      source: "journeys/developer-integration.yaml, journeys/flag-observability.yaml, flagzen user-stories"
+      detail: "Senior Java developer, 8 years experience, fintech, manages 15+ flags across checkout/payment/onboarding, uses LaunchDarkly + env vars, values type safety"
+    - name: "Kenji Tanaka"
+      source: "journeys/env-provider-integration.yaml, eval-context.yaml, condition-predicates.yaml"
+      detail: "Backend developer deploying 12-factor apps to Kubernetes; also appears as senior Java developer at a SaaS company using FlagZen polymorphic dispatch and integrating context support"
+    - name: "Kenji Nakamura"
+      source: "journeys/multi-value-variant.yaml"
+      detail: "Senior Java developer maintaining a checkout service with 12 feature flags"
+    - name: "Carlos Mendes"
+      source: "journeys/typed-dispatch.yaml"
+      detail: "Senior Java developer using FlagZen for polymorphic dispatch"
+    - name: "Mei Chen"
+      source: "journeys/typed-dispatch.yaml"
+      detail: "Java developer with boolean/double flags"
+    - name: "Ricardo Alves"
+      source: "journeys/openfeature-adapter.yaml"
+      detail: "Senior Java developer using OpenFeature + Flagd"
+    - name: "Rafael Oliveira"
+      source: "journeys/spring-integration.yaml"
+      detail: "Senior backend developer, fintech startup, Spring Boot microservices"
+
+changelog:
+  - date: "2026-07-03"
+    feature: "flagzen-hooks"
+    change: "Marco Pellegrini reused as primary developer instance in journeys/flag-observability.yaml (flag hygiene: usage stats, dead flags, compile-time unused-variant warnings)."
+  - date: "2026-07-03"
+    feature: "ssot-bootstrap"
+    change: "Extracted primary developer persona from lean-canvas.md customer segments and consolidated the seven named journey personas from old-model discuss/ artifacts. Note: 'Kenji Tanaka' is described differently across three journeys, and 'Mei Chen' (typed-dispatch) vs 'Mei-Lin Chen' (env platform engineer) are near-duplicates -- treated as distinct named instances as written in the sources."
