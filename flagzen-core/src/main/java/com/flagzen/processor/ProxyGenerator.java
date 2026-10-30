@@ -34,7 +34,13 @@ import java.util.stream.Collectors;
  */
 final class ProxyGenerator {
 
-    JavaFile generateProxy(FeatureModel model) {
+    /**
+     * Generates the feature's proxy.
+     *
+     * @param model the feature's compile-time model
+     * @param classNames resolves the variant and predicate classes the proxy instantiates
+     */
+    JavaFile generateProxy(FeatureModel model, ClassNames classNames) {
         ClassName interfaceType = model.interfaceType();
         ClassName flagProviderType = ClassName.get(FlagProvider.class);
         ClassName supplierOfFeature = ClassName.get(Supplier.class);
@@ -45,7 +51,7 @@ final class ProxyGenerator {
                 .addSuperinterface(interfaceType);
 
         if (model.hasOrderedDispatch()) {
-            buildOrderedDispatchProxy(proxyBuilder, model, interfaceType, flagProviderType, supplierType);
+            buildOrderedDispatchProxy(proxyBuilder, model, flagProviderType, supplierType, classNames);
         } else {
             buildMapBasedProxy(proxyBuilder, model, interfaceType, flagProviderType, supplierType);
         }
@@ -103,8 +109,8 @@ final class ProxyGenerator {
     }
 
     private void buildOrderedDispatchProxy(TypeSpec.Builder proxyBuilder, FeatureModel model,
-                                            ClassName interfaceType, ClassName flagProviderType,
-                                            ParameterizedTypeName supplierType) {
+                                            ClassName flagProviderType,
+                                            ParameterizedTypeName supplierType, ClassNames classNames) {
         TypeName predicateType = predicateTypeForFeature(model.featureType());
 
         // Fields: flagProvider, defaultVariant, fallbackStrategy (common)
@@ -137,7 +143,7 @@ final class ProxyGenerator {
             proxyBuilder.addField(FieldSpec.builder(supplierType, supplierFieldName, Modifier.PRIVATE, Modifier.FINAL).build());
             ctorBuilder.addStatement("this.$L = ($T) $T::new",
                     supplierFieldName, supplierType,
-                    ClassName.bestGuess(variant.qualifiedClassName()));
+                    classNames.of(variant.qualifiedClassName()));
 
             // Predicate field (only for condition-based variants)
             if (variant.condition() != null) {
@@ -145,7 +151,7 @@ final class ProxyGenerator {
                 proxyBuilder.addField(FieldSpec.builder(predicateType, predFieldName, Modifier.PRIVATE, Modifier.FINAL).build());
                 ctorBuilder.addStatement("this.$L = new $T()",
                         predFieldName,
-                        ClassName.bestGuess(variant.condition().predicateClassName()));
+                        classNames.of(variant.condition().predicateClassName()));
             }
         }
 

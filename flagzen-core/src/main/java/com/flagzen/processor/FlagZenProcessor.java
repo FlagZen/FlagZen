@@ -489,14 +489,15 @@ public class FlagZenProcessor extends AbstractProcessor {
 
     private void generateCode(FeatureModel model, TypeElement featureElement) {
         try {
-            proxyGenerator.generateProxy(model)
+            ClassNames classNames = new ClassNames(processingEnv.getElementUtils());
+            proxyGenerator.generateProxy(model, classNames)
                     .writeTo(processingEnv.getFiler());
             // Effective accessibility is built HERE, where the processing environment holds
             // the variant types and their modifiers, and handed to the generator as an
             // input. No generator re-derives the rule.
             VariantAccessibility accessibility = new VariantAccessibility(
                     processingEnv.getElementUtils(), model.packageName());
-            metadataGenerator.generateMetadata(model, accessibility)
+            metadataGenerator.generateMetadata(model, accessibility, classNames)
                     .writeTo(processingEnv.getFiler());
             metadataClassNames.add(model.packageName() + "." + model.metadataClassName());
         } catch (IOException e) {
