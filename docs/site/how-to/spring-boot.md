@@ -88,9 +88,8 @@ public class ProdFlagsConfig {
 public class TestFlagsConfig {
     @Bean
     public FlagProvider flagProvider() {
-        InMemoryFlagProvider provider = new InMemoryFlagProvider();
-        provider.set("checkout-flow", "STREAMLINED");
-        return provider;
+        Map<String, String> flags = Map.of("checkout-flow", "STREAMLINED");
+        return key -> Optional.ofNullable(flags.get(key));
     }
 }
 ```

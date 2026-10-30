@@ -53,6 +53,7 @@ The contributing module depends on the API module and runs the annotation proces
 // checkout-express/build.gradle.kts
 dependencies {
     implementation(project(":checkout-api"))
+    implementation("com.flagzen:flagzen-core:2.0.0")   // the module's own source imports @Variant
     annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```

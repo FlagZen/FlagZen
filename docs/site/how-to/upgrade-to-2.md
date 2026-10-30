@@ -62,7 +62,7 @@ Delete the enum. Declare the values in the variants' typed attributes (`intValue
 
 - Two differently named `FeatureMetadata` classes for one feature, for example two
   copies of a feature module on the classpath. 1.x used whichever came first.
-- Two `@DefaultVariant` classes for one feature. 1.x picked one by source order.
+- Two `@DefaultVariant` classes for one feature. 1.x picked one without a defined order.
 
 Each refusal is a `FlagZenException` that names the classes involved. Remove the
 duplicate.

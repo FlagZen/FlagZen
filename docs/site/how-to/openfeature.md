@@ -31,7 +31,8 @@ Set up OpenFeature with your chosen backend (example uses Flagd):
 
 ```java
 OpenFeatureAPI api = OpenFeatureAPI.getInstance();
-api.setProviderAndWait(new FlagdProvider("http://localhost:8013"));
+api.setProviderAndWait(new FlagdProvider(
+    FlagdOptions.builder().host("localhost").port(8013).build()));
 ```
 
 ### 3. Bridge to FlagZen
@@ -40,7 +41,7 @@ Get an OpenFeature `Client` and wrap it with `OpenFeatureFlagProvider`:
 
 ```java
 Client client = api.getClient();
-FlagProvider provider = new OpenFeatureFlagProvider(client);
+FlagProvider provider = OpenFeatureFlagProvider.create(client);
 FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 ```
@@ -80,7 +81,8 @@ public class FlagsConfig {
     @Bean
     public FlagProvider flagProvider() {
         OpenFeatureAPI api = OpenFeatureAPI.getInstance();
-        api.setProviderAndWait(new FlagdProvider("http://localhost:8013"));
+        api.setProviderAndWait(new FlagdProvider(
+            FlagdOptions.builder().host("localhost").port(8013).build()));
         Client client = api.getClient();
         return OpenFeatureFlagProvider.create(client);
     }

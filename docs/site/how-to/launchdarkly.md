@@ -19,10 +19,11 @@ Use LaunchDarkly as your FlagZen flag source with native typed resolution and fu
 ```gradle
 dependencies {
     implementation("com.flagzen:flagzen-launchdarkly:2.0.0")
+    implementation("com.launchdarkly:launchdarkly-java-server-sdk:7.13.1")
 }
 ```
 
-The LaunchDarkly Java Server SDK is included transitively.
+`flagzen-launchdarkly` does not expose the LaunchDarkly SDK to your compile classpath. Declare the SDK yourself, because you create the `LDClient`. Use the 7.x line the adapter is built against.
 
 ### 2. Create the LaunchDarkly client
 
@@ -56,7 +57,7 @@ EvaluationContext context = EvaluationContext.builder()
 Optional<String> value = provider.getString("checkout-flow", context);
 ```
 
-The adapter maps the targeting key to `LDContext` key and attributes to custom `LDValue` fields. When no context is provided, an anonymous `LDContext` is used.
+The adapter maps the targeting key to the `LDContext` key and attributes to custom `LDValue` fields. It supports `String`, `Boolean`, `Integer`, `Long` and `Double` attribute values and skips other types with a warning. When no context is provided, an anonymous `LDContext` is used.
 
 ### 5. Use typed flag resolution (optional)
 
@@ -69,7 +70,7 @@ OptionalDouble ratio = provider.getDouble("sampling-ratio");
 OptionalLong limit = provider.getLong("rate-limit");
 ```
 
-Long values use LaunchDarkly's JSON value API, supporting the full `long` range (unlike OpenFeature which is limited to `int` range).
+Long and int values use LaunchDarkly's JSON value API. A whole number outside the `int` range (for example `5000000000`) resolves through `getLong` and is empty through `getInt`. This differs from OpenFeature, whose adapter reads integers as `int`. LaunchDarkly numbers are doubles, so whole numbers above 2^53 may lose precision (inference from the SDK's number model, not tested here).
 
 ### 6. Use with Spring Boot (optional)
 

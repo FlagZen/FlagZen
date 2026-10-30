@@ -183,7 +183,7 @@ and never reach the inner one. Use the provider above for combinations.
   `FlagContext.run(context, ...)` targets both flags with that context.
 - **Hooks.** Each proxy call emits its own `DispatchEvent`. The outer event comes first,
   then the inner one when the variant calls the inner proxy.
-- **No self-reference.** Do not resolve the outer feature inside its own variant. When the
+- **No self-reference.** Do not call the outer feature inside its own variant. When the
   flag selects that variant again, the call recurses until `StackOverflowError`.
 - **State.** A new variant instance serves each call, so keep variants stateless. Store
   shared state in the class the variant reaches through `Features`, or in the inner

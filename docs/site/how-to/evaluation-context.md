@@ -34,7 +34,7 @@ EvaluationContext context = EvaluationContext.builder()
 Pass the context to your flag provider:
 
 ```java
-FlagProvider provider = new OpenFeatureFlagProvider(client);
+FlagProvider provider = OpenFeatureFlagProvider.create(client);
 Optional<String> value = provider.getString("checkout-flow", context);
 ```
 
@@ -73,6 +73,11 @@ If you implement a custom provider, retrieve the context:
 
 ```java
 public class MyFlagProvider implements FlagProvider {
+    @Override
+    public Optional<String> getString(String key) {
+        return Optional.of("STANDARD");
+    }
+
     @Override
     public Optional<String> getString(String key, EvaluationContext context) {
         String userId = context.targetingKey();
@@ -118,7 +123,7 @@ public class OrderService {
 
 ### 6. (Optional) Use with nested context blocks
 
-Stack contexts for hierarchical resolution:
+A nested block replaces the outer context for its duration and restores it afterwards. The contexts are not merged:
 
 ```java
 EvaluationContext userContext = EvaluationContext.builder()
@@ -135,8 +140,8 @@ FlagContext.run(userContext, () -> {
     // user-123, enterprise plan applies here
 
     FlagContext.run(requestContext, () -> {
-        // requestContext overwrites userContext
-        // This block sees request-456, eu region
+        // requestContext replaces userContext (no merge)
+        // This block sees request-456, eu region, and no "plan" attribute
     });
 
     // Back to userContext (user-123, enterprise)

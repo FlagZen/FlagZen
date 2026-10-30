@@ -44,10 +44,14 @@ public class AggressiveRetry implements RetryStrategy {
 
 ### 3. Provide the flag value as a number
 
-Set the flag in your provider as a string representation of the type:
+Providers return flag values as strings, and FlagZen parses them to the feature type. This
+sketch uses a map-backed provider:
 
 ```java
-provider.set("max-retries", "10");  // String is parsed to int
+Map<String, String> flags = new ConcurrentHashMap<>();
+FlagProvider provider = key -> Optional.ofNullable(flags.get(key));
+
+flags.put("max-retries", "10");  // String is parsed to int
 FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 RetryStrategy strategy = dispatcher.resolve(RetryStrategy.class);
 strategy.getMaxRetries(); // 10 -> AggressiveRetry variant
@@ -76,11 +80,12 @@ map-based proxy that looks the flag value up directly, so only `0.15` reaches
 `PremiumDiscount`:
 
 ```java
-provider.set("discount-rate", "0.15");
+flags.put("discount-rate", "0.15");
 Discount d = dispatcher.resolve(Discount.class);
 d.rate(); // PremiumDiscount
 
-provider.set("discount-rate", "0.14");  // does NOT match: lookup is exact
+flags.put("discount-rate", "0.14");  // does NOT match: lookup is exact
+d.rate();                            // throws UnmatchedVariantException (default fallback)
 ```
 
 To have `delta` honoured, declare an explicit `order` on the variants. That selects the
@@ -95,7 +100,7 @@ public class PremiumDiscount implements Discount {
 ```
 
 ```java
-provider.set("discount-rate", "0.14");  // within 0.01 of 0.15
+flags.put("discount-rate", "0.14");  // within 0.01 of 0.15
 dispatcher.resolve(Discount.class).rate(); // PremiumDiscount
 ```
 
@@ -131,7 +136,7 @@ Two rules keep the composition honest:
 
 ## Result
 
-The proxy dispatches to the correct variant based on numeric comparison, with no string matching logic needed.
+The proxy parses the flag value to the declared type and dispatches to the matching variant, with no string matching logic needed.
 
 ## See Also
 
