@@ -29,16 +29,16 @@ EvaluationContext context = EvaluationContext.builder()
 - `targetingKey`: Primary identifier (user ID, account ID, etc.)
 - `attribute`: Arbitrary targeting metadata
 
-### 2. Resolve flags using the context
+### 2. Bind the context to a proxy
 
-Pass the context to your flag provider:
+Pass the context to `resolve()`. The returned proxy is bound to it:
 
 ```java
-FlagProvider provider = OpenFeatureFlagProvider.create(client);
-Optional<String> value = provider.getString("checkout-flow", context);
+CheckoutFlow checkout = dispatcher.resolve(CheckoutFlow.class, context);
+checkout.execute(); // the provider receives getString("checkout-flow", context)
 ```
 
-The provider can now use the context to decide which variant to activate based on user attributes.
+Every call on `checkout` passes `context` to the flag provider, on any thread. Each call to `resolve(type, context)` returns a new proxy, so proxies for different users coexist safely. `resolve()` never sets `FlagContext`: the context applies to that proxy only.
 
 ### 3. Use FlagContext for thread-scoped context (optional)
 
@@ -65,7 +65,9 @@ public class CheckoutController {
 }
 ```
 
-`FlagContext.run()` sets the context in thread-local storage for the duration of the block.
+`FlagContext.run()` sets the context in thread-local storage for the duration of the block. The injected `checkoutFlow` proxy reads it on every call, so one singleton proxy serves every request. The context does not follow work handed to another thread or executor: call `FlagContext.run()` again on that thread, or bind the context with `resolve(type, context)`.
+
+Avoid `FlagContext.set()` in request code. An unscoped context stays on a pooled thread and leaks into the next request that thread serves.
 
 ### 4. Access context from within your flag provider
 
@@ -147,6 +149,17 @@ FlagContext.run(userContext, () -> {
     // Back to userContext (user-123, enterprise)
 });
 ```
+
+### 7. Know which context wins
+
+When several sources are active, each call picks one context in this fixed order:
+
+1. The context bound with `resolve(type, context)`
+2. A `ContextAccessor` the dispatcher was built with (lowest `priority()` first)
+3. The scoped context from `FlagContext.run()`
+4. The dispatcher's default context
+
+The chain runs at call time, on the calling thread. Contexts are never merged.
 
 ## Result
 

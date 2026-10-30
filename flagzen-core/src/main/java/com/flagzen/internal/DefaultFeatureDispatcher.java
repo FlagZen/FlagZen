@@ -2,7 +2,6 @@ package com.flagzen.internal;
 
 import com.flagzen.EvaluationContext;
 import com.flagzen.FeatureDispatcher;
-import com.flagzen.FlagContext;
 import com.flagzen.FlagZenException;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.FeatureMetadata;
@@ -14,6 +13,7 @@ import com.flagzen.spi.ContextAccessor;
 import java.util.Comparator;
 import java.util.List;
 import java.util.ServiceLoader;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -21,6 +21,11 @@ import java.util.concurrent.ConcurrentMap;
  * Default implementation of {@link FeatureDispatcher}.
  * Discovers generated {@link FeatureMetadata} via {@link ServiceLoader}
  * and creates dispatch proxies cached as singletons per feature type.
+ *
+ * <p>Context (ADR-011, amended 2026-10-30): {@code resolve} never writes
+ * {@link com.flagzen.FlagContext}. {@link #resolve(Class, EvaluationContext)} returns an
+ * uncached proxy bound to its context. Cached proxies apply accessor &gt; scoped &gt;
+ * default at dispatch time, on the dispatching thread.
  */
 public class DefaultFeatureDispatcher implements FeatureDispatcher {
 
@@ -36,8 +41,9 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
     private final FlagProvider flagProvider;
     private final ConcurrentMap<Class<?>, Object> proxyCache = new ConcurrentHashMap<>();
     private final FeatureCatalog catalog;
-    private final List<ContextAccessor> contextAccessors;
-    private final EvaluationContext defaultContext;
+    /** The provider cached proxies use: {@link #flagProvider}, or it wrapped to apply ADR-011. */
+    private final FlagProvider dispatchProvider;
+    private final Set<Class<?>> staleFeaturesWarned = ConcurrentHashMap.newKeySet();
     private final DispatchHookNotifier hookNotifier;
 
     public DefaultFeatureDispatcher(FlagProvider flagProvider) {
@@ -112,53 +118,50 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
                                      List<ContextAccessor> contextAccessors, List<DispatchHook> hooks,
                                      HookFailureHandler hookFailureHandler) {
         this.flagProvider = flagProvider;
-        this.defaultContext = defaultContext;
         this.hookNotifier = DispatchHookNotifier.of(hooks, hookFailureHandler);
-        this.contextAccessors = contextAccessors.stream()
+        List<ContextAccessor> sortedAccessors = contextAccessors.stream()
                 .sorted(Comparator.comparingInt(ContextAccessor::priority))
                 .toList();
+        this.dispatchProvider = dispatchProvider(flagProvider, sortedAccessors, defaultContext);
         this.catalog = FeatureCatalog.load();
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public <T> T resolve(Class<T> featureType) {
-        resolveContextFromAccessors();
-        return (T) proxyCache.computeIfAbsent(featureType, this::createProxy);
-    }
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public <T> T resolve(Class<T> featureType, EvaluationContext context) {
-        if (context != null) {
-            FlagContext.set(context);
-        } else {
-            FlagContext.clear();
-        }
-        return (T) proxyCache.computeIfAbsent(featureType, this::createProxy);
+        return (T) proxyCache.computeIfAbsent(featureType, type -> createProxy(type, dispatchProvider));
     }
 
     /**
-     * Resolves context from the chain: accessor > scoped (FlagContext.current()) > default.
-     * If any accessor provides a context, sets it in {@link FlagContext}.
-     * If no accessor provides context and no scoped context is active,
-     * falls back to the default context if configured.
+     * Returns a new proxy bound to {@code context}; it is deliberately not cached, since
+     * contexts are per request and unbounded in number. A {@code null} context means "no
+     * bound context" and returns the same proxy as {@link #resolve(Class)}. Never writes
+     * {@link com.flagzen.FlagContext}.
      */
-    private void resolveContextFromAccessors() {
-        for (ContextAccessor accessor : contextAccessors) {
-            var context = accessor.getContext();
-            if (context.isPresent()) {
-                FlagContext.set(context.get());
-                return;
-            }
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T resolve(Class<T> featureType, EvaluationContext context) {
+        if (context == null) {
+            return resolve(featureType);
         }
-        if (FlagContext.current() == null && defaultContext != null) {
-            FlagContext.set(defaultContext);
+        return (T) createProxy(featureType, new BoundContextFlagProvider(flagProvider, context));
+    }
+
+    /**
+     * The provider handed to cached proxies. Only when accessors or a default context are
+     * configured does it need to apply the ambient context chain at dispatch time (ADR-011);
+     * otherwise the configured provider is used directly, keeping the hot path unchanged.
+     */
+    private static FlagProvider dispatchProvider(FlagProvider flagProvider, List<ContextAccessor> accessors,
+                                                 EvaluationContext defaultContext) {
+        if (accessors.isEmpty() && defaultContext == null) {
+            return flagProvider;
         }
+        return new ContextResolvingFlagProvider(flagProvider, accessors, defaultContext);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private Object createProxy(Class<?> featureType) {
+    private Object createProxy(Class<?> featureType, FlagProvider provider) {
         FeatureMetadata metadata = catalog.metadataFor(featureType);
         if (metadata == null) {
             throw new FlagZenException(
@@ -170,18 +173,20 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
         // contributions -- go into the unchanged 4-arg createProxy, so the dispatch path
         // itself is untouched and hook emission keeps its single construction route. Both
         // were resolved once while the catalog was built, never per dispatch.
-        return metadata.createProxy(flagProvider, catalog.variantSuppliersFor(featureType),
+        return metadata.createProxy(provider, catalog.variantSuppliersFor(featureType),
                 catalog.defaultVariantSupplierFor(featureType), hookNotifier);
     }
 
     /**
      * ADR-025 staleness diagnostic: when hooks are registered but the feature's metadata
      * predates the hook-aware SPI (version &lt; 2), its proxy silently ignores the notifier.
-     * Warns once per stale feature -- this method runs inside the {@code proxyCache}
-     * miss path, which executes at most once per feature type, never per dispatch.
+     * Warns once per stale feature: proxy construction runs once per feature type for
+     * {@link #resolve(Class)} but on every {@link #resolve(Class, EvaluationContext)}, so
+     * the warned set keeps it to one line per type. Never runs per dispatch.
      */
     private void warnWhenHooksCannotObserve(FeatureMetadata<?> metadata) {
-        if (!hookNotifier.hasHooks() || metadata.metadataVersion() >= HOOK_AWARE_METADATA_VERSION) {
+        if (!hookNotifier.hasHooks() || metadata.metadataVersion() >= HOOK_AWARE_METADATA_VERSION
+                || !staleFeaturesWarned.add(metadata.featureType())) {
             return;
         }
         HOOKS_LOGGER.log(System.Logger.Level.WARNING,

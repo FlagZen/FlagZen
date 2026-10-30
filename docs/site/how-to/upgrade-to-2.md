@@ -5,8 +5,8 @@ Move an application from FlagZen 1.x to 2.0.
 ## Goal
 
 Compile and start an application on FlagZen 2.0.0. Most applications need only the
-version change and a full rebuild. The two source changes below apply only to code that
-uses the affected attributes.
+version change and a full rebuild. The source changes below apply only to code that
+uses the affected attributes or relies on `resolve()` setting the thread context.
 
 ## Steps
 
@@ -66,6 +66,35 @@ Delete the enum. Declare the values in the variants' typed attributes (`intValue
 
 Each refusal is a `FlagZenException` that names the classes involved. Remove the
 duplicate.
+
+### 6. Stop relying on `resolve(type, context)` to set the thread context
+
+In 1.x, `resolve(type, context)` wrote `context` into `FlagContext` and left it there.
+In 2.0, it returns a proxy bound to `context` and never touches `FlagContext`. The 1.x
+behaviour leaked one user's context into later calls and other requests.
+
+Code that used the side effect must scope the context explicitly:
+
+```java
+// 1.x: the context also leaked into checkout, payment and FlagContext.current()
+dispatcher.resolve(PricingTier.class, context);
+checkout.execute();
+
+// 2.0: scope the context to the block
+FlagContext.run(context, () -> checkout.execute());
+
+// 2.0: or bind it to the proxy you call
+dispatcher.resolve(CheckoutFlow.class, context).execute();
+```
+
+Also check these 1.x patterns:
+
+- `resolve(type, null)` cleared `FlagContext`. It now behaves like `resolve(type)`.
+  Call `FlagContext.clear()` if you need to clear the context.
+- Two `resolve(type, ...)` calls with different contexts returned the same proxy. They
+  now return two proxies. Do not compare them with `==`.
+- Context accessors and the default context applied only on the thread that called
+  `resolve()`. They now apply on every call, on the calling thread.
 
 ## Result
 

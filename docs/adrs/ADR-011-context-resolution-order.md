@@ -63,3 +63,22 @@ Place `FlagContext.run()` scoped context before ContextAccessor in the chain. Re
 
 - Inflexible: if a use case requires scoped-before-accessor, the user must use explicit context instead
 - Fixed at compile time: cannot be changed without a library release
+
+## Amendment (2026-10-30): Resolve at Dispatch Time, Never Write FlagContext
+
+Since 1.1.0 the dispatcher applied this order inside `resolve()`. It wrote the winning
+context into `FlagContext` and never restored it, and `resolve(Class, EvaluationContext)`
+returned the cached singleton proxy. Contexts leaked between calls, threads and pooled
+requests, and accessors and the default context applied only on the resolving thread.
+Decision (Attila, 2026-10-30, breaking in 2.0.0):
+
+- `resolve(...)` never writes `FlagContext`.
+- The order above is unchanged, but it is applied on every proxy call, on the calling
+  thread. Cached proxies get a `FlagProvider` wrapper that consults the accessors, then
+  the scoped context the proxy read, then the default context. The wrapper is installed
+  only when accessors or a default context are configured.
+- `resolve(Class, EvaluationContext)` with a non-null context returns a new, uncached
+  proxy bound to that context through a second wrapper, so "explicit" beats every other
+  source on every call. A `null` context behaves like `resolve(Class)`.
+
+Generated code does not change. See ADR-012 for the carrier seam.

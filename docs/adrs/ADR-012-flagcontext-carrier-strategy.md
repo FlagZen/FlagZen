@@ -81,3 +81,27 @@ Make ScopedValue an opt-in module (e.g., `flagzen-scoped-value`). Rejected becau
 - R2 uses one reflective class lookup at initialization time (acceptable: it is a class existence check, not runtime reflection for dispatch)
 - ScopedValue API was preview until Java 25 -- users on Java 21-24 may need `--enable-preview` or may not have it. The crafter should verify ScopedValue availability status per JDK version and adjust the detection accordingly.
 - Two code paths to test (ThreadLocal and ScopedValue) in R2
+
+## Amendment (2026-10-30): Dispatcher No Longer Writes the Carrier; Carrier Seam Built
+
+ADR-011's 2026-10-30 amendment moves context resolution to dispatch time. The dispatcher
+no longer writes `FlagContext`; only user code does, through `run`, `set` and `clear`.
+
+The carrier abstraction now exists, as package-private types in `com.flagzen` (not
+`com.flagzen.internal`, so that `FlagContext` stays its only user):
+
+- `ContextCarrier` -- `current()`, `set()`, `clear()` and the scoped `call()`
+- `ThreadLocalContextCarrier` -- the only implementation
+- `ContextCarriers.select()` -- the one place that names an implementation
+
+The ScopedValue carrier is still not built. The intended direction (Attila, 2026-10-30)
+is a ScopedValue carrier on JDK 25+, where ScopedValue is final, with the ThreadLocal
+fallback on 17--24, shipped as a multi-release JAR that versions `ContextCarriers`. This
+would supersede the reflective-detection decision above; record it in a new ADR when
+built.
+
+Constraint for that work: ScopedValue only binds a value for the extent of a call. The
+scoped `FlagContext.run(...)` maps to it directly. `FlagContext.set(context)` and
+`FlagContext.clear()` set and remove an unscoped value, which ScopedValue cannot
+express. They need a decision first: deprecate them, or keep a ThreadLocal side channel
+next to the ScopedValue.

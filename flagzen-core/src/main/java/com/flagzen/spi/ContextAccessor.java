@@ -9,12 +9,14 @@ import java.util.Optional;
  * Implementations supply context from framework-specific sources
  * such as HTTP request attributes or security principals.
  *
- * <p>Multiple accessors can be registered via {@link java.util.ServiceLoader}.
+ * <p>Multiple accessors can be registered on a dispatcher; they are consulted in priority order.
  * They are sorted by {@link #priority()} (lower value = higher priority),
  * and the first non-empty result wins.
  *
- * <p>Context accessors are consulted only when no explicit context
- * is passed to {@link com.flagzen.FeatureDispatcher#resolve(Class, EvaluationContext)}.
+ * <p>Context accessors are consulted on every proxy call, on the calling thread, so
+ * {@link #getContext()} sees that thread's request state. They are not consulted for a
+ * proxy bound to an explicit context by
+ * {@link com.flagzen.FeatureDispatcher#resolve(Class, EvaluationContext)}.
  */
 public interface ContextAccessor {
 
