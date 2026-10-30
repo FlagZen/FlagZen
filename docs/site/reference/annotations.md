@@ -100,7 +100,7 @@ class:
 | Where the variant lives | Package-private is fine | How its supplier reaches dispatch |
 | --- | --- | --- |
 | The feature's own package | yes | baked into the feature's generated metadata |
-| Another package of the feature's own module | yes | its own generated `VariantContribution` |
+| Another package of the feature's own module | yes, for a value-dispatched feature | its own generated `VariantContribution` |
 | Another module | yes | its own generated `VariantContribution` |
 
 The generated metadata of a feature carries suppliers only for the variants the feature's
@@ -117,9 +117,12 @@ the only route. A build that strips
 configurations do — loses it, and the flag value fails to match at dispatch. Variants the
 feature's own package can reference are carried by both routes and survive that.
 
-Two placements are still refused, and neither is new: a `@DefaultVariant` in another
-package must be visible to the feature's package, and a variant of a condition- or
-`order`-based feature must live in the feature's own module (above).
+Three placements are still refused: a `@DefaultVariant` in another package must be
+visible to the feature's package; a variant of a condition- or `order`-based feature must
+live in the feature's own module (above); and such a variant must also be visible to the
+feature's package -- `public` through every enclosing type, or in the feature's package --
+because the feature's generated proxy constructs it directly. The last one is a compile
+error on the variant that names the feature's package.
 
 ### Compile-Time Validation
 

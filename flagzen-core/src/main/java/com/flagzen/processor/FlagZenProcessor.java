@@ -510,7 +510,43 @@ public class FlagZenProcessor extends AbstractProcessor {
                 variantEnumValues, crossModuleDeclared
         );
 
+        if (model.hasOrderedDispatch() && hasVariantInaccessibleToOrderedProxy(model)) {
+            return;
+        }
+
         generateCode(model, featureElement);
+    }
+
+    /**
+     * Reports an ERROR on every variant of an ordered feature that the feature's own
+     * package cannot reference.
+     *
+     * <p>A value-dispatched feature can leave such a variant to the contribution generated
+     * in the variant's own package. An ordered proxy cannot: it constructs its variants
+     * directly and never reads the merged variant map, so the reference has to compile in
+     * the feature's package or the variant can never be served.
+     *
+     * @return true when an error was reported
+     */
+    private boolean hasVariantInaccessibleToOrderedProxy(FeatureModel model) {
+        VariantAccessibility accessibility = new VariantAccessibility(
+                processingEnv.getElementUtils(), model.packageName());
+        Set<String> reported = new LinkedHashSet<>();
+        for (VariantModel variant : model.variants()) {
+            String className = variant.qualifiedClassName();
+            if (accessibility.referenceableFromFeaturePackage(className) || !reported.add(className)) {
+                continue;
+            }
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Variant " + className + " of feature \"" + model.flagKey() + "\" must be accessible"
+                            + " from the feature's package " + model.packageName() + ": a variant of a"
+                            + " condition- or order-based feature is constructed directly by the"
+                            + " feature's generated proxy. Make the class (and every class enclosing it)"
+                            + " public, or move it into package " + model.packageName() + ".",
+                    processingEnv.getElementUtils().getTypeElement(className));
+        }
+        return !reported.isEmpty();
     }
 
     private List<MethodModel> extractMethods(TypeElement featureElement) {
