@@ -68,6 +68,8 @@ Maps one or more flag values to a variant implementation class. A feature requir
 - All value types must match the feature's declared `type`
 - Variant values must be unique across all `@Variant` annotations for the same feature
 - No two variants may share the same `order` value within a feature
+- A feature with any `when` condition dispatches in `order` (ascending, first match wins); a variant without `order` is evaluated last
+- When a feature mixes exact matches and conditions, every variant must declare `order` -- a compile error names each one that does not
 - Cannot be used on abstract classes or inner classes
 
 ### Condition and order are same-module only (2.0.0)
@@ -429,23 +431,24 @@ What it does **not** do:
 
 The annotation processor performs these validations at compile time:
 
-|                              Check                              |    Scope    |                           Failure                           |
-| --------------------------------------------------------------- | ----------- | ----------------------------------------------------------- |
-| `@Feature` applied only to interfaces                           | per feature | Error: cannot apply to class                                |
-| `@Variant` applied only to classes                              | per variant | Error: cannot apply to interface                            |
-| Variant implements feature interface                            | per variant | Error: class does not implement feature                     |
-| All variant values match feature type                           | per variant | Error: type mismatch                                        |
-| No duplicate variant values                                     | per feature | Error: duplicate value                                      |
-| Feature has at least one variant or default                     | per feature | Error: no variants found (unless `@DefaultVariant`)         |
-| Boolean feature has `@WhenTrue` or `@DefaultVariant`            | per feature | Error: boolean feature with no true variant                 |
-| `CloseTo` only in DOUBLE features                               | per variant | Error: type mismatch                                        |
-| Predicate type matches feature type                             | per variant | Error: predicate must implement `IntPredicate` (etc.)       |
-| Predicate has public no-arg constructor                         | per variant | Error: predicate class must have no-arg constructor         |
-| `matches` and `notMatches` mutually exclusive                   | per variant | Error: cannot specify both matches and notMatches           |
-| No duplicate `order` values                                     | per feature | Error: duplicate order value                                |
-| REQUIRED + conditions requires `@DefaultVariant`                | per feature | Error: `@DefaultVariant` required for condition features    |
-| REQUIRED covers every `Variant` enum value                      | per feature | Error; warning if declared cross-module (see above)         |
-| `Variant` enum only on `STRING` features                        | per feature | Error: typed feature declares a `Variant` enum              |
+|                                Check                                 |    Scope    |                         Failure                          |
+| -------------------------------------------------------------------- | ----------- | -------------------------------------------------------- |
+| `@Feature` applied only to interfaces                                | per feature | Error: cannot apply to class                             |
+| `@Variant` applied only to classes                                   | per variant | Error: cannot apply to interface                         |
+| Variant implements feature interface                                 | per variant | Error: class does not implement feature                  |
+| All variant values match feature type                                | per variant | Error: type mismatch                                     |
+| No duplicate variant values                                          | per feature | Error: duplicate value                                   |
+| Feature has at least one variant or default                          | per feature | Error: no variants found (unless `@DefaultVariant`)      |
+| Boolean feature has `@WhenTrue` or `@DefaultVariant`                 | per feature | Error: boolean feature with no true variant              |
+| `CloseTo` only in DOUBLE features                                    | per variant | Error: type mismatch                                     |
+| Predicate type matches feature type                                  | per variant | Error: predicate must implement `IntPredicate` (etc.)    |
+| Predicate has public no-arg constructor                              | per variant | Error: predicate class must have no-arg constructor      |
+| `matches` and `notMatches` mutually exclusive                        | per variant | Error: cannot specify both matches and notMatches        |
+| No duplicate `order` values                                          | per feature | Error: duplicate order value                             |
+| Every variant declares `order` when exact matches and conditions mix | per variant | Error: variant declares no order                         |
+| REQUIRED + conditions requires `@DefaultVariant`                     | per feature | Error: `@DefaultVariant` required for condition features |
+| REQUIRED covers every `Variant` enum value                           | per feature | Error; warning if declared cross-module (see above)      |
+| `Variant` enum only on `STRING` features                             | per feature | Error: typed feature declares a `Variant` enum           |
 
 ## Generated Code
 

@@ -14,6 +14,7 @@ import javax.tools.Diagnostic;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -117,6 +118,40 @@ class VariantValidator {
             }
         }
         return foundDuplicate;
+    }
+
+    /**
+     * Enforces the documented rule that {@code order} is required when a feature mixes
+     * exact matches and conditions: reports an ERROR on every variant class of such a
+     * feature that declares no order.
+     *
+     * <p>Without it, an unordered variant silently sorts last, so which of an exact match
+     * and an overlapping condition answers a value is decided by a default the author
+     * never wrote. A feature of conditions alone, or of exact matches alone, keeps
+     * {@code order} optional.
+     *
+     * @return true when an error was reported
+     */
+    boolean hasUnorderedVariantAmongMixedDispatch(List<VariantModel> variants, String flagKey) {
+        boolean hasCondition = variants.stream().anyMatch(v -> v.condition() != null);
+        boolean hasExactMatch = variants.stream().anyMatch(v -> v.condition() == null);
+        if (!hasCondition || !hasExactMatch) {
+            return false;
+        }
+        Set<String> reported = new LinkedHashSet<>();
+        for (VariantModel variant : variants) {
+            if (variant.order() != Integer.MAX_VALUE || !reported.add(variant.qualifiedClassName())) {
+                continue;
+            }
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Variant " + variant.qualifiedClassName() + " of feature \"" + flagKey
+                            + "\" declares no order. The feature mixes exact matches and conditions, "
+                            + "so every variant must declare order = <n> to fix which one is evaluated "
+                            + "first (ascending, first match wins).",
+                    processingEnv.getElementUtils().getTypeElement(variant.qualifiedClassName()));
+        }
+        return !reported.isEmpty();
     }
 
     boolean hasOverlappingCloseToRanges(List<VariantModel> variants,

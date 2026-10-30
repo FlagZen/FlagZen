@@ -62,9 +62,12 @@ record FeatureModel(
     }
 
     /**
-     * Returns true if any variant has an explicit dispatch order (order != Integer.MAX_VALUE).
+     * Returns true if any variant has an explicit dispatch order (order != Integer.MAX_VALUE)
+     * or a condition. A condition can only be evaluated by the ordered proxy, so a feature
+     * with one dispatches in order even when no variant names an order -- otherwise the
+     * condition would be silently ignored.
      */
     boolean hasOrderedDispatch() {
-        return variants.stream().anyMatch(v -> v.order() != Integer.MAX_VALUE);
+        return variants.stream().anyMatch(v -> v.order() != Integer.MAX_VALUE || v.condition() != null);
     }
 }

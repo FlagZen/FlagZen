@@ -445,6 +445,9 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (validator.hasDuplicateOrderValues(variants, flagKey, featureElement)) {
             return;
         }
+        if (validator.hasUnorderedVariantAmongMixedDispatch(variants, flagKey)) {
+            return;
+        }
 
         boolean hasConditions = variants.stream().anyMatch(v -> v.condition() != null);
         if (fallbackStrategy == FallbackStrategy.REQUIRED
