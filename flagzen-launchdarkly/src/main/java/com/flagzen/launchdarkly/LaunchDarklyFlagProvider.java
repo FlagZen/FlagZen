@@ -74,8 +74,8 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
 
     @Override
     public OptionalInt getInt(String key) {
-        EvaluationDetail<Integer> detail = client.intVariationDetail(key, ANONYMOUS_CONTEXT, 0);
-        return isAbsent(detail) ? OptionalInt.empty() : OptionalInt.of(detail.getValue());
+        EvaluationDetail<LDValue> detail = client.jsonValueVariationDetail(key, ANONYMOUS_CONTEXT, LDValue.ofNull());
+        return toInt(detail);
     }
 
     @Override
@@ -87,13 +87,7 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
     @Override
     public OptionalLong getLong(String key) {
         EvaluationDetail<LDValue> detail = client.jsonValueVariationDetail(key, ANONYMOUS_CONTEXT, LDValue.ofNull());
-        if (isAbsent(detail)) {
-            return OptionalLong.empty();
-        }
-        if (!detail.getValue().isNumber()) {
-            return OptionalLong.empty();
-        }
-        return OptionalLong.of(detail.getValue().longValue());
+        return toLong(detail);
     }
 
     @Override
@@ -113,8 +107,8 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
     @Override
     public OptionalInt getInt(String key, EvaluationContext context) {
         LDContext ldContext = EvaluationContextMapper.toLDContext(context);
-        EvaluationDetail<Integer> detail = client.intVariationDetail(key, ldContext, 0);
-        return isAbsent(detail) ? OptionalInt.empty() : OptionalInt.of(detail.getValue());
+        EvaluationDetail<LDValue> detail = client.jsonValueVariationDetail(key, ldContext, LDValue.ofNull());
+        return toInt(detail);
     }
 
     @Override
@@ -128,10 +122,28 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
     public OptionalLong getLong(String key, EvaluationContext context) {
         LDContext ldContext = EvaluationContextMapper.toLDContext(context);
         EvaluationDetail<LDValue> detail = client.jsonValueVariationDetail(key, ldContext, LDValue.ofNull());
-        if (isAbsent(detail)) {
+        return toLong(detail);
+    }
+
+    /**
+     * Mirrors the {@link FlagProvider} defaults ({@code Integer.parseInt}): a value that is not a
+     * whole number in int range is absent, never truncated.
+     */
+    private OptionalInt toInt(EvaluationDetail<LDValue> detail) {
+        OptionalLong whole = toLong(detail);
+        if (whole.isEmpty() || whole.getAsLong() < Integer.MIN_VALUE || whole.getAsLong() > Integer.MAX_VALUE) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of((int) whole.getAsLong());
+    }
+
+    /** Mirrors {@code Long.parseLong}: a non-numeric or non-integral value is absent, never truncated. */
+    private OptionalLong toLong(EvaluationDetail<LDValue> detail) {
+        if (isAbsent(detail) || !detail.getValue().isNumber()) {
             return OptionalLong.empty();
         }
-        if (!detail.getValue().isNumber()) {
+        double number = detail.getValue().doubleValue();
+        if (number != Math.rint(number) || Double.isInfinite(number)) {
             return OptionalLong.empty();
         }
         return OptionalLong.of(detail.getValue().longValue());
