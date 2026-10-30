@@ -964,10 +964,9 @@ public class FlagZenProcessor extends AbstractProcessor {
         ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement);
         int order = variantAnnotation.order();
 
-        // Condition-only variant: no typed value, just a predicate
+        // Condition-only variant: no value, just a predicate -- and therefore no variant key
         if (conditionModel != null && !hasTypedValue(variantAnnotation)) {
-            variants.add(new VariantModel(qualifiedName, "", Integer.MIN_VALUE, Long.MIN_VALUE,
-                    Double.NaN, 0.0, false, featureType, conditionModel, order));
+            variants.add(VariantModel.conditionOnly(qualifiedName, featureType, conditionModel, order));
             return;
         }
 

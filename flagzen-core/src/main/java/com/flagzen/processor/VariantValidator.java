@@ -64,6 +64,9 @@ class VariantValidator {
                                       TypeElement featureElement) {
         Map<String, List<String>> valueToClassNames = new HashMap<>();
         for (VariantModel variant : variants) {
+            if (!variant.carriesValue()) {
+                continue;
+            }
             String simpleName = variant.qualifiedClassName()
                     .substring(variant.qualifiedClassName().lastIndexOf('.') + 1);
             String key = variant.variantKeyLiteral();
@@ -119,7 +122,7 @@ class VariantValidator {
     boolean hasOverlappingCloseToRanges(List<VariantModel> variants,
                                          TypeElement featureElement) {
         List<VariantModel> doubleVariants = variants.stream()
-                .filter(v -> v.featureType() == FeatureType.DOUBLE)
+                .filter(v -> v.featureType() == FeatureType.DOUBLE && v.carriesValue())
                 .toList();
 
         boolean foundOverlap = false;
@@ -305,7 +308,9 @@ class VariantValidator {
     private Set<String> coveredVariantValues(List<VariantModel> variants) {
         Set<String> coveredValues = new HashSet<>();
         for (VariantModel variant : variants) {
-            coveredValues.add(variant.variantValue());
+            if (variant.carriesValue()) {
+                coveredValues.add(variant.variantValue());
+            }
         }
         return coveredValues;
     }
@@ -315,7 +320,7 @@ class VariantValidator {
         boolean hasTrue = false;
         boolean hasFalse = false;
         for (VariantModel variant : variants) {
-            if (variant.featureType() == FeatureType.BOOLEAN) {
+            if (variant.featureType() == FeatureType.BOOLEAN && variant.carriesValue()) {
                 if (variant.booleanVariantValue()) {
                     hasTrue = true;
                 } else {
@@ -380,7 +385,7 @@ class VariantValidator {
                                            List<String> validValues,
                                            String interfaceName) {
         for (VariantModel variant : variants) {
-            if (!validValues.contains(variant.variantValue())) {
+            if (variant.carriesValue() && !validValues.contains(variant.variantValue())) {
                 String validValuesStr = String.join(", ", validValues);
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
