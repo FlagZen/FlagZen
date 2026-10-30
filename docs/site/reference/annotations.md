@@ -65,7 +65,7 @@ Maps one or more flag values to a variant implementation class. A feature requir
 - For value-based variants: at least one value array must be non-empty
 - For condition-based variants: `when` must reference a non-sentinel `@Condition`
 - `when` and `order` are not available to a variant contributed from another module: see below
-- All value types must match the feature's declared `type`
+- All value types must match the feature's declared `type`: a value attribute of another type is a compile error, also beside the matching one
 - Variant values must be unique across all `@Variant` annotations for the same feature
 - No two variants may share the same `order` value within a feature
 - A feature with any `when` condition dispatches in `order` (ascending, first match wins); a variant without `order` is evaluated last

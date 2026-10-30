@@ -52,7 +52,7 @@ class VariantValidator {
             FeatureType.LONG, List.of("string", "integer", "double", "boolean"),
             FeatureType.DOUBLE, List.of("string", "integer", "long", "boolean"),
             FeatureType.BOOLEAN, List.of("string", "integer", "long", "double"),
-            FeatureType.STRING, List.of(/* no string slot */"", "integer", "long", "double")
+            FeatureType.STRING, List.of("boolean", "integer", "long", "double")
     );
 
     private final ProcessingEnvironment processingEnv;
@@ -398,20 +398,20 @@ class VariantValidator {
         boolean hasBoolean = annotation.booleanValue().length > 0;
 
         return switch (featureType) {
-            case INT -> checkMismatch(hasInt, "intValue",
+            case INT -> checkMismatch("intValue",
                     hasString, hasLong, hasDouble, hasBoolean,
                     variantName, flagKey, featureType, variantElement);
-            case LONG -> checkMismatch(hasLong, "longValue",
+            case LONG -> checkMismatch("longValue",
                     hasString, hasInt, hasDouble, hasBoolean,
                     variantName, flagKey, featureType, variantElement);
-            case DOUBLE -> checkMismatch(hasDouble, "doubleValue (with @CloseTo)",
+            case DOUBLE -> checkMismatch("doubleValue (with @CloseTo)",
                     hasString, hasInt, hasLong, hasBoolean,
                     variantName, flagKey, featureType, variantElement);
-            case BOOLEAN -> checkMismatch(hasBoolean, "booleanValue or @WhenTrue/@WhenFalse",
+            case BOOLEAN -> checkMismatch("booleanValue or @WhenTrue/@WhenFalse",
                     hasString, hasInt, hasLong, hasDouble,
                     variantName, flagKey, featureType, variantElement);
-            case STRING -> checkMismatch(hasString, "value",
-                    false, hasInt, hasLong, hasDouble,
+            case STRING -> checkMismatch("value",
+                    hasBoolean, hasInt, hasLong, hasDouble,
                     variantName, flagKey, featureType, variantElement);
         };
     }
@@ -516,12 +516,14 @@ class VariantValidator {
         return true;
     }
 
-    private boolean checkMismatch(boolean hasCorrectAttr, String correctAttrName,
+    private boolean checkMismatch(String correctAttrName,
                                    boolean hasString, boolean hasAlt1, boolean hasAlt2, boolean hasAlt3,
                                    String variantName, String flagKey,
                                    FeatureType featureType, Element variantElement) {
+        // Any wrong-type attribute is an error, also beside the right one: there it would
+        // otherwise be ignored in silence, and the value the author wrote would mean nothing.
         boolean hasWrongAttr = hasString || hasAlt1 || hasAlt2 || hasAlt3;
-        if (hasWrongAttr && !hasCorrectAttr) {
+        if (hasWrongAttr) {
             String wrongAttrDesc = describeWrongAttributes(hasString, hasAlt1, hasAlt2, hasAlt3, featureType);
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
@@ -542,7 +544,7 @@ class VariantValidator {
         boolean[] flags = {hasString, hasAlt1, hasAlt2, hasAlt3};
         List<String> wrong = new ArrayList<>();
         for (int i = 0; i < flags.length; i++) {
-            if (flags[i] && i < labels.size() && !labels.get(i).isEmpty()) {
+            if (flags[i]) {
                 wrong.add(labels.get(i));
             }
         }
