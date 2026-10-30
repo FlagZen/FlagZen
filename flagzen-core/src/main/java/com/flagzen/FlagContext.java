@@ -1,16 +1,26 @@
 package com.flagzen;
 
+import java.util.function.Supplier;
+
 /**
- * Thread-local holder for the current {@link EvaluationContext}.
- * Used internally by generated proxies to access the context
- * set by {@link FeatureDispatcher#resolve(Class, EvaluationContext)}.
+ * Block-scoped holder for the {@link EvaluationContext} of the current thread.
  *
- * <p>This class is not part of the public API. Context is set by the dispatcher
- * before proxy creation and cleared after resolution.
+ * <p>Generated proxies read {@link #current()} on every dispatch. Use
+ * {@link #run(EvaluationContext, Runnable)} or {@link #run(EvaluationContext, Supplier)}
+ * to scope a context to a block; it is restored when the block exits, even on an
+ * exception.
+ *
+ * <p>{@link FeatureDispatcher} never writes this holder. An explicit context passed to
+ * {@link FeatureDispatcher#resolve(Class, EvaluationContext)} is bound to the returned
+ * proxy instead, and context accessors and the default context are consulted at
+ * dispatch time on the dispatching thread.
+ *
+ * <p>The context lives only on the thread that set it: it does not follow work handed to
+ * another thread or executor.
  */
 public final class FlagContext {
 
-    private static final ThreadLocal<EvaluationContext> CURRENT = new ThreadLocal<>();
+    private static final ContextCarrier CARRIER = ContextCarriers.select();
 
     private FlagContext() {
         // utility class
@@ -22,25 +32,25 @@ public final class FlagContext {
      * @return the current context
      */
     public static EvaluationContext current() {
-        return CURRENT.get();
+        return CARRIER.current();
     }
 
     /**
-     * Sets the current evaluation context.
-     * This method is intended for internal use by the dispatcher.
+     * Sets the current evaluation context on this thread until it is changed or cleared.
+     * Prefer {@link #run(EvaluationContext, Runnable)}: an unscoped context left on a
+     * pooled thread leaks into the next task that thread runs.
      *
      * @param context the context to set
      */
     public static void set(EvaluationContext context) {
-        CURRENT.set(context);
+        CARRIER.set(context);
     }
 
     /**
-     * Clears the current evaluation context.
-     * This method is intended for internal use by the dispatcher.
+     * Clears the current evaluation context on this thread.
      */
     public static void clear() {
-        CURRENT.remove();
+        CARRIER.clear();
     }
 
     /**
@@ -52,20 +62,10 @@ public final class FlagContext {
      * @param block the code to execute within the scoped context
      */
     public static void run(EvaluationContext context, Runnable block) {
-        if (context == null) {
-            throw new FlagZenException("EvaluationContext must not be null. Use FlagContext.clear() to remove context.");
-        }
-        EvaluationContext previous = CURRENT.get();
-        CURRENT.set(context);
-        try {
+        run(context, () -> {
             block.run();
-        } finally {
-            if (previous == null) {
-                CURRENT.remove();
-            } else {
-                CURRENT.set(previous);
-            }
-        }
+            return null;
+        });
     }
 
     /**
@@ -79,20 +79,10 @@ public final class FlagContext {
      * @param <T> the return type
      * @return the result of the block
      */
-    public static <T> T run(EvaluationContext context, java.util.function.Supplier<T> block) {
+    public static <T> T run(EvaluationContext context, Supplier<T> block) {
         if (context == null) {
             throw new FlagZenException("EvaluationContext must not be null. Use FlagContext.clear() to remove context.");
         }
-        EvaluationContext previous = CURRENT.get();
-        CURRENT.set(context);
-        try {
-            return block.get();
-        } finally {
-            if (previous == null) {
-                CURRENT.remove();
-            } else {
-                CURRENT.set(previous);
-            }
-        }
+        return CARRIER.call(context, block);
     }
 }
