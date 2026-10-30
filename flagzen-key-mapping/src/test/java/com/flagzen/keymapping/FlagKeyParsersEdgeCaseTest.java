@@ -3,6 +3,7 @@ package com.flagzen.keymapping;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -59,5 +60,23 @@ class FlagKeyParsersEdgeCaseTest {
     void camelCaseWithPrefixNonMatchingReturnsEmpty() {
         var parser = FlagKeyParsers.camelCase("myApp");
         assertThat(parser.parse("FLAGZEN_FOO")).isEmpty();
+    }
+
+    @Test
+    void parsersLowerCaseWithRootLocaleUnderTurkishDefault() {
+        Locale original = Locale.getDefault();
+        Locale.setDefault(new Locale("tr", "TR"));
+        try {
+            assertThat(FlagKeyParsers.screamingSnakeCase().parse("PRICING_INFO").orElseThrow())
+                    .containsExactly("pricing", "info");
+            assertThat(FlagKeyParsers.screamingSnakeCase("FLAGZEN_").parse("FLAGZEN_PRICING").orElseThrow())
+                    .containsExactly("pricing");
+            assertThat(FlagKeyParsers.camelCase().parse("pricingInfo").orElseThrow())
+                    .containsExactly("pricing", "info");
+            assertThat(FlagKeyParsers.camelCase("my").parse("myPricingInfo").orElseThrow())
+                    .containsExactly("pricing", "info");
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 }

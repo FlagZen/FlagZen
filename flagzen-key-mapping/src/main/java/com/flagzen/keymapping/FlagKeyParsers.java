@@ -3,6 +3,7 @@ package com.flagzen.keymapping;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -33,7 +34,7 @@ public final class FlagKeyParsers {
                 return Optional.empty();
             }
             List<String> segments = Arrays.stream(remainder.split("_"))
-                    .map(String::toLowerCase)
+                    .map(segment -> segment.toLowerCase(Locale.ROOT))
                     .toList();
             return Optional.of(segments);
         };
@@ -50,7 +51,7 @@ public final class FlagKeyParsers {
     public static FlagKeyParser screamingSnakeCase() {
         return sourceName -> {
             List<String> segments = Arrays.stream(sourceName.split("_"))
-                    .map(String::toLowerCase)
+                    .map(segment -> segment.toLowerCase(Locale.ROOT))
                     .toList();
             return Optional.of(segments);
         };
@@ -96,11 +97,11 @@ public final class FlagKeyParsers {
         int start = 0;
         for (int i = 1; i < input.length(); i++) {
             if (Character.isUpperCase(input.charAt(i))) {
-                segments.add(input.substring(start, i).toLowerCase());
+                segments.add(input.substring(start, i).toLowerCase(Locale.ROOT));
                 start = i;
             }
         }
-        segments.add(input.substring(start).toLowerCase());
+        segments.add(input.substring(start).toLowerCase(Locale.ROOT));
         return segments;
     }
 }
