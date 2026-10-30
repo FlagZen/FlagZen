@@ -50,7 +50,6 @@ class TogglzHowToTest {
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
 
         FeatureState state = new FeatureState(MyFeatures.CHECKOUT_FLOW, true);
-        state.setStrategyId("custom-strategy");
         state.setParameter("value", "PREMIUM");
         featureManager.setFeatureState(state);
 
@@ -62,21 +61,31 @@ class TogglzHowToTest {
     }
 
     @Test
-    void withoutAValueParameterGetStringReturnsTheEnabledState() {
+    void withoutAValueParameterAnActiveFeatureServesTrueAndADisabledOneServesNothing() {
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
 
         featureManager.setFeatureState(new FeatureState(MyFeatures.CHECKOUT_FLOW, true));
         assertThat(provider.getString("CHECKOUT_FLOW")).contains("true");
 
         featureManager.setFeatureState(new FeatureState(MyFeatures.CHECKOUT_FLOW, false));
-        assertThat(provider.getString("CHECKOUT_FLOW")).contains("false");
+        assertThat(provider.getString("CHECKOUT_FLOW")).isEmpty();
+    }
+
+    @Test
+    void aDisabledFeatureServesNoValueEvenWithAValueParameter() {
+        FlagProvider provider = TogglzFlagProvider.create(featureManager);
+        FeatureState state = new FeatureState(MyFeatures.CHECKOUT_FLOW, false);
+        state.setParameter("value", "PREMIUM");
+        featureManager.setFeatureState(state);
+
+        assertThat(provider.getString("CHECKOUT_FLOW")).isEmpty();
+        assertThat(provider.getInt("CHECKOUT_FLOW")).isEmpty();
     }
 
     @Test
     void step6NumericValuesAreParsedFromTheValueParameter() {
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
         FeatureState state = new FeatureState(MyFeatures.CHECKOUT_FLOW, true);
-        state.setStrategyId("custom-strategy");
 
         state.setParameter("value", "42");
         featureManager.setFeatureState(state);

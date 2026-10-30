@@ -36,7 +36,7 @@ featureManager.setFeatureState(state);
 provider.getString("CHECKOUT_FLOW"); // Optional.of("PREMIUM")
 ```
 
-If no `"value"` parameter is set, `getString` returns the enabled state as `"true"` or `"false"`.
+If no `"value"` parameter is set, an active feature serves `"true"`. A feature that is not active (`FeatureManager.isActive` is false) serves nothing: `getString` and the numeric getters return empty and FlagZen applies its fallback.
 
 ## Limitations
 
