@@ -151,7 +151,7 @@ FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
 | Type | Description |
 | --- | --- |
 | `DispatchHook` | Functional interface: `void onDispatch(DispatchEvent event)` |
-| `DispatchEvent` | Record: `featureKey`, `outcome`, `variantValue` (non-null only for `RESOLVED`), `rawFlagValue` (nullable, unbounded cardinality) |
+| `DispatchEvent` | Record: `featureKey`, `outcome`, `variantValue` (non-null only for `RESOLVED`; the matched variant's canonical declared value, or its fully qualified class name if it declares none; bounded by the declared variants), `rawFlagValue` (nullable, unbounded cardinality) |
 | `DispatchOutcome` | Enum: `RESOLVED`, `DEFAULT_VARIANT`, `NOOP_FALLBACK`, `UNMATCHED_VALUE`, `FLAG_MISSING`. May gain constants in minor releases |
 | `HookFailureHandler` | Functional interface: `void onHookFailure(DispatchHook hook, DispatchEvent event, Throwable failure)` |
 

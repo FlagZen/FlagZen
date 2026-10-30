@@ -286,13 +286,14 @@ class HookEmissionGenerationTest {
         assertThat(compilation).succeeded();
         String proxySource = generatedSource(compilation, "com.example.Pricing_FlagZenProxy");
 
-        String resolvedEmission =
-                "notifier.dispatched(\"pricing\", DispatchOutcome.RESOLVED, rawValue, rawValue)";
         String unmatchedEmission =
                 "notifier.dispatched(\"pricing\", DispatchOutcome.UNMATCHED_VALUE, null, rawValue)";
-        // One RESOLVED emission per match branch: exact-match plus condition-match.
-        assertThat(countOccurrences(proxySource, resolvedEmission)).isEqualTo(2);
+        // One RESOLVED emission per match branch, each naming its variant's declared
+        // value as a compile-time constant -- never the raw value a condition matched.
+        assertThat(countOccurrences(proxySource, "DispatchOutcome.RESOLVED")).isEqualTo(2);
         assertThat(proxySource)
+                .contains("notifier.dispatched(\"pricing\", DispatchOutcome.RESOLVED, \"free\", rawValue)")
+                .contains("notifier.dispatched(\"pricing\", DispatchOutcome.RESOLVED, \"enterprise\", rawValue)")
                 .contains("notifier.dispatched(\"pricing\", DispatchOutcome.DEFAULT_VARIANT, null, rawValue)")
                 .contains("notifier.dispatched(\"pricing\", DispatchOutcome.FLAG_MISSING, null, null)")
                 .contains(unmatchedEmission);

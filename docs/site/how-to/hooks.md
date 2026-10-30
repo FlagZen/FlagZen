@@ -87,7 +87,7 @@ Each `DispatchEvent` has four fields.
 | --- | --- |
 | `featureKey` | The `@Feature` key, verbatim |
 | `outcome` | A `DispatchOutcome`, see below |
-| `variantValue` | The matched `@Variant` value. `null` unless the outcome is `RESOLVED` |
+| `variantValue` | The matched variant: its declared value in canonical form (`"100"`, `"1.0"`, `"true"`), or its fully qualified class name if it declares no value (a condition-only variant). Never the raw flag value. `null` unless the outcome is `RESOLVED` |
 | `rawFlagValue` | The provider's raw value as a string, or `null` if the provider had none |
 
 | `DispatchOutcome` | Meaning |
@@ -100,7 +100,7 @@ Each `DispatchEvent` has four fields.
 
 Two rules for hook authors:
 
-- **Never use `rawFlagValue` as a metric label or map key.** Its cardinality is unbounded. Use `featureKey` and `variantValue` instead.
+- **Never use `rawFlagValue` as a metric label or map key.** Its cardinality is unbounded. Use `featureKey` and `variantValue` instead. `variantValue` is bounded by the declared variants: a condition such as `v >= 100` that matches a million distinct raw values reports one `variantValue`.
 - **Tolerate unknown outcomes.** `DispatchOutcome` may gain constants in minor releases. Give every `switch` a default branch.
 
 A provider that throws does not produce an event. The exception propagates as in 1.1.x.

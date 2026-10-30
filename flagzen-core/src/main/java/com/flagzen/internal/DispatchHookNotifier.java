@@ -96,7 +96,8 @@ public final class DispatchHookNotifier {
      *
      * @param featureKey the verbatim feature flag key
      * @param outcome the dispatch outcome kind
-     * @param variantValue the matched variant value; {@code null} unless RESOLVED
+     * @param variantValue the matched variant's canonical declared value, or its fully
+     *        qualified class name when it declares none; {@code null} unless RESOLVED
      * @param rawFlagValue the raw provider value as a string, or {@code null}
      */
     public void dispatched(String featureKey, DispatchOutcome outcome, String variantValue, String rawFlagValue) {
@@ -123,8 +124,11 @@ public final class DispatchHookNotifier {
      * Delivers one dispatch event for an int-typed flag value. The value is stringified
      * only when hooks are registered, preserving the allocation-free hook-free fast path.
      * For {@link DispatchOutcome#RESOLVED} the stringified value is both the matched
-     * variant value and the raw flag value (typed dispatch matches variants by the flag
-     * value itself); for every other outcome the variant value is {@code null}.
+     * variant value and the raw flag value: map-based typed dispatch looks the variant up
+     * by the flag value itself, so on a hit its string form is the canonical declared key.
+     * Ordered dispatch, whose branches match ranges, uses
+     * {@link #resolved(String, String, int)} instead. For every other outcome the variant
+     * value is {@code null}.
      *
      * @param featureKey the verbatim feature flag key
      * @param outcome the dispatch outcome kind
@@ -180,6 +184,69 @@ public final class DispatchHookNotifier {
             return;
         }
         dispatchedTyped(featureKey, outcome, String.valueOf(flagValue));
+    }
+
+    /**
+     * Delivers one {@link DispatchOutcome#RESOLVED} event for an int-typed flag matched
+     * by ordered dispatch. The variant value is the generated compile-time constant
+     * naming the matched variant; the raw value is stringified only when hooks are
+     * registered, preserving the allocation-free hook-free fast path.
+     *
+     * @param featureKey the verbatim feature flag key
+     * @param variantValue the matched variant's canonical declared value, or its fully
+     *        qualified class name when it declares none
+     * @param rawFlagValue the provider-returned flag value
+     */
+    public void resolved(String featureKey, String variantValue, int rawFlagValue) {
+        if (hooks.isEmpty()) {
+            return;
+        }
+        dispatched(featureKey, DispatchOutcome.RESOLVED, variantValue, String.valueOf(rawFlagValue));
+    }
+
+    /**
+     * Delivers one RESOLVED event for a long-typed flag matched by ordered dispatch.
+     * Semantics identical to {@link #resolved(String, String, int)}.
+     *
+     * @param featureKey the verbatim feature flag key
+     * @param variantValue the matched variant's value, as for the int overload
+     * @param rawFlagValue the provider-returned flag value
+     */
+    public void resolved(String featureKey, String variantValue, long rawFlagValue) {
+        if (hooks.isEmpty()) {
+            return;
+        }
+        dispatched(featureKey, DispatchOutcome.RESOLVED, variantValue, String.valueOf(rawFlagValue));
+    }
+
+    /**
+     * Delivers one RESOLVED event for a double-typed flag matched by ordered dispatch.
+     * Semantics identical to {@link #resolved(String, String, int)}.
+     *
+     * @param featureKey the verbatim feature flag key
+     * @param variantValue the matched variant's value, as for the int overload
+     * @param rawFlagValue the provider-returned flag value
+     */
+    public void resolved(String featureKey, String variantValue, double rawFlagValue) {
+        if (hooks.isEmpty()) {
+            return;
+        }
+        dispatched(featureKey, DispatchOutcome.RESOLVED, variantValue, String.valueOf(rawFlagValue));
+    }
+
+    /**
+     * Delivers one RESOLVED event for a boolean-typed flag matched by ordered dispatch.
+     * Semantics identical to {@link #resolved(String, String, int)}.
+     *
+     * @param featureKey the verbatim feature flag key
+     * @param variantValue the matched variant's value, as for the int overload
+     * @param rawFlagValue the provider-returned flag value
+     */
+    public void resolved(String featureKey, String variantValue, boolean rawFlagValue) {
+        if (hooks.isEmpty()) {
+            return;
+        }
+        dispatched(featureKey, DispatchOutcome.RESOLVED, variantValue, String.valueOf(rawFlagValue));
     }
 
     private void dispatchedTyped(String featureKey, DispatchOutcome outcome, String flagValueText) {

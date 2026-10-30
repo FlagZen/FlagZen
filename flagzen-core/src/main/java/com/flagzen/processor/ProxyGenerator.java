@@ -263,7 +263,7 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $L)", variant.intVariantValue());
             }
 
-            FlagValueShape.INT.addResolvedEmission(builder, model.flagKey());
+            FlagValueShape.INT.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
@@ -333,7 +333,7 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $LL)", variant.longVariantValue());
             }
 
-            FlagValueShape.LONG.addResolvedEmission(builder, model.flagKey());
+            FlagValueShape.LONG.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
@@ -414,7 +414,7 @@ final class ProxyGenerator {
                         doubleLiteral(variant.doubleDelta()));
             }
 
-            FlagValueShape.DOUBLE.addResolvedEmission(builder, model.flagKey());
+            FlagValueShape.DOUBLE.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
@@ -482,7 +482,7 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $L)", variant.booleanVariantValue());
             }
 
-            FlagValueShape.BOOLEAN.addResolvedEmission(builder, model.flagKey());
+            FlagValueShape.BOOLEAN.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
@@ -562,7 +562,7 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (rawValue.equals($S))", variant.variantValue());
             }
 
-            FlagValueShape.STRING.addResolvedEmission(builder, model.flagKey());
+            FlagValueShape.STRING.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
             builder.addStatement("return $L.get()", supplierFieldName);
             builder.endControlFlow();
         }
@@ -672,6 +672,17 @@ final class ProxyGenerator {
                 .collect(Collectors.joining(", "));
     }
 
+    /**
+     * The variant value a RESOLVED event reports when ordered dispatch matches this
+     * variant (ADR-026, amended 2026-10-30): its declared value in canonical
+     * {@link com.flagzen.spi.VariantKey} form, or, for a condition-only variant that
+     * declares none, its fully qualified class name. Never the raw flag value, which a
+     * condition or {@code @CloseTo} branch matches across an unbounded range.
+     */
+    private static String reportedVariantValue(VariantModel variant) {
+        return variant.carriesValue() ? variant.variantKeyLiteral() : variant.qualifiedClassName();
+    }
+
     private static TypeName variantKeyType(FeatureType featureType) {
         return switch (featureType) {
             case INT -> ClassName.get(Integer.class);
@@ -731,6 +742,12 @@ final class ProxyGenerator {
             }
 
             @Override
+            void addOrderedResolvedEmission(MethodSpec.Builder builder, String flagKey, String variantValue) {
+                builder.addStatement("notifier.dispatched($S, $T.RESOLVED, $S, rawValue)",
+                        flagKey, DispatchOutcome.class, variantValue);
+            }
+
+            @Override
             void addFallbackEmission(MethodSpec.Builder builder, String flagKey, DispatchOutcome outcome) {
                 builder.addStatement("notifier.dispatched($S, $T.$L, null, rawValue)",
                         flagKey, DispatchOutcome.class, outcome.name());
@@ -759,13 +776,25 @@ final class ProxyGenerator {
         }
 
         /**
-         * Emits the RESOLVED event at a matched-variant exit path (event-then-return).
-         * Typed dispatch matches variants by the flag value itself, so the value serves
-         * as both variant and raw value.
+         * Emits the RESOLVED event at a map-based matched-variant exit path
+         * (event-then-return). The variant map is looked up with the flag value itself,
+         * so a hit means the value equals the matched key and its string form IS the
+         * canonical declared key; it serves as both variant and raw value.
          */
         void addResolvedEmission(MethodSpec.Builder builder, String flagKey) {
             builder.addStatement("notifier.dispatched($S, $T.RESOLVED, $L)",
                     flagKey, DispatchOutcome.class, rawValueExpression);
+        }
+
+        /**
+         * Emits the RESOLVED event at an ordered-dispatch match branch
+         * (event-then-return). A condition or {@code @CloseTo} branch matches a range of
+         * raw values, so the variant value is the compile-time constant naming the
+         * matched variant, never the raw value; typed shapes pass the primitive raw
+         * value, stringified by the notifier only when hooks are registered.
+         */
+        void addOrderedResolvedEmission(MethodSpec.Builder builder, String flagKey, String variantValue) {
+            builder.addStatement("notifier.resolved($S, $S, $L)", flagKey, variantValue, rawValueExpression);
         }
 
         /**
