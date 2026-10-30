@@ -18,7 +18,7 @@ Use LaunchDarkly, Flagd, Split, or any OpenFeature provider as your FlagZen flag
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-openfeature:1.1.0")
+    implementation("com.flagzen:flagzen-openfeature:2.0.0")
     implementation("dev.openfeature:sdk:1.12.0")
     // Plus your OpenFeature provider:
     implementation("dev.openfeature.contrib.providers:flagd:0.9.0")

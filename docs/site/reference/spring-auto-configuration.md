@@ -17,7 +17,7 @@ The Spring Boot starter automatically:
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-spring:1.1.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
 }
 ```
 
@@ -226,8 +226,8 @@ Complete example with Spring Boot:
 ```gradle
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web:3.0.0")
-    implementation("com.flagzen:flagzen-spring:1.1.0")
-    implementation("com.flagzen:flagzen-env:1.1.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
 }
 ```
 
@@ -334,7 +334,7 @@ WARN ... No FlagProvider bean found; activating InMemoryFlagProvider fallback (d
 2. Annotation processor did not generate metadata (missing `annotationProcessor` dependency in build)
 3. Auto-configuration is disabled (check `spring.autoconfigure.exclude`)
 
-**Fix**: Verify `annotationProcessor("com.flagzen:flagzen-core:1.1.0")` is in your build.gradle.
+**Fix**: Verify `annotationProcessor("com.flagzen:flagzen-core:2.0.0")` is in your build.gradle.
 
 ### Multiple FlagProvider Beans
 

@@ -68,6 +68,9 @@ nav:
       - Write a Custom FlagProvider: how-to/custom-provider.md
       - Use Evaluation Context for Targeting: how-to/evaluation-context.md
       - Observe Flag Usage with Hooks: how-to/hooks.md
+      - Implement Variants in Another Module: how-to/cross-module-variants.md
+      - Use a Feature Inside a Variant: how-to/feature-composition.md
+      - Upgrade to 2.0: how-to/upgrade-to-2.md
   - Reference:
       - Annotations: reference/annotations.md
       - FlagProvider SPI: reference/flag-provider.md

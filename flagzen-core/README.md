@@ -10,8 +10,8 @@ This is the foundation module. It provides the `@Feature` / `@Variant` annotatio
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-core:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-core:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```
 

@@ -26,10 +26,10 @@ In your `build.gradle`, add `flagzen-test` to the test dependencies:
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-core:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-core:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 
-    testImplementation("com.flagzen:flagzen-test:1.1.0")
+    testImplementation("com.flagzen:flagzen-test:2.0.0")
     testImplementation("org.junit.jupiter:junit-jupiter-api:5.9.2")
     testImplementation("org.junit.jupiter:junit-jupiter-engine:5.9.2")
 }

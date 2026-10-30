@@ -16,8 +16,8 @@ Resolve feature flags from environment variables at runtime without manual setup
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-env:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```
 

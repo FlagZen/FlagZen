@@ -17,8 +17,8 @@ Make all `@Feature` proxies available for `@Autowired` injection in Spring compo
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-spring:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```
 
@@ -112,7 +112,30 @@ public class FlagsConfig {
 }
 ```
 
-The auto-configuration backs off when it detects your custom bean.
+The auto-configuration backs off when it detects your custom bean. It then registers no
+hooks: add them to your dispatcher yourself with `.hook(...)`.
+
+### 7. (Optional) Register dispatch hooks
+
+Every `DispatchHook` bean is registered on the auto-configured dispatcher, in Spring order
+(`@Order` or `Ordered`). One optional `HookFailureHandler` bean replaces the default
+logging failure handler:
+
+```java
+@Bean
+@Order(1)
+DispatchHook loggingHook() {
+    return event -> log.info("flag {} -> {}", event.featureKey(), event.variantValue());
+}
+```
+
+See [How to Observe Flag Usage with Hooks](hooks.md) for what the events contain.
+
+### 8. (Optional) Use another feature inside a variant
+
+FlagZen creates variants itself, with their no-arg constructor, so variants are not Spring
+beans and receive no injection. To use a second feature inside a variant, see
+[How to Use a Feature Inside a Variant](feature-composition.md#4b-install-the-dispatcher-spring-boot).
 
 ## Result
 
@@ -123,4 +146,5 @@ Feature proxies are available as Spring beans throughout your application contex
 - [Reference: FlagZenAutoConfiguration](../reference/spring-auto-configuration.md) — auto-configuration entry point
 - [How-to: Environment Variables](environment-variables.md) — configure flag sources
 - [How-to: Custom Provider](custom-provider.md) — implement your own flag source
+- [How-to: Use a Feature Inside a Variant](feature-composition.md) — combine two flags
 - [How-to: OpenFeature Integration](openfeature.md) — connect to LaunchDarkly, Flagd, etc.

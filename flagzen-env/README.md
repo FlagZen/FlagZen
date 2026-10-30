@@ -10,7 +10,7 @@ Eagerly loads and parses env vars at startup into an immutable map. Supports con
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-env:1.1.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
 }
 ```
 

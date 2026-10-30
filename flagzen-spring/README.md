@@ -10,8 +10,8 @@ Add this module to your classpath and all generated FlagZen proxies become injec
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-spring:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```
 

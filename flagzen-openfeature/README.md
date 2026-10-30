@@ -10,7 +10,7 @@ Bridges FlagZen's `FlagProvider` SPI to the OpenFeature `Client`, so any OpenFea
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-openfeature:1.1.0")
+    implementation("com.flagzen:flagzen-openfeature:2.0.0")
     implementation("dev.openfeature:sdk:1.12.0") // or your preferred version
 }
 ```

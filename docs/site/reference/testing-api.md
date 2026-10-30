@@ -20,7 +20,7 @@ JUnit 5 extension that manages test-scoped flag contexts and applies `@PinFlag` 
 ### Setup
 
 ```gradle
-testImplementation("com.flagzen:flagzen-test:1.1.0")
+testImplementation("com.flagzen:flagzen-test:2.0.0")
 ```
 
 ### Usage
