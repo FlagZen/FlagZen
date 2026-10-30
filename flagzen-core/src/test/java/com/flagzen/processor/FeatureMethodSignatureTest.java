@@ -167,6 +167,31 @@ class FeatureMethodSignatureTest {
     }
 
     @Test
+    void overloadedMethodsAreEachDispatched() throws Throwable {
+        Compilation compilation = compile(
+                source("p.O", """
+                        package p;
+                        import com.flagzen.Feature;
+                        @Feature("o")
+                        public interface O { String go(); String go(String who); }
+                        """),
+                source("p.OA", """
+                        package p;
+                        import com.flagzen.Variant;
+                        @Variant(value = "a", of = O.class)
+                        public class OA implements O {
+                            public String go() { return "a"; }
+                            public String go(String who) { return "a:" + who; }
+                        }
+                        """));
+
+        assertThat(compilation).succeeded();
+        Object proxy = GeneratedFeatures.of(compilation).proxy("p.O_FlagZenMetadata", "a");
+        assertThat(GeneratedFeatures.call(proxy, "go", new Class<?>[0])).isEqualTo("a");
+        assertThat(GeneratedFeatures.call(proxy, "go", new Class<?>[]{String.class}, "x")).isEqualTo("a:x");
+    }
+
+    @Test
     void staticInterfaceMethodsAreNotProxiedAndDefaultMethodsAreDispatched() throws Throwable {
         Compilation compilation = compile(
                 source("p.St", """
@@ -230,6 +255,7 @@ class FeatureMethodSignatureTest {
                         @Feature(value = "n", fallback = FallbackStrategy.NOOP)
                         public interface N {
                             int count();
+                            char initial();
                             List<String> names();
                             <T> T pick(T a);
                             void run() throws Exception;
@@ -242,6 +268,7 @@ class FeatureMethodSignatureTest {
                         @Variant(value = "a", of = N.class)
                         public class NA implements N {
                             public int count() { return 1; }
+                            public char initial() { return 'a'; }
                             public List<String> names() { return List.of("a"); }
                             public <T> T pick(T a) { return a; }
                             public void run() { }
@@ -251,6 +278,7 @@ class FeatureMethodSignatureTest {
         assertThat(compilation).succeeded();
         Object proxy = GeneratedFeatures.of(compilation).proxy("p.N_FlagZenMetadata", "unmatched");
         assertThat(GeneratedFeatures.call(proxy, "count", new Class<?>[0])).isEqualTo(0);
+        assertThat(GeneratedFeatures.call(proxy, "initial", new Class<?>[0])).isEqualTo('\0');
         assertThat(GeneratedFeatures.call(proxy, "names", new Class<?>[0])).isNull();
         assertThat(GeneratedFeatures.call(proxy, "pick", new Class<?>[]{Object.class}, "x")).isNull();
         GeneratedFeatures.call(proxy, "run", new Class<?>[0]);
