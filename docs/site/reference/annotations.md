@@ -388,6 +388,8 @@ public interface ExperimentalUI {
 
 ## Cross-module variants
 
+For a step-by-step setup, see [How to Implement a Feature's Variants in Another Module](../how-to/cross-module-variants.md).
+
 When a feature interface is published in one module and its `@Variant` implementations are compiled in others, that module's own build can no longer see them. For `FallbackStrategy.REQUIRED` this is fatal: the coverage check demands an implementation for every `Variant` enum value, and none of them are there.
 
 Declare the arrangement and the check moves to startup. Two channels, either one is enough:

@@ -106,7 +106,8 @@ back per the feature's declared strategy.
 ### 5. Extend a typed feature from another module
 
 A typed feature reaches a variant compiled elsewhere exactly as a string-valued one
-does. Put the `@Feature` interface in one module and the `@Variant` in another that
+does. The module setup is in [How to Implement a Feature's Variants in Another
+Module](cross-module-variants.md). Put the `@Feature` interface in one module and the `@Variant` in another that
 depends on it; the annotation processor announces the variant from its own module and the
 feature's proxy picks it up at startup. This works for `INT`, `LONG`, `BOOLEAN` and
 `DOUBLE`, and for the `@WhenTrue` / `@WhenFalse` boolean sugar.
