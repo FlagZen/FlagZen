@@ -54,6 +54,8 @@ public class FlagZenProcessor extends AbstractProcessor {
     private final List<String> metadataClassNames = new ArrayList<>();
     private final List<String> contributionClassNames = new ArrayList<>();
     private final List<String> defaultContributionClassNames = new ArrayList<>();
+    /** Generated contribution class name to the (class, feature) pair that owns it, across rounds. */
+    private final Map<String, String> generatedNameOwners = new LinkedHashMap<>();
     private VariantValidator validator;
 
     @Override
@@ -298,10 +300,44 @@ public class FlagZenProcessor extends AbstractProcessor {
                 variants,
                 featureVisible,
                 conditionWithoutValue);
+        if (claimedByAnotherPair(model.qualifiedContributionClassName(), model.variantQualifiedName(),
+                model.featureQualifiedName(), variantElement)) {
+            return;
+        }
         // The pair is the generation unit: one class may be a @Variant for two features,
         // and a repeated @Variants entry may add further values for the same feature.
         contributions.merge(model.qualifiedContributionClassName(), model,
                 ContributionGenerator.ContributionModel::withAdditionalVariants);
+    }
+
+    /**
+     * Records which (contributing class, feature) pair owns a generated contribution class
+     * name, and reports an ERROR when a different pair already owns it.
+     *
+     * <p>The name encoding keeps the realistic spellings apart, but it cannot be injective
+     * while names without an underscore keep their spelling. Without this check a second
+     * pair would be merged into the first in silence: its values dispatched to the wrong
+     * class, or dropped, or reported at startup as a conflict the author never wrote.
+     *
+     * @return true when the name is already owned by a different pair
+     */
+    private boolean claimedByAnotherPair(String generatedName, String contributingClass, String feature,
+                                         Element element) {
+        String pair = contributingClass + " for feature " + feature;
+        String owner = generatedNameOwners.putIfAbsent(generatedName, pair);
+        if (owner == null || owner.equals(pair)) {
+            return false;
+        }
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                "WHAT: " + pair + " and " + owner + " map to the same generated contribution class "
+                        + generatedName + ". "
+                        + "WHY: one generated class can announce only one (class, feature) pair, so "
+                        + "the second would be merged into the first and dispatch to the wrong class. "
+                        + "HOW: rename one of the classes; a name segment that begins or ends with '_' "
+                        + "is what lets two different names meet.",
+                element);
+        return true;
     }
 
     /**
@@ -662,6 +698,10 @@ public class FlagZenProcessor extends AbstractProcessor {
                             nameInPackage(defaultElement),
                             getPackageName(featureElement),
                             nameInPackage(featureElement));
+            if (claimedByAnotherPair(model.qualifiedContributionClassName(), model.defaultQualifiedName(),
+                    model.featureQualifiedName(), defaultElement)) {
+                continue;
+            }
             // The pair is the generation unit, keyed by the class it would emit, so one
             // class naming one feature twice cannot emit the same file twice.
             models.putIfAbsent(model.qualifiedContributionClassName(), model);

@@ -85,6 +85,11 @@ final class ContributionGenerator {
             return flat(variantSimpleName) + "_" + flat(featureSimpleName) + "_FlagZenContribution";
         }
 
+        /** Returns the fully qualified name of the target feature interface. */
+        String featureQualifiedName() {
+            return featurePackageName.isEmpty() ? featureSimpleName : featurePackageName + "." + featureSimpleName;
+        }
+
         /** Returns the fully qualified name of the generated contribution class. */
         String qualifiedContributionClassName() {
             return variantPackageName.isEmpty()
@@ -119,6 +124,11 @@ final class ContributionGenerator {
         /** Returns the name of the generated default contribution class. */
         String contributionClassName() {
             return flat(defaultSimpleName) + "_" + flat(featureSimpleName) + "_FlagZenDefaultContribution";
+        }
+
+        /** Returns the fully qualified name of the target feature interface. */
+        String featureQualifiedName() {
+            return featurePackageName.isEmpty() ? featureSimpleName : featurePackageName + "." + featureSimpleName;
         }
 
         /** Returns the fully qualified name of the generated default contribution class. */
@@ -268,8 +278,17 @@ final class ContributionGenerator {
         return ClassName.get(packageName, names[0], Arrays.copyOfRange(names, 1, names.length));
     }
 
-    /** A name within a package as one identifier: {@code Outer.Inner} becomes {@code Outer_Inner}. */
+    /**
+     * A name within a package as one identifier: {@code Outer.Inner} becomes
+     * {@code Outer_Inner}, and a {@code _} inside a name is doubled first, so
+     * {@code A_B.C} ({@code A__B_C}) and {@code A.B_C} ({@code A_B__C}) stay apart.
+     *
+     * <p>A name without an underscore keeps the spelling it always had. The encoding is
+     * not fully injective -- a segment that begins or ends with {@code _} can still meet
+     * another one, and a single {@code _} also joins the variant to the feature -- so the
+     * processor checks every generated name for a second, different pair and refuses it.
+     */
     static String flat(String nameInPackage) {
-        return nameInPackage.replace('.', '_');
+        return nameInPackage.replace("_", "__").replace('.', '_');
     }
 }
