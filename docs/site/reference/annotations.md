@@ -443,6 +443,7 @@ The annotation processor performs these validations at compile time:
 | No duplicate variant values                                          | per feature | Error: duplicate value                                   |
 | Feature has at least one variant or default                          | per feature | Error: no variants found (unless `@DefaultVariant`)      |
 | Boolean feature has `@WhenTrue` or `@DefaultVariant`                 | per feature | Error: boolean feature with no true variant              |
+| `@WhenTrue` / `@WhenFalse` only on `BOOLEAN` features                | per variant | Error: sugar targets a non-boolean feature               |
 | `CloseTo` only in DOUBLE features                                    | per variant | Error: type mismatch                                     |
 | Predicate type matches feature type                                  | per variant | Error: predicate must implement `IntPredicate` (etc.)    |
 | Predicate has public no-arg constructor                              | per variant | Error: predicate class must have no-arg constructor      |

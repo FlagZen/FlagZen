@@ -186,12 +186,17 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (featureElement == null) {
             return;
         }
-        if (featureElement.getAnnotation(Feature.class).type() != FeatureType.BOOLEAN) {
-            return;
-        }
         // A class that does not implement its named target cannot supply one: the generated
         // X::new would not compile as a Supplier of the feature.
         if (!implementsInterface(variantElement, featureElement)) {
+            return;
+        }
+        if (featureElement.getAnnotation(Feature.class).type() != FeatureType.BOOLEAN) {
+            // Reported here only for a feature compiled elsewhere: the feature pass makes
+            // the same report for one compiled in this round.
+            if (!featuresCompiledHere.contains(featureElement.getQualifiedName().toString())) {
+                isSugarOnNonBooleanFeature(variantElement, featureElement, booleanValue);
+            }
             return;
         }
         List<VariantModel> variants = List.of(VariantModel.ofBoolean(
@@ -938,7 +943,35 @@ public class FlagZenProcessor extends AbstractProcessor {
             );
             return;
         }
+        if (isSugarOnNonBooleanFeature(variantElement, featureElement, booleanValue)) {
+            return;
+        }
         variants.add(VariantModel.ofBoolean(variantElement.getQualifiedName().toString(), booleanValue));
+    }
+
+    /**
+     * Reports an ERROR when a {@code @WhenTrue} or {@code @WhenFalse} variant targets a
+     * feature that is not BOOLEAN. The sugar binds the variant to {@code "true"} or
+     * {@code "false"}: an INT feature's proxy would fail to parse that key at runtime, and
+     * a STRING feature would silently dispatch the variant on the literal text.
+     *
+     * @return true when an error was reported
+     */
+    private boolean isSugarOnNonBooleanFeature(TypeElement variantElement, TypeElement featureElement,
+                                               boolean booleanValue) {
+        Feature feature = featureElement.getAnnotation(Feature.class);
+        if (feature.type() == FeatureType.BOOLEAN) {
+            return false;
+        }
+        String name = booleanValue ? "@WhenTrue" : "@WhenFalse";
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                name + " on " + variantElement.getSimpleName() + " targets feature \"" + feature.value()
+                        + "\", which is " + feature.type() + "; " + name + " applies only to a BOOLEAN"
+                        + " feature. Use @Variant with the value attribute for " + feature.type()
+                        + ", or declare the feature type = FeatureType.BOOLEAN.",
+                variantElement);
+        return true;
     }
 
     private TypeMirror extractWhenTrueOf(WhenTrue annotation) {
