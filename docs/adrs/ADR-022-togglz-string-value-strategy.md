@@ -28,14 +28,14 @@ Strategy parameters are arbitrary key-value pairs that activation strategies use
 
 ## Decision
 
-Use a **well-known strategy parameter** named `"value"` as the string value source. Fall back to the enabled state as a string (`"true"` / `"false"`) when the parameter is absent.
+Use a **well-known strategy parameter** named `"value"` as the string value source. Fall back to `"true"` for an active feature when the parameter is absent.
 
 Resolution logic:
 
 1. Look up the `Feature` by key (case-insensitive match on `Feature.name()`)
 2. Get `FeatureState` from `FeatureManager`
 3. If `featureState.getParameter("value")` is non-null and non-empty, return that
-4. Otherwise, return `String.valueOf(featureState.isEnabled())`
+4. Otherwise, return `"true"` (the boolean fallback; see the 2026-10-30 amendment, which adds the `isActive` check)
 
 This means:
 
@@ -95,3 +95,14 @@ Return the activation strategy ID itself as the string value.
 - **Convention-based**: The `"value"` parameter name is a FlagZen convention, not a Togglz standard. Users must know and follow this convention. Misspelling (e.g., `"Value"`, `"val"`) silently falls back to enabled-as-string.
 - **Strategy parameter limitations**: Togglz strategy parameters are always strings. There is no type validation. A parameter set to `"hello"` when `getInt` is called results in `OptionalInt.empty()` from the default parsing -- correct but not obvious.
 - **No multi-value parameter**: A single `"value"` parameter holds one value. This is sufficient for FlagZen's use case (one flag value per feature per state), but limits more complex scenarios.
+
+## Amendment 2026-10-30: a disabled feature serves nothing
+
+Ruling (Attila, 2026-10-30): the provider decides. A value the provider deliberately serves is present. A disabled feature serves nothing.
+
+The Decision section above is superseded as follows:
+
+- `getString` returns empty when `FeatureManager.isActive(feature)` is false, whether or not a `"value"` parameter is set. FlagZen then applies the feature's fallback. The numeric getters parse `getString`, so they are empty too.
+- Resolution step 4 is now: an active feature without a `"value"` parameter returns `"true"`. Earlier text read `String.valueOf(featureState.isEnabled())` and returned `"false"` for a disabled feature.
+- `getBoolean` already used `isActive`, not `isEnabled`. The string path now uses it as well, so activation strategies and the `UserProvider` apply to every type.
+- A strategy ID on the state must name a registered strategy. An unknown ID makes the feature inactive, so the feature serves nothing.

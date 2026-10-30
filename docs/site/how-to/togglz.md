@@ -82,11 +82,10 @@ Feature key lookup is case-insensitive: `"dark_mode"`, `"Dark_Mode"`, and `"DARK
 
 ### 5. Use string values via strategy parameters (optional)
 
-Togglz is primarily a boolean toggle system, but you can attach string values using activation strategy parameters. Set a parameter named `"value"` on the feature state:
+Togglz is primarily a boolean toggle system, but you can attach string values using parameters on the feature state. Set a parameter named `"value"` on an enabled feature:
 
 ```java
 FeatureState state = new FeatureState(MyFeatures.CHECKOUT_FLOW, true);
-state.setStrategyId("custom-strategy");
 state.setParameter("value", "PREMIUM");
 featureManager.setFeatureState(state);
 ```
@@ -98,11 +97,13 @@ Optional<String> variant = provider.getString("CHECKOUT_FLOW");
 // Returns Optional.of("PREMIUM")
 ```
 
-If no `"value"` parameter is set, `getString` returns the enabled state as a string (`"true"` or `"false"`).
+If no `"value"` parameter is set, an active feature serves `"true"`.
+
+A feature that is **not active** (`FeatureManager.isActive` is false) serves nothing: `getString` and the numeric getters return empty, even when a `"value"` parameter is set, and FlagZen applies the feature's fallback (default variant, else its `FallbackStrategy`). If you set a strategy ID on the state, it must name a strategy registered with Togglz. An unknown strategy makes the feature inactive.
 
 ### 6. Use numeric values (optional)
 
-Numeric types (`getInt`, `getLong`, `getDouble`) work by parsing the string value. Set a numeric `"value"` parameter:
+Numeric types (`getInt`, `getLong`, `getDouble`) work by parsing the string value, so they follow the same rule: a feature that is not active serves nothing. Set a numeric `"value"` parameter:
 
 ```java
 state.setParameter("value", "42");

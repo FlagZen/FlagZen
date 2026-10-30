@@ -60,8 +60,14 @@ class LaunchDarklyFlagProviderTest {
                                 EvaluationReason.error(EvaluationReason.ErrorKind.FLAG_NOT_FOUND)),
                         Optional.empty()
                 ),
+                // Served off variation (variation index present) is deliberate: the provider decides
                 Arguments.of(
-                        "prereq-flag",
+                        "prereq-flag-served",
+                        EvaluationDetail.fromValue("off-value", 1, EvaluationReason.prerequisiteFailed("other-flag")),
+                        Optional.of("off-value")
+                ),
+                Arguments.of(
+                        "prereq-flag-no-variation",
                         EvaluationDetail.fromValue("default", -1,
                                 EvaluationReason.prerequisiteFailed("other-flag")),
                         Optional.empty()
@@ -111,8 +117,14 @@ class LaunchDarklyFlagProviderTest {
                                 EvaluationReason.error(EvaluationReason.ErrorKind.FLAG_NOT_FOUND)),
                         Optional.empty()
                 ),
+                // Served off variation (variation index present) is deliberate: the provider decides
                 Arguments.of(
-                        "bool-prereq",
+                        "bool-prereq-served",
+                        EvaluationDetail.fromValue(true, 1, EvaluationReason.prerequisiteFailed("other-flag")),
+                        Optional.of(true)
+                ),
+                Arguments.of(
+                        "bool-prereq-no-variation",
                         EvaluationDetail.fromValue(false, -1,
                                 EvaluationReason.prerequisiteFailed("other-flag")),
                         Optional.empty()
@@ -151,8 +163,14 @@ class LaunchDarklyFlagProviderTest {
                                 EvaluationReason.error(EvaluationReason.ErrorKind.FLAG_NOT_FOUND)),
                         OptionalInt.empty()
                 ),
+                // Served off variation (variation index present) is deliberate: the provider decides
                 Arguments.of(
-                        "int-prereq",
+                        "int-prereq-served",
+                        EvaluationDetail.fromValue(7, 1, EvaluationReason.prerequisiteFailed("other-flag")),
+                        OptionalInt.of(7)
+                ),
+                Arguments.of(
+                        "int-prereq-no-variation",
                         EvaluationDetail.fromValue(0, -1,
                                 EvaluationReason.prerequisiteFailed("other-flag")),
                         OptionalInt.empty()
@@ -194,8 +212,14 @@ class LaunchDarklyFlagProviderTest {
                                 EvaluationReason.error(EvaluationReason.ErrorKind.FLAG_NOT_FOUND)),
                         OptionalDouble.empty()
                 ),
+                // Served off variation (variation index present) is deliberate: the provider decides
                 Arguments.of(
-                        "double-prereq",
+                        "double-prereq-served",
+                        EvaluationDetail.fromValue(7.5, 1, EvaluationReason.prerequisiteFailed("other-flag")),
+                        OptionalDouble.of(7.5)
+                ),
+                Arguments.of(
+                        "double-prereq-no-variation",
                         EvaluationDetail.fromValue(0.0, -1,
                                 EvaluationReason.prerequisiteFailed("other-flag")),
                         OptionalDouble.empty()
@@ -234,8 +258,14 @@ class LaunchDarklyFlagProviderTest {
                                 EvaluationReason.error(EvaluationReason.ErrorKind.FLAG_NOT_FOUND)),
                         OptionalLong.empty()
                 ),
+                // Served off variation (variation index present) is deliberate: the provider decides
                 Arguments.of(
-                        "long-prereq",
+                        "long-prereq-served",
+                        EvaluationDetail.fromValue(LDValue.of(7), 1, EvaluationReason.prerequisiteFailed("other-flag")),
+                        OptionalLong.of(7)
+                ),
+                Arguments.of(
+                        "long-prereq-no-variation",
                         EvaluationDetail.fromValue(LDValue.ofNull(), -1,
                                 EvaluationReason.prerequisiteFailed("other-flag")),
                         OptionalLong.empty()

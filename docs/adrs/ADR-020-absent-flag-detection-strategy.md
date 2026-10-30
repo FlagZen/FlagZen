@@ -78,3 +78,9 @@ Configure OpenFeature to throw on missing flags, catch the exception, return emp
 
 - **Dependency on `reason` semantics**: The adapter assumes `DEFAULT` reason means "no real resolution." If a provider uses `DEFAULT` reason for a genuinely resolved value, the adapter would incorrectly return empty. Per the OpenFeature specification, `DEFAULT` means the default value was used, so this interpretation is correct -- but non-compliant providers could violate it.
 - **Slightly more complex API surface**: `get*Details` returns a richer object than `get*Value`. The adapter must extract and inspect multiple fields. This is minor complexity.
+
+## Amendment 2026-10-30: the provider decides
+
+Ruling (Attila, 2026-10-30): a value the provider deliberately serves counts as present. FlagZen's fallback applies only when the provider has no value.
+
+Decision rule 2 is withdrawn. A `DEFAULT` reason is now **present**: flagd and other providers use it when they serve the flag's configured default variant, which is a deliberate value. Only a non-null `errorCode` is absent. A missing flag still comes back absent, because the SDK reports `FLAG_NOT_FOUND` as an error code (reason `ERROR`). `OpenFeatureFlagProviderTest` pins both cases.

@@ -122,9 +122,11 @@ class TogglzFlagProviderTest {
                 // Feature without "value" parameter returns enabled state as string
                 Arguments.of("DARK_MODE", new FeatureState(TestFeature.DARK_MODE, true),
                         Optional.of("true")),
-                // Feature disabled without "value" parameter returns "false"
+                // A disabled feature serves nothing, with or without a "value" parameter
                 Arguments.of("DARK_MODE", new FeatureState(TestFeature.DARK_MODE, false),
-                        Optional.of("false")),
+                        Optional.empty()),
+                Arguments.of("DARK_MODE", featureWithParameter(TestFeature.DARK_MODE, false, "premium"),
+                        Optional.empty()),
                 // Feature with empty "value" parameter falls back to enabled state
                 Arguments.of("DARK_MODE", featureWithParameter(TestFeature.DARK_MODE, true, ""),
                         Optional.of("true")),
@@ -146,11 +148,41 @@ class TogglzFlagProviderTest {
         if (!"NONEXISTENT".equals(key)) {
             Feature feature = TestFeature.valueOf(key);
             when(featureManager.getFeatureState(feature)).thenReturn(state);
+            when(featureManager.isActive(feature)).thenReturn(state != null && state.isEnabled());
         }
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
 
         assertThat(provider.getString(key)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "enabled={0}, isActive={1}: getString resolves to {2}")
+    @CsvSource({"true,false,", "false,true,premium"})
+    void stringFollowsFeatureManagerIsActiveNotRawEnabledFlag(boolean enabled, boolean active, String expected) {
+        FeatureManager featureManager = mock(FeatureManager.class);
+        when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
+        when(featureManager.getFeatureState(TestFeature.DARK_MODE))
+                .thenReturn(featureWithParameter(TestFeature.DARK_MODE, enabled, "premium"));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(active);
+
+        FlagProvider provider = TogglzFlagProvider.create(featureManager);
+
+        assertThat(provider.getString("DARK_MODE")).isEqualTo(Optional.ofNullable(expected));
+    }
+
+    @Test
+    void disabledFeatureServesNoNumericValue() {
+        FeatureManager featureManager = mock(FeatureManager.class);
+        when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
+        when(featureManager.getFeatureState(TestFeature.DARK_MODE))
+                .thenReturn(featureWithParameter(TestFeature.DARK_MODE, false, "42"));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(false);
+
+        FlagProvider provider = TogglzFlagProvider.create(featureManager);
+
+        assertThat(provider.getInt("DARK_MODE")).isEmpty();
+        assertThat(provider.getLong("DARK_MODE")).isEmpty();
+        assertThat(provider.getDouble("DARK_MODE")).isEmpty();
     }
 
     // --- Numeric types parse correctly from getString via FlagProvider defaults ---
@@ -165,6 +197,7 @@ class TogglzFlagProviderTest {
         when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
         when(featureManager.getFeatureState(TestFeature.DARK_MODE))
                 .thenReturn(featureWithParameter(TestFeature.DARK_MODE, true, paramValue));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(true);
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
 
@@ -177,6 +210,7 @@ class TogglzFlagProviderTest {
         when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
         when(featureManager.getFeatureState(TestFeature.DARK_MODE))
                 .thenReturn(featureWithParameter(TestFeature.DARK_MODE, true, "3.14"));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(true);
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
 
@@ -191,6 +225,7 @@ class TogglzFlagProviderTest {
         when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
         when(featureManager.getFeatureState(TestFeature.DARK_MODE))
                 .thenReturn(featureWithParameter(TestFeature.DARK_MODE, true, "premium"));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(true);
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
         EvaluationContext context = EvaluationContext.builder()
@@ -207,6 +242,7 @@ class TogglzFlagProviderTest {
         when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
         when(featureManager.getFeatureState(TestFeature.DARK_MODE))
                 .thenReturn(new FeatureState(TestFeature.DARK_MODE, true));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(true);
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
         EvaluationContext context = EvaluationContext.builder()
@@ -225,6 +261,7 @@ class TogglzFlagProviderTest {
         when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
         when(featureManager.getFeatureState(TestFeature.DARK_MODE))
                 .thenReturn(new FeatureState(TestFeature.DARK_MODE, true));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(true);
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
         EvaluationContext context = EvaluationContext.builder()
@@ -249,6 +286,7 @@ class TogglzFlagProviderTest {
         when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
         when(featureManager.getFeatureState(TestFeature.DARK_MODE))
                 .thenReturn(new FeatureState(TestFeature.DARK_MODE, true));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(true);
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
         EvaluationContext context = EvaluationContext.builder()

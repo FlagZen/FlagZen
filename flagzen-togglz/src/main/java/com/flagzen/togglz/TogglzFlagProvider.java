@@ -17,6 +17,10 @@ import java.util.logging.Logger;
  * Boolean flags are resolved via {@code FeatureManager.isActive(Feature)}, so activation strategies
  * (username, gradual rollout) and the configured {@code UserProvider} apply.
  *
+ * <p>String and numeric values come from the strategy parameter {@code "value"}. A feature that is
+ * not active serves nothing: {@code getString} (and the numeric getters parsed from it) is empty and
+ * FlagZen applies its fallback. An active feature without the parameter serves {@code "true"}.
+ *
  * <p>Feature key lookup is case-insensitive. Keys are matched against registered Togglz
  * feature names using locale-independent upper-case comparison.
  *
@@ -60,11 +64,14 @@ public final class TogglzFlagProvider implements FlagProvider {
         if (state == null) {
             return Optional.empty();
         }
+        if (!featureManager.isActive(feature.get())) {
+            return Optional.empty();
+        }
         String parameter = state.getParameter("value");
         if (parameter != null && !parameter.isEmpty()) {
             return Optional.of(parameter);
         }
-        return Optional.of(String.valueOf(state.isEnabled()));
+        return Optional.of("true");
     }
 
     @Override

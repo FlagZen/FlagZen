@@ -30,6 +30,10 @@ FlagProvider provider = new OpenFeatureFlagProvider(client);
 FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 ```
 
+## Absence Detection
+
+An evaluation with an OpenFeature error code (including `FLAG_NOT_FOUND`) is absent, and FlagZen applies its fallback. Any value the provider serves is present, including reason `DEFAULT` (ADR-020).
+
 ## API Overview
 
 | Type | Description |

@@ -18,9 +18,10 @@ import java.util.OptionalLong;
  * service that has an OpenFeature provider. Flag values are resolved natively through
  * the OpenFeature Client API without string round-tripping.
  *
- * <p>Absence detection is reason-based: if the OpenFeature evaluation returns an error
- * code or the reason is {@code "DEFAULT"} (indicating the flag was not found), the
- * adapter returns an empty result.
+ * <p>Absence detection is error-code-based ("the provider decides"): an evaluation that
+ * carries an error code, including {@code FLAG_NOT_FOUND}, yields an empty result and FlagZen
+ * applies its fallback. A value the provider deliberately serves is present, including one
+ * with reason {@code DEFAULT} (the flag's configured default variant).
  *
  * <p>Usage with the default OpenFeature client:
  * <pre>{@code
@@ -35,8 +36,6 @@ import java.util.OptionalLong;
  * }</pre>
  */
 public final class OpenFeatureFlagProvider implements FlagProvider {
-
-    private static final String DEFAULT_REASON = "DEFAULT";
 
     private final Client client;
 
@@ -133,6 +132,6 @@ public final class OpenFeatureFlagProvider implements FlagProvider {
     }
 
     private <T> boolean isAbsent(FlagEvaluationDetails<T> details) {
-        return details.getErrorCode() != null || DEFAULT_REASON.equals(details.getReason());
+        return details.getErrorCode() != null;
     }
 }
