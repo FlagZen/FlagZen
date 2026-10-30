@@ -91,6 +91,17 @@ public class FlagsConfig {
 
 Spring auto-configuration detects it and registers all `@Feature` proxies as beans.
 
+## How absence detection works
+
+The adapter reads the OpenFeature evaluation details. The provider decides what is present:
+
+| Evaluation | Result |
+| ---------- | ------ |
+| Value served (reason `STATIC`, `TARGETING_MATCH`, `SPLIT`, `DEFAULT`, ...) | Value returned |
+| Error code (`FLAG_NOT_FOUND`, `TYPE_MISMATCH`, `PROVIDER_NOT_READY`, ...) | Empty, so FlagZen applies its fallback |
+
+A `DEFAULT` reason counts as present: providers such as flagd use it when they serve the flag's configured default variant. FlagZen's fallback applies only when the provider has no value.
+
 ## Result
 
 FlagZen dispatches to variants based on flags from your OpenFeature backend. Type-safe dispatch, dynamic flag updates, and no string comparisons.

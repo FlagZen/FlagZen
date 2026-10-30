@@ -64,6 +64,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed (breaking)
 
 - A nested `Variant` enum on an `INT`, `LONG`, `DOUBLE` or `BOOLEAN` feature is now a compile error. A `Variant` enum names string values, which a typed variant's value can never equal; before, such a feature already failed whenever its own module held a variant, with a confusing message, and with variants in other modules it could silently weaken `REQUIRED`.
+- `flagzen-openfeature`: an evaluation with reason `DEFAULT` is now present instead of absent. The provider decides: a value it deliberately serves (for example flagd's configured default variant) counts, and FlagZen's fallback applies only when the provider has no value (an error code such as `FLAG_NOT_FOUND`). Code that relied on `DEFAULT` triggering the fallback must now rely on the provider returning an error. See ADR-020.
 - `@Variant.booleanValue` is now `boolean[]` instead of `String`: write `booleanValue = true` rather than `booleanValue = "true"`. The `String` form accepted any text and silently read everything except `"true"` as `false`, so `booleanValue = "yes"` bound a variant to the wrong branch without a diagnostic. An empty array means not set, as for `intValue` and `longValue`.
 
 ### Changed
