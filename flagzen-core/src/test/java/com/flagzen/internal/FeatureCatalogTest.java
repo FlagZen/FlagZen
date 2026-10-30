@@ -627,6 +627,71 @@ class FeatureCatalogTest {
     }
 
     @Test
+    void everyFeatureWithTwoMetadataClassesIsListedInOneRefusalWhateverTheDiscoveryOrder() {
+        FeatureMetadata<?> checkoutA = new FirstMetadata<>(Checkout.class, "checkout");
+        FeatureMetadata<?> checkoutB = new RivalCheckoutMetadata(metadata(Map.of(), Map.of()));
+        FeatureMetadata<?> unpublishedA = new FirstMetadata<>(Unpublished.class, "unpublished");
+        FeatureMetadata<?> unpublishedB = new SecondMetadata<>(Unpublished.class, "unpublished");
+
+        String forward = refusalOf(List.of(checkoutA, checkoutB, unpublishedA, unpublishedB), List.of());
+        String reversed = refusalOf(List.of(unpublishedB, unpublishedA, checkoutB, checkoutA), List.of());
+
+        assertThat(forward).isEqualTo(reversed);
+        assertThat(forward).contains(Checkout.class.getName(), Unpublished.class.getName(),
+                FirstMetadata.class.getName() + ", " + SecondMetadata.class.getName());
+        assertThat(forward.indexOf(Checkout.class.getName()))
+                .isLessThan(forward.indexOf(Unpublished.class.getName()));
+    }
+
+    /** Minimal metadata for any feature type; only its class name matters to the duplicate rule. */
+    private record FirstMetadata<T>(Class<T> featureType, String flagKey) implements FeatureMetadata<T> {
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return FallbackStrategy.EXCEPTION;
+        }
+
+        @Override
+        public Map<String, Supplier<T>> variantSuppliers() {
+            return Map.of();
+        }
+
+        @Override
+        public Supplier<T> defaultVariantSupplier() {
+            return null;
+        }
+
+        @Override
+        public T createProxy(FlagProvider flagProvider, Map<String, Supplier<T>> variants,
+                             Supplier<T> defaultVariant) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    /** A second, differently named metadata class for the same feature type. */
+    private record SecondMetadata<T>(Class<T> featureType, String flagKey) implements FeatureMetadata<T> {
+        @Override
+        public FallbackStrategy fallbackStrategy() {
+            return FallbackStrategy.EXCEPTION;
+        }
+
+        @Override
+        public Map<String, Supplier<T>> variantSuppliers() {
+            return Map.of();
+        }
+
+        @Override
+        public Supplier<T> defaultVariantSupplier() {
+            return null;
+        }
+
+        @Override
+        public T createProxy(FlagProvider flagProvider, Map<String, Supplier<T>> variants,
+                             Supplier<T> defaultVariant) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    @Test
     void theSameMetadataDiscoveredTwiceIsNotADuplicate() {
         FeatureMetadata<Checkout> checkout = metadata(Map.of("CLASSIC", CLASSIC), Map.of());
 
