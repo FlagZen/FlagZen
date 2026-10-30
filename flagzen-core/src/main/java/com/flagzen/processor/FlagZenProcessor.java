@@ -275,8 +275,10 @@ public class FlagZenProcessor extends AbstractProcessor {
         // Without it the mismatch is not merely unreported: a @Variant declaring the wrong
         // attribute carries no value for the declared type, so it announces nothing and the
         // author's class is silently absent from every dispatch.
-        if (!featureVisible && validator.hasTypeMismatch(variantAnnotation, featureType,
-                variantElement.getSimpleName().toString(), featureAnnotation.value(), variantElement)) {
+        if (!featureVisible && (validator.hasTypeMismatch(variantAnnotation, featureType,
+                variantElement.getSimpleName().toString(), featureAnnotation.value(), variantElement)
+                || validator.hasNaNCloseTo(variantAnnotation, featureType,
+                variantElement.getSimpleName().toString(), variantElement))) {
             return;
         }
         String qualifiedName = variantElement.getQualifiedName().toString();
@@ -1162,6 +1164,9 @@ public class FlagZenProcessor extends AbstractProcessor {
         String flagKey = featureAnnotation.value();
 
         if (validator.hasTypeMismatch(variantAnnotation, featureType, variantSimpleName, flagKey, variantElement)) {
+            return;
+        }
+        if (validator.hasNaNCloseTo(variantAnnotation, featureType, variantSimpleName, variantElement)) {
             return;
         }
 

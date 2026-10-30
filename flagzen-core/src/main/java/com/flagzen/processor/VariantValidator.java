@@ -1,5 +1,6 @@
 package com.flagzen.processor;
 
+import com.flagzen.CloseTo;
 import com.flagzen.FeatureType;
 import com.flagzen.Variant;
 
@@ -414,6 +415,38 @@ class VariantValidator {
                     hasBoolean, hasInt, hasLong, hasDouble,
                     variantName, flagKey, featureType, variantElement);
         };
+    }
+
+    /**
+     * Reports an ERROR for a {@code @CloseTo} whose value or delta is NaN.
+     *
+     * <p>NaN equals nothing, so it cannot be matched consistently: the value-map proxy
+     * parses a flag spelled {@code "NaN"} into a key equal to it, while the ordered proxy
+     * compares distances and never matches. The same annotation would dispatch differently
+     * depending on whether some other variant declares an order.
+     *
+     * @return true when an error was reported
+     */
+    boolean hasNaNCloseTo(Variant annotation, FeatureType featureType, String variantName,
+                          Element variantElement) {
+        if (featureType != FeatureType.DOUBLE) {
+            return false;
+        }
+        boolean found = false;
+        for (CloseTo closeTo : annotation.doubleValue()) {
+            if (Double.isNaN(closeTo.value()) || Double.isNaN(closeTo.delta())) {
+                processingEnv.getMessager().printMessage(
+                        Diagnostic.Kind.ERROR,
+                        "@CloseTo on variant " + variantName + " has a NaN "
+                                + (Double.isNaN(closeTo.value()) ? "value" : "delta")
+                                + ". NaN equals no flag value, so it would match a flag spelled \"NaN\""
+                                + " under value dispatch and never under ordered dispatch. Use a finite"
+                                + " value and a positive delta.",
+                        variantElement);
+                found = true;
+            }
+        }
+        return found;
     }
 
     void validateVariantValuesAgainstEnum(List<VariantModel> variants,

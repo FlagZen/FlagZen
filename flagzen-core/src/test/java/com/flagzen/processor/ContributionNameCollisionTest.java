@@ -113,6 +113,15 @@ class ContributionNameCollisionTest {
     }
 
     @Test
+    void aTopLevelFeatureWithAnUnderscoreKeepsItsGeneratedNames() {
+        Compilation compilation = compile(apiModule().sourceFiles().toArray(new JavaFileObject[0]));
+
+        assertThat(compilation).succeeded();
+        assertThat(compilation).generatedSourceFile("api.Bar_Baz_FlagZenProxy");
+        assertThat(compilation).generatedSourceFile("api.Bar_Baz_FlagZenMetadata");
+    }
+
+    @Test
     void aCollisionTheEncodingCannotSeparateIsACompileErrorNamingBothPairs() {
         // Segments may start or end with '_', so "A_" + "B" and "A" + "_B" still meet.
         // Cross-module, so only contributions are generated for these variants.
