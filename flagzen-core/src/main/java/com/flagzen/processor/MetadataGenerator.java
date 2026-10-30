@@ -34,7 +34,7 @@ final class MetadataGenerator {
      *     package cannot compile is ever emitted (ADR-031)
      */
     JavaFile generateMetadata(FeatureModel model, VariantAccessibility accessibility) {
-        ClassName interfaceType = ClassName.get(model.packageName(), model.interfaceName());
+        ClassName interfaceType = model.interfaceType();
         ClassName proxyType = ClassName.get(model.packageName(), model.proxyClassName());
         ClassName flagProviderType = ClassName.get(FlagProvider.class);
         ClassName supplierOfFeature = ClassName.get(Supplier.class);

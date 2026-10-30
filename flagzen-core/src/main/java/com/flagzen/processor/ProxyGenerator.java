@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 final class ProxyGenerator {
 
     JavaFile generateProxy(FeatureModel model) {
-        ClassName interfaceType = ClassName.get(model.packageName(), model.interfaceName());
+        ClassName interfaceType = model.interfaceType();
         ClassName flagProviderType = ClassName.get(FlagProvider.class);
         ClassName supplierOfFeature = ClassName.get(Supplier.class);
         ParameterizedTypeName supplierType = ParameterizedTypeName.get(supplierOfFeature, interfaceType);
