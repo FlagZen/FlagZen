@@ -13,8 +13,10 @@ import java.util.Optional;
  * They are sorted by {@link #priority()} (lower value = higher priority),
  * and the first non-empty result wins.
  *
- * <p>Context accessors are consulted only when no explicit context
- * is passed to {@link com.flagzen.FeatureDispatcher#resolve(Class, EvaluationContext)}.
+ * <p>Context accessors are consulted on every proxy call, on the calling thread, so
+ * {@link #getContext()} sees that thread's request state. They are not consulted for a
+ * proxy bound to an explicit context by
+ * {@link com.flagzen.FeatureDispatcher#resolve(Class, EvaluationContext)}.
  */
 public interface ContextAccessor {
 
