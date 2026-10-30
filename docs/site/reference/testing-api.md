@@ -36,7 +36,7 @@ class MyFeatureTest {
 
 1. **Before each test method** (`BeforeEachCallback`):
    - Create a new `TestFlagContext` with an empty in-memory provider
-   - Load flags from `@FlagSource` if present on the test class
+   - Load flags from the winning `@FlagSource` (test method, test class, or an enclosing class of a `@Nested` test), if any. See [Resolution Order](#resolution-order)
    - Apply `@PinFlag` annotations from the test method
    - Store context in extension namespace
 
@@ -93,13 +93,13 @@ class CheckoutTest {
     @Test
     @PinFlag(feature = "checkout-flow", variant = "CLASSIC")
     void testClassicFlow(CheckoutFlow flow) {
-        assertEquals("classic", flow.execute());
+        assertTrue(flow.processCheckout(100.0).startsWith("CLASSIC"));
     }
 
     @Test
     @PinFlag(feature = "checkout-flow", variant = "PREMIUM")
     void testPremiumFlow(CheckoutFlow flow) {
-        assertEquals("premium", flow.execute());
+        assertTrue(flow.processCheckout(100.0).startsWith("PREMIUM"));
     }
 }
 ```
@@ -111,12 +111,14 @@ Use `@Repeatable` to pin multiple flags in one test:
 ```java
 @Test
 @PinFlag(feature = "checkout-flow", variant = "PREMIUM")
-@PinFlag(feature = "dark-mode", variant = "true")
+@PinFlag(feature = "dark-mode", variant = "false")
 void testPremiumDarkCheckout(CheckoutFlow flow, DarkMode theme) {
-    assertEquals("premium", flow.execute());
-    assertEquals("dark", theme.theme());
+    assertTrue(flow.processCheckout(100.0).startsWith("PREMIUM"));
+    assertEquals("light", theme.theme());
 }
 ```
+
+The sample assumes a boolean feature such as `@Feature(value = "dark-mode", type = FeatureType.BOOLEAN)`. Pin a boolean feature with the string `"true"` or `"false"`.
 
 ### Priority
 
@@ -126,7 +128,7 @@ The priority order for flag values is:
 2. `@FlagSource` (resolved as described under [`@FlagSource`](#flagsource))
 3. Empty provider (all flags absent)
 
-If a flag is pinned by both `@PinFlag` and `@FlagSource`, the `@PinFlag` value wins.
+If a flag is pinned by both `@PinFlag` and `@FlagSource`, the `@PinFlag` value wins. A call to `TestFlagContext.pin` inside the test runs last, so it overrides both.
 
 ## `@FlagSource`
 
@@ -144,9 +146,9 @@ public @interface FlagSource {
 
 ### Attributes
 
-| Attribute |  Type  |                                 Description                                 |
-| --------- | ------ | --------------------------------------------------------------------------- |
-| `value`   | String | Classpath resource path to the properties file (e.g., `"flags.properties"`) |
+| Attribute |  Type  |                                      Description                                       |
+| --------- | ------ | -------------------------------------------------------------------------------------- |
+| `value`   | String | One classpath resource path, with no prefix (e.g., `"tutorial/test-flags.properties"`) |
 
 ### File Format
 
@@ -164,11 +166,11 @@ max-retries=3
 
 ```java
 @ExtendWith(FlagZenExtension.class)
-@FlagSource("test-flags.properties")
+@FlagSource("tutorial/test-flags.properties")
 class AllCheckoutTests {
     @Test
     void testCheckoutFlow(CheckoutFlow flow) {
-        assertEquals("CLASSIC", flow.execute());
+        assertTrue(flow.processCheckout(100.0).startsWith("CLASSIC"));
     }
     // All tests use flags from test-flags.properties
 }
@@ -178,17 +180,17 @@ class AllCheckoutTests {
 
 ```java
 @ExtendWith(FlagZenExtension.class)
-@FlagSource("default-flags.properties")
+@FlagSource("tutorial/classic-checkout.properties")
 class AllCheckoutTests {
     @Test
     void testDefault(CheckoutFlow flow) {
-        // Uses flags from default-flags.properties
+        // Uses flags from classic-checkout.properties
     }
 
     @Test
-    @FlagSource("premium-flags.properties")
+    @FlagSource("tutorial/premium-checkout.properties")
     void testPremium(CheckoutFlow flow) {
-        // Uses flags from premium-flags.properties (overrides class-level)
+        // Uses flags from premium-checkout.properties (overrides class-level)
     }
 }
 ```
@@ -223,13 +225,13 @@ TestFlagContext context = TestFlagContext.create();
 context.pin("checkout-flow", "CLASSIC");
 
 CheckoutFlow flow = context.resolve(CheckoutFlow.class);
-assertEquals("classic", flow.execute());
+assertTrue(flow.processCheckout(100.0).startsWith("CLASSIC"));
 ```
 
 **From properties file**:
 
 ```java
-TestFlagContext context = TestFlagContext.createFromProperties("test-flags.properties");
+TestFlagContext context = TestFlagContext.createFromProperties("tutorial/test-flags.properties");
 
 CheckoutFlow flow = context.resolve(CheckoutFlow.class);
 ```
@@ -289,12 +291,12 @@ TestFlagContext context = TestFlagContext.create();
 context.pin("checkout-flow", "PREMIUM");
 
 CheckoutFlow flow = context.resolve(CheckoutFlow.class);
-assertEquals("premium", flow.execute());
+assertTrue(flow.processCheckout(100.0).startsWith("PREMIUM"));
 ```
 
 ### Injection via Extension
 
-Do not create `TestFlagContext` manually when using `FlagZenExtension`. Instead, inject it as a parameter:
+When you use `FlagZenExtension`, inject the `TestFlagContext` as a test method parameter instead of creating one. The injected context is the one that backs the injected feature proxies:
 
 ```java
 @ExtendWith(FlagZenExtension.class)
@@ -303,7 +305,7 @@ class CheckoutTest {
     void testWithContext(TestFlagContext context) {
         context.pin("checkout-flow", "CLASSIC");
         CheckoutFlow flow = context.resolve(CheckoutFlow.class);
-        assertEquals("classic", flow.execute());
+        assertTrue(flow.processCheckout(100.0).startsWith("CLASSIC"));
     }
 }
 ```
@@ -312,13 +314,13 @@ class CheckoutTest {
 
 ```java
 @ExtendWith(FlagZenExtension.class)
-@FlagSource("integration-test-flags.properties")
+@FlagSource("tutorial/test-flags.properties")
 class CheckoutIntegrationTest {
 
-    // Uses flags from integration-test-flags.properties
+    // Uses flags from test-flags.properties
     @Test
     void testDefaultCheckout(CheckoutFlow flow) {
-        String result = flow.execute();
+        String result = flow.processCheckout(100.0);
         assertNotNull(result);
     }
 
@@ -326,14 +328,14 @@ class CheckoutIntegrationTest {
     @Test
     @PinFlag(feature = "checkout-flow", variant = "CLASSIC")
     void testClassicCheckout(CheckoutFlow flow) {
-        assertEquals("classic", flow.execute());
+        assertTrue(flow.processCheckout(100.0).startsWith("CLASSIC"));
     }
 
     // Pins multiple flags
     @Test
     @PinFlag(feature = "checkout-flow", variant = "PREMIUM")
-    @PinFlag(feature = "dark-mode", variant = "true")
-    void testPremiumDarkCheckout(
+    @PinFlag(feature = "dark-mode", variant = "false")
+    void testPremiumLightCheckout(
             CheckoutFlow flow,
             DarkMode theme,
             TestFlagContext context) {
@@ -341,8 +343,8 @@ class CheckoutIntegrationTest {
         // Programmatically adjust if needed
         context.pin("max-retries", "10");
 
-        assertEquals("premium", flow.execute());
-        assertEquals("dark", theme.theme());
+        assertTrue(flow.processCheckout(100.0).startsWith("PREMIUM"));
+        assertEquals("light", theme.theme());
     }
 
     // Use TestFlagContext directly
@@ -351,7 +353,7 @@ class CheckoutIntegrationTest {
         context.pin("checkout-flow", "STREAMLINED");
 
         CheckoutFlow flow = context.resolve(CheckoutFlow.class);
-        assertEquals("streamlined", flow.execute());
+        assertTrue(flow.processCheckout(100.0).startsWith("STREAMLINED"));
     }
 }
 ```
@@ -368,9 +370,9 @@ class CheckoutIntegrationTest {
 
 ## Thread Safety
 
-- `TestFlagContext` is thread-scoped via the `FlagZenExtension`
-- Each test method gets its own context
-- Safe for parallel test execution (each test is isolated)
+- `FlagZenExtension` creates one `TestFlagContext` per test invocation and removes it afterwards
+- Each test method gets its own context, with its own in-memory provider
+- Tests do not share flag values
 
 ## Related
 

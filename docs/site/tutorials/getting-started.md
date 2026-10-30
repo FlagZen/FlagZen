@@ -30,6 +30,7 @@ Create `build.gradle`:
 ```gradle
 plugins {
     id 'java'
+    id 'application'
 }
 
 group = 'com.example'
@@ -48,7 +49,13 @@ dependencies {
     implementation("com.flagzen:flagzen-core:2.0.0")
     annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
+
+application {
+    mainClass = 'com.example.Main'
+}
 ```
+
+The `application` plugin adds the `run` task. It puts `flagzen-core` on the classpath for you.
 
 Create the directory structure:
 
@@ -136,7 +143,8 @@ Create `src/main/java/com/example/Main.java`:
 ```java
 package com.example;
 
-import com.flagzen.internal.DefaultFeatureDispatcher;
+import com.flagzen.FeatureDispatcher;
+import com.flagzen.FlagZen;
 import com.flagzen.internal.InMemoryFlagProvider;
 
 public class Main {
@@ -145,8 +153,8 @@ public class Main {
         InMemoryFlagProvider provider = new InMemoryFlagProvider();
         provider.set("greeting", "FORMAL");
 
-        // Create a dispatcher that knows how to resolve flags
-        DefaultFeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider);
+        // Create a dispatcher that reads flags from that provider
+        FeatureDispatcher dispatcher = FlagZen.dispatcher(config -> config.provider(provider));
 
         // Ask the dispatcher for a Greeting
         // It returns a proxy that routes to FormalGreeting
@@ -159,11 +167,10 @@ public class Main {
 }
 ```
 
-Compile and run:
+Run it:
 
 ```bash
-./gradlew build
-java -cp build/classes/java/main:build/libs/* com.example.Main
+./gradlew run
 ```
 
 You should see:
@@ -180,11 +187,10 @@ Modify `Main.java` — change the flag value from `FORMAL` to `CASUAL`:
 provider.set("greeting", "CASUAL");
 ```
 
-Recompile and run:
+Run again:
 
 ```bash
-./gradlew build
-java -cp build/classes/java/main:build/libs/* com.example.Main
+./gradlew run
 ```
 
 Now you see:
@@ -220,13 +226,14 @@ Update `Main.java` to try all three:
 ```java
 package com.example;
 
-import com.flagzen.internal.DefaultFeatureDispatcher;
+import com.flagzen.FeatureDispatcher;
+import com.flagzen.FlagZen;
 import com.flagzen.internal.InMemoryFlagProvider;
 
 public class Main {
     public static void main(String[] args) {
         InMemoryFlagProvider provider = new InMemoryFlagProvider();
-        DefaultFeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider);
+        FeatureDispatcher dispatcher = FlagZen.dispatcher(config -> config.provider(provider));
         Greeting greeting = dispatcher.resolve(Greeting.class);
 
         // Try FORMAL
@@ -244,11 +251,10 @@ public class Main {
 }
 ```
 
-Recompile and run:
+Run again:
 
 ```bash
-./gradlew build
-java -cp build/classes/java/main:build/libs/* com.example.Main
+./gradlew run
 ```
 
 Output:
@@ -271,7 +277,7 @@ At compile time, FlagZen's annotation processor did this:
 4. That proxy knows how to:
    - Ask the provider for the current flag value
    - Match that value against all known variants
-   - Instantiate and call the matching variant
+   - Call the matching variant
 
 At runtime, when you call `dispatcher.resolve(Greeting.class)`, it returns the `Greeting_FlagZenProxy` instance. When you call `greeting.greet("Alice")`, the proxy checks the flag and routes to the active variant.
 
