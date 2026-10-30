@@ -20,10 +20,8 @@ import javax.annotation.processing.SupportedOptions;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
-import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.type.TypeMirror;
 import javax.tools.Diagnostic;
@@ -372,7 +370,22 @@ public class FlagZenProcessor extends AbstractProcessor {
         FallbackStrategy fallbackStrategy = featureAnnotation.fallback();
         FeatureType featureType = featureAnnotation.type();
 
-        List<MethodModel> methods = extractMethods(featureElement);
+        // A type parameter of the feature cannot be carried by the generated proxy and
+        // metadata: they are keyed by the raw interface, and a variant implementing
+        // F<String> is not a supplier of F<T>.
+        if (!featureElement.getTypeParameters().isEmpty()) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "@Feature interfaces cannot declare type parameters: " + interfaceName
+                            + " declares " + featureElement.getTypeParameters()
+                            + ". Move the type parameter to the methods that need it.",
+                    featureElement
+            );
+            return;
+        }
+
+        List<MethodModel> methods = MethodModel.collect(featureElement,
+                processingEnv.getElementUtils(), processingEnv.getTypeUtils());
 
         List<VariantModel> variants = collectVariants(roundEnv, featureElement, featureType);
         if (validator.hasDuplicateVariantValues(variants, flagKey, featureElement)) {
@@ -472,29 +485,6 @@ public class FlagZenProcessor extends AbstractProcessor {
         );
 
         generateCode(model, featureElement);
-    }
-
-    private List<MethodModel> extractMethods(TypeElement featureElement) {
-        List<MethodModel> methods = new ArrayList<>();
-        for (Element enclosed : featureElement.getEnclosedElements()) {
-            if (enclosed.getKind() != ElementKind.METHOD) {
-                continue;
-            }
-            ExecutableElement methodElement = (ExecutableElement) enclosed;
-            List<MethodModel.ParameterModel> params = new ArrayList<>();
-            for (VariableElement param : methodElement.getParameters()) {
-                params.add(new MethodModel.ParameterModel(
-                        param.asType().toString(),
-                        param.getSimpleName().toString()
-                ));
-            }
-            methods.add(new MethodModel(
-                    methodElement.getSimpleName().toString(),
-                    methodElement.getReturnType().toString(),
-                    params
-            ));
-        }
-        return methods;
     }
 
     private void generateCode(FeatureModel model, TypeElement featureElement) {

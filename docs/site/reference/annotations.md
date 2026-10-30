@@ -18,6 +18,8 @@ Marks a Java interface as a feature flag dispatch point. The annotation processo
 
 - Must be applied to an interface, not a class
 - The interface must be public
+- The interface must not declare type parameters (`interface F<T>` is a compile error); its methods may be generic
+- The proxy implements every abstract and default method the interface declares or inherits from its super-interfaces, with the exact signature (generic types, arrays, varargs, `throws` clauses); default methods are delegated to the active variant, and static methods are left alone
 - The interface package becomes the package for the generated proxy class
 - All `@Variant` implementations must have `of = <this interface class>`
 - All variant values must match the declared `type`

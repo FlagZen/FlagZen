@@ -563,25 +563,16 @@ final class ProxyGenerator {
     }
 
     private MethodSpec buildDispatchMethod(MethodModel method, ClassName interfaceType, FallbackStrategy fallbackStrategy) {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder(method.name())
-                .addAnnotation(Override.class)
-                .addModifiers(Modifier.PUBLIC);
-
-        // Add parameters
-        for (MethodModel.ParameterModel param : method.parameters()) {
-            builder.addParameter(resolveTypeName(param.type()), param.name());
-        }
-
-        String paramNames = method.parameters().stream()
-                .map(MethodModel.ParameterModel::name)
-                .collect(Collectors.joining(", "));
+        // The signature is the interface's own, copied by JavaPoet from the element; only
+        // the delegating body is generated here.
+        MethodSpec.Builder builder = method.signature().toBuilder();
+        String paramNames = method.argumentList();
 
         if (fallbackStrategy == FallbackStrategy.NOOP) {
-            buildNoopDispatch(builder, method, interfaceType, paramNames.toString());
+            buildNoopDispatch(builder, method, interfaceType, paramNames);
         } else if (method.isVoid()) {
             builder.addStatement("resolveVariant().$L($L)", method.name(), paramNames);
         } else {
-            builder.returns(resolveTypeName(method.returnType()));
             builder.addStatement("return resolveVariant().$L($L)", method.name(), paramNames);
         }
 
@@ -597,8 +588,6 @@ final class ProxyGenerator {
                     .addStatement("delegate.$L($L)", method.name(), paramNames)
                     .endControlFlow();
         } else {
-            TypeName returnType = resolveTypeName(method.returnType());
-            builder.returns(returnType);
             builder.beginControlFlow("if (delegate != null)")
                     .addStatement("return delegate.$L($L)", method.name(), paramNames)
                     .endControlFlow()
@@ -606,31 +595,26 @@ final class ProxyGenerator {
         }
     }
 
-    private static TypeName resolveTypeName(String typeName) {
-        return switch (typeName) {
-            case "boolean" -> TypeName.BOOLEAN;
-            case "byte" -> TypeName.BYTE;
-            case "short" -> TypeName.SHORT;
-            case "int" -> TypeName.INT;
-            case "long" -> TypeName.LONG;
-            case "float" -> TypeName.FLOAT;
-            case "double" -> TypeName.DOUBLE;
-            case "char" -> TypeName.CHAR;
-            case "void" -> TypeName.VOID;
-            default -> ClassName.bestGuess(typeName);
-        };
-    }
-
-    private static String defaultValueFor(String typeName) {
-        return switch (typeName) {
-            case "boolean" -> "false";
-            case "byte", "short", "int" -> "0";
-            case "long" -> "0L";
-            case "float" -> "0.0f";
-            case "double" -> "0.0d";
-            case "char" -> "'\\0'";
-            default -> "null";
-        };
+    private static String defaultValueFor(TypeName type) {
+        if (TypeName.BOOLEAN.equals(type)) {
+            return "false";
+        }
+        if (TypeName.LONG.equals(type)) {
+            return "0L";
+        }
+        if (TypeName.FLOAT.equals(type)) {
+            return "0.0f";
+        }
+        if (TypeName.DOUBLE.equals(type)) {
+            return "0.0d";
+        }
+        if (TypeName.CHAR.equals(type)) {
+            return "'\\0'";
+        }
+        if (type.isPrimitive()) {
+            return "0";
+        }
+        return "null";
     }
 
 
