@@ -67,7 +67,7 @@ String result = flow1.execute(); // reads checkout-flow flag, calls active varia
 
 ### `resolve(Class<T> featureType, EvaluationContext context)`
 
-Resolves a feature interface to a dispatch proxy using a provided evaluation context.
+Resolves a feature interface to a dispatch proxy bound to a provided evaluation context.
 
 **Signature**
 
@@ -82,18 +82,19 @@ Resolves a feature interface to a dispatch proxy using a provided evaluation con
 **Parameters**
 
 - `featureType` (`Class<T>`): The feature interface class. Non-null.
-- `context` (EvaluationContext): The evaluation context for targeted resolution. Non-null.
+- `context` (EvaluationContext): The evaluation context bound to the proxy. `null` means "no bound context".
 
 **Returns**
 
-- A proxy that dispatches with access to the provided context.
+- A new proxy bound to `context`. With a `null` context, the cached proxy that `resolve(Class<T>)` returns.
 
 **Behavior**
 
-- The proxy is created once and cached (same caching as `resolve(Class<T>)`)
-- The provided context is made available to the flag provider via `FlagProvider.getString(key, context)` and typed equivalents
-- Each method call re-evaluates the flag using the context
-- Context accessors (ambient context sources) are consulted only when no explicit context is passed here
+- Every call on the returned proxy passes `context` to the flag provider via `FlagProvider.getString(key, context)` and the typed equivalents, on any thread
+- The bound context beats every other source: context accessors, the scoped `FlagContext` and the default context are not consulted
+- Each call returns a new proxy, so proxies bound to different contexts coexist; the proxy is not cached
+- Each method call re-evaluates the flag
+- `resolve` never writes `FlagContext` (changed in 2.0.0; see the [upgrade guide](../how-to/upgrade-to-2.md))
 
 **Example**
 
@@ -339,7 +340,7 @@ String result2 = flow.execute(); // "premium" (no restart needed)
 
 ### Singleton Caching Per Feature Per Dispatcher
 
-The same proxy object is returned for multiple calls to `resolve()`:
+The same proxy object is returned for multiple calls to `resolve(Class<T>)`:
 
 ```java
 CheckoutFlow flow1 = dispatcher.resolve(CheckoutFlow.class);
@@ -347,20 +348,19 @@ CheckoutFlow flow2 = dispatcher.resolve(CheckoutFlow.class);
 assert flow1 == flow2; // true
 ```
 
-This is safe because the proxy is stateless -- dispatch behavior depends only on the current flag value, not on proxy state.
+This is safe because the proxy is stateless -- dispatch behavior depends only on the current flag value and the context in force at call time, not on proxy state. A proxy from `resolve(Class<T>, EvaluationContext)` with a non-null context is not cached: it carries its bound context.
 
 ### Context Resolution Order
 
-When no explicit context is passed to `resolve()`, the dispatcher consults `ContextAccessor` implementations:
+The context is chosen on every method call, on the calling thread, in this fixed order (ADR-011):
 
-1. Check if explicit context was passed to `resolve(Class<T>, EvaluationContext)`
-   - If yes, use it and skip steps 2-3
-2. Load all `ContextAccessor` implementations via `ServiceLoader`
-3. Sort by `priority()` (lower value = higher priority)
-4. Call each accessor in order until one returns a non-empty context
-5. Pass the first non-empty context to the flag provider, or pass none if all are empty
+1. **Bound** -- the context passed to `resolve(Class<T>, EvaluationContext)`. If present, nothing else is consulted.
+2. **Accessor** -- the `ContextAccessor` instances the dispatcher was built with, sorted by `priority()` (lower value = higher priority). The first non-empty context wins.
+3. **Scoped** -- the context set by `FlagContext.run(...)` on the calling thread.
+4. **Default** -- the default context the dispatcher was built with.
+5. **None** -- the flag provider gets a contextless lookup (`getString(key)` and the typed equivalents).
 
-This allows libraries like Reactor and Mutiny to provide implicit context from request-scoped or reactive contexts.
+Because the chain runs at call time, a proxy resolved once (for example a Spring singleton) still sees each request's accessor and scoped context. `resolve()` never writes `FlagContext`.
 
 ## Fallback Strategies
 
@@ -379,6 +379,7 @@ The proxy is not aware of the strategy -- the generated proxy code handles it.
 - `FeatureDispatcher` is thread-safe
 - Proxies are immutable after creation and are thread-safe
 - Multiple threads can concurrently call `resolve()` and invoke methods on proxies
+- Context never crosses threads: each call uses the bound context, or the accessor, scoped and default context of the calling thread
 - Flag values can change between calls (proxies re-evaluate on each call)
 
 ## Exception Handling
