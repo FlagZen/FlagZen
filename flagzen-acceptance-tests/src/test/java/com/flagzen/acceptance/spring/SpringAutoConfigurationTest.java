@@ -658,4 +658,66 @@ class SpringAutoConfigurationTest {
             return checkoutFlow.execute();
         }
     }
+
+    // ==================================================================================
+    // Bean wiring regressions
+    // ==================================================================================
+
+    @Nested
+    @DisplayName("Bean Wiring")
+    class BeanWiring {
+
+        @Test
+        @DisplayName("Proxies resolve through a user dispatcher not named featureDispatcher")
+        void proxiesResolveThroughDifferentlyNamedUserDispatcher() {
+            contextRunner
+                    .withUserConfiguration(RenamedDispatcherConfig.class)
+                    .run(context -> {
+                        assertThat(context).hasNotFailed();
+                        assertThat(context).hasSingleBean(FeatureDispatcher.class);
+                        assertThat(context).doesNotHaveBean("featureDispatcher");
+                        assertThat(context.getBean(CheckoutFlow.class).execute()).isEqualTo("FromRenamed");
+                    });
+        }
+
+        @Test
+        @DisplayName("Features sharing a simple name are both injectable by type")
+        void sameSimpleNameFeaturesBothInjectable() {
+            contextRunner
+                    .withUserConfiguration(ClassicFlagProviderConfig.class)
+                    .run(context -> {
+                        assertThat(context).hasNotFailed();
+                        // Sorted by FQN: alpha keeps the short name, beta gets its FQN.
+                        assertThat(context).hasBean("invoice");
+                        assertThat(context).hasBean("com.flagzen.acceptance.fixtures.beta.Invoice");
+                        assertThat(context.getBean(com.flagzen.acceptance.fixtures.alpha.Invoice.class).origin())
+                                .isEqualTo("alpha");
+                        assertThat(context.getBean(com.flagzen.acceptance.fixtures.beta.Invoice.class).origin())
+                                .isEqualTo("beta");
+                    });
+        }
+    }
+
+    // ==================================================================================
+    // Configuration classes
+    // ==================================================================================
+
+    @Configuration
+    static class RenamedDispatcherConfig {
+        @Bean
+        FeatureDispatcher myDispatcher() {
+            return new FeatureDispatcher() {
+                @Override
+                @SuppressWarnings("unchecked")
+                public <T> T resolve(Class<T> featureType) {
+                    return (T) (CheckoutFlow) () -> "FromRenamed";
+                }
+
+                @Override
+                public <T> T resolve(Class<T> featureType, EvaluationContext context) {
+                    return resolve(featureType);
+                }
+            };
+        }
+    }
 }

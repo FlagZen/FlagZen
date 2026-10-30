@@ -67,7 +67,8 @@ For each `@Feature` interface discovered, a Spring bean is registered with:
 - **Type**: The feature interface class
 - **Scope**: Singleton
 - **Lazy Init**: Yes (created on first injection)
-- **Name**: Decapitalized interface name (e.g., `CheckoutFlow` → `checkoutFlow`)
+- **Name**: Decapitalized interface name (e.g., `CheckoutFlow` → `checkoutFlow`). When two features share a simple name, features are processed in fully qualified name order; the first keeps the short name and the others are registered under their fully qualified class name (e.g., `com.example.beta.Checkout`)
+- **Dispatcher**: Resolved by type, so any single `FeatureDispatcher` bean works, whatever its bean name
 - **Instance**: Resolved via `FeatureDispatcher.resolve(featureType)` on first access
 
 ## FlagProvider Detection
