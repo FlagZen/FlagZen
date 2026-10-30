@@ -175,22 +175,15 @@ final class MetadataGenerator {
                 .addModifiers(Modifier.PUBLIC)
                 .returns(variantsMapType);
 
-        if (variants.isEmpty()) {
-            builder.addStatement("return $T.of()", Map.class);
-        } else {
-            CodeBlock.Builder mapBuilder = CodeBlock.builder().add("return $T.of(", Map.class);
-            for (int i = 0; i < variants.size(); i++) {
-                VariantModel variant = variants.get(i);
-                if (i > 0) mapBuilder.add(",");
-                // Metadata always uses string keys (SPI contract)
-                mapBuilder.add("\n    $S, ($T) $T::new",
-                        variant.variantKeyLiteral(),
-                        supplierType,
-                        ClassName.bestGuess(variant.qualifiedClassName()));
-            }
-            mapBuilder.add(")");
-            builder.addStatement(mapBuilder.build());
+        List<CodeBlock> entries = new ArrayList<>();
+        for (VariantModel variant : variants) {
+            // Metadata always uses string keys (SPI contract)
+            entries.add(CodeBlock.of("$S, ($T) $T::new",
+                    variant.variantKeyLiteral(),
+                    supplierType,
+                    ClassName.bestGuess(variant.qualifiedClassName())));
         }
+        builder.addStatement(GeneratedMaps.returnMapOf(entries));
 
         return builder.build();
     }
@@ -221,22 +214,9 @@ final class MetadataGenerator {
             namesByKey.putIfAbsent(variant.variantKeyLiteral(), variant.qualifiedClassName());
         }
 
-        if (namesByKey.isEmpty()) {
-            builder.addStatement("return $T.of()", Map.class);
-            return builder.build();
-        }
-
-        CodeBlock.Builder mapBuilder = CodeBlock.builder().add("return $T.of(", Map.class);
-        boolean first = true;
-        for (Map.Entry<String, String> entry : namesByKey.entrySet()) {
-            if (!first) {
-                mapBuilder.add(",");
-            }
-            first = false;
-            mapBuilder.add("\n    $S, $S", entry.getKey(), entry.getValue());
-        }
-        mapBuilder.add(")");
-        builder.addStatement(mapBuilder.build());
+        List<CodeBlock> entries = new ArrayList<>();
+        namesByKey.forEach((key, name) -> entries.add(CodeBlock.of("$S, $S", key, name)));
+        builder.addStatement(GeneratedMaps.returnMapOf(entries));
         return builder.build();
     }
 
