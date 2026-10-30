@@ -685,11 +685,16 @@ public final class FeatureCatalog {
             claimants.computeIfAbsent(metadata.featureType(), key -> new TreeSet<>())
                     .add(metadata.getClass().getName());
         }
+        // EVERY such feature is collected and listed, sorted, like every other refusal: the
+        // first one in discovery order would name a different feature depending on how the
+        // classpath happened to be read, and would cost the operator a restart per feature.
+        List<String> entries = new ArrayList<>();
         claimants.forEach((featureType, classNames) -> {
             if (classNames.size() > 1) {
-                throw duplicateMetadata(featureType, classNames);
+                entries.add(featureType.getName() + ": " + String.join(", ", classNames));
             }
         });
+        refuseSorted(entries, FeatureCatalog::duplicateMetadata);
         return map;
     }
 
@@ -697,13 +702,14 @@ public final class FeatureCatalog {
      * Two metadata classes for one feature used to resolve by classpath order, so the
      * proxy an application got depended on how its jars happened to be listed.
      */
-    private static FlagZenException duplicateMetadata(Class<?> featureType, Set<String> classNames) {
+    private static FlagZenException duplicateMetadata(List<String> entries) {
         return new FlagZenException("""
-                WHAT: feature %s is described by more than one FeatureMetadata: %s.
-                WHY: only one can define its flag key, fallback and variants, and picking one \
-                by classpath order would make dispatch differ between environments.
-                HOW: keep exactly one module that compiles %s with the FlagZen annotation \
-                processor on the runtime classpath."""
-                .formatted(featureType.getName(), String.join(", ", classNames), featureType.getName()));
+                WHAT: %d feature(s) are each described by more than one FeatureMetadata:
+                %s\
+                WHY: only one can define a feature's flag key, fallback and variants, and picking \
+                one by classpath order would make dispatch differ between environments.
+                HOW: for each listed feature, keep exactly one module that compiles it with the \
+                FlagZen annotation processor on the runtime classpath."""
+                .formatted(entries.size(), numbered(entries)));
     }
 }

@@ -68,18 +68,31 @@ record FeatureModel(
      * the same simple name in one package cannot collide.
      */
     String proxyClassName() {
-        return ContributionGenerator.flat(interfaceName) + "_FlagZenProxy";
+        return generatedNameStem() + "_FlagZenProxy";
     }
 
     /** The generated metadata's name, flattened exactly as {@link #proxyClassName()}. */
     String metadataClassName() {
-        return ContributionGenerator.flat(interfaceName) + "_FlagZenMetadata";
+        return generatedNameStem() + "_FlagZenMetadata";
     }
 
     /**
-     * Returns true if any variant has an explicit dispatch order (order != Integer.MAX_VALUE).
+     * A top-level interface keeps its own name verbatim -- {@code Bar_Baz_FlagZenProxy}, as
+     * every release has generated it. Only a nested one is flattened, with the
+     * underscore-escaping encoding the contributions use, so {@code A_B.C} and
+     * {@code A.B_C} stay apart.
+     */
+    private String generatedNameStem() {
+        return interfaceName.indexOf('.') < 0 ? interfaceName : ContributionGenerator.flat(interfaceName);
+    }
+
+    /**
+     * Returns true if any variant has an explicit dispatch order (order != Integer.MAX_VALUE)
+     * or a condition. A condition can only be evaluated by the ordered proxy, so a feature
+     * with one dispatches in order even when no variant names an order -- otherwise the
+     * condition would be silently ignored.
      */
     boolean hasOrderedDispatch() {
-        return variants.stream().anyMatch(v -> v.order() != Integer.MAX_VALUE);
+        return variants.stream().anyMatch(v -> v.order() != Integer.MAX_VALUE || v.condition() != null);
     }
 }

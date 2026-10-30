@@ -162,7 +162,9 @@ final class MetadataGenerator {
                                                       VariantAccessibility accessibility) {
         List<VariantModel> kept = new ArrayList<>();
         for (VariantModel variant : model.variants()) {
-            if (accessibility.referenceableFromFeaturePackage(variant.qualifiedClassName())) {
+            // A condition-only variant has no value, so it has no key in a value-keyed map.
+            if (variant.carriesValue()
+                    && accessibility.referenceableFromFeaturePackage(variant.qualifiedClassName())) {
                 kept.add(variant);
             }
         }

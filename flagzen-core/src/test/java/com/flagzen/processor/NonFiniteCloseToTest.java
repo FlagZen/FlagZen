@@ -54,25 +54,19 @@ class NonFiniteCloseToTest {
     }
 
     @Test
-    void nanValueCompilesAndNeverMatches() throws Throwable {
+    void nanValueOrDeltaIsRefusedAtCompileTime() {
+        // NaN cannot be matched consistently across proxy shapes; NaNCloseToTest covers
+        // the refusal in detail. This keeps the ordered-dispatch arrangement covered.
         Compilation compilation = javac().withProcessors(new FlagZenProcessor()).compile(
                 JavaFileObjects.forSourceString("p.D", FEATURE),
                 JavaFileObjects.forSourceString("p.NotANumber",
                         variant("NotANumber", "@CloseTo(Double.NaN)", 1)),
                 JavaFileObjects.forSourceString("p.NanDelta",
-                        variant("NanDelta", "@CloseTo(value = 2.0, delta = Double.NaN)", 2)),
-                JavaFileObjects.forSourceString("p.Fallback", """
-                        package p;
-                        import com.flagzen.DefaultVariant;
-                        @DefaultVariant(of = D.class)
-                        public class Fallback implements D { public String go() { return "Fallback"; } }
-                        """));
+                        variant("NanDelta", "@CloseTo(value = 2.0, delta = Double.NaN)", 2)));
 
-        assertThat(compilation).succeeded();
-        GeneratedFeatures generated = GeneratedFeatures.of(compilation);
-        assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "NaN"), "go", new Class<?>[0]))
-                .isEqualTo("Fallback");
-        assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "2.0"), "go", new Class<?>[0]))
-                .isEqualTo("Fallback");
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(2);
+        assertThat(compilation).hadErrorContaining("@CloseTo on variant NotANumber has a NaN value");
+        assertThat(compilation).hadErrorContaining("@CloseTo on variant NanDelta has a NaN delta");
     }
 }

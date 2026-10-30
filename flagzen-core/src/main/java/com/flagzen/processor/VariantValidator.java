@@ -1,5 +1,6 @@
 package com.flagzen.processor;
 
+import com.flagzen.CloseTo;
 import com.flagzen.FeatureType;
 import com.flagzen.Variant;
 
@@ -14,6 +15,7 @@ import javax.tools.Diagnostic;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,7 +53,7 @@ class VariantValidator {
             FeatureType.LONG, List.of("string", "integer", "double", "boolean"),
             FeatureType.DOUBLE, List.of("string", "integer", "long", "boolean"),
             FeatureType.BOOLEAN, List.of("string", "integer", "long", "double"),
-            FeatureType.STRING, List.of(/* no string slot */"", "integer", "long", "double")
+            FeatureType.STRING, List.of("boolean", "integer", "long", "double")
     );
 
     private final ProcessingEnvironment processingEnv;
@@ -64,6 +66,9 @@ class VariantValidator {
                                       TypeElement featureElement) {
         Map<String, List<String>> valueToClassNames = new HashMap<>();
         for (VariantModel variant : variants) {
+            if (!variant.carriesValue()) {
+                continue;
+            }
             String simpleName = variant.qualifiedClassName()
                     .substring(variant.qualifiedClassName().lastIndexOf('.') + 1);
             String key = variant.variantKeyLiteral();
@@ -116,10 +121,44 @@ class VariantValidator {
         return foundDuplicate;
     }
 
+    /**
+     * Enforces the documented rule that {@code order} is required when a feature mixes
+     * exact matches and conditions: reports an ERROR on every variant class of such a
+     * feature that declares no order.
+     *
+     * <p>Without it, an unordered variant silently sorts last, so which of an exact match
+     * and an overlapping condition answers a value is decided by a default the author
+     * never wrote. A feature of conditions alone, or of exact matches alone, keeps
+     * {@code order} optional.
+     *
+     * @return true when an error was reported
+     */
+    boolean hasUnorderedVariantAmongMixedDispatch(List<VariantModel> variants, String flagKey) {
+        boolean hasCondition = variants.stream().anyMatch(v -> v.condition() != null);
+        boolean hasExactMatch = variants.stream().anyMatch(v -> v.condition() == null);
+        if (!hasCondition || !hasExactMatch) {
+            return false;
+        }
+        Set<String> reported = new LinkedHashSet<>();
+        for (VariantModel variant : variants) {
+            if (variant.order() != Integer.MAX_VALUE || !reported.add(variant.qualifiedClassName())) {
+                continue;
+            }
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Variant " + variant.qualifiedClassName() + " of feature \"" + flagKey
+                            + "\" declares no order. The feature mixes exact matches and conditions, "
+                            + "so every variant must declare order = <n> to fix which one is evaluated "
+                            + "first (ascending, first match wins).",
+                    processingEnv.getElementUtils().getTypeElement(variant.qualifiedClassName()));
+        }
+        return !reported.isEmpty();
+    }
+
     boolean hasOverlappingCloseToRanges(List<VariantModel> variants,
                                          TypeElement featureElement) {
         List<VariantModel> doubleVariants = variants.stream()
-                .filter(v -> v.featureType() == FeatureType.DOUBLE)
+                .filter(v -> v.featureType() == FeatureType.DOUBLE && v.carriesValue())
                 .toList();
 
         boolean foundOverlap = false;
@@ -305,7 +344,9 @@ class VariantValidator {
     private Set<String> coveredVariantValues(List<VariantModel> variants) {
         Set<String> coveredValues = new HashSet<>();
         for (VariantModel variant : variants) {
-            coveredValues.add(variant.variantValue());
+            if (variant.carriesValue()) {
+                coveredValues.add(variant.variantValue());
+            }
         }
         return coveredValues;
     }
@@ -315,7 +356,7 @@ class VariantValidator {
         boolean hasTrue = false;
         boolean hasFalse = false;
         for (VariantModel variant : variants) {
-            if (variant.featureType() == FeatureType.BOOLEAN) {
+            if (variant.featureType() == FeatureType.BOOLEAN && variant.carriesValue()) {
                 if (variant.booleanVariantValue()) {
                     hasTrue = true;
                 } else {
@@ -358,29 +399,61 @@ class VariantValidator {
         boolean hasBoolean = annotation.booleanValue().length > 0;
 
         return switch (featureType) {
-            case INT -> checkMismatch(hasInt, "intValue",
+            case INT -> checkMismatch("intValue",
                     hasString, hasLong, hasDouble, hasBoolean,
                     variantName, flagKey, featureType, variantElement);
-            case LONG -> checkMismatch(hasLong, "longValue",
+            case LONG -> checkMismatch("longValue",
                     hasString, hasInt, hasDouble, hasBoolean,
                     variantName, flagKey, featureType, variantElement);
-            case DOUBLE -> checkMismatch(hasDouble, "doubleValue (with @CloseTo)",
+            case DOUBLE -> checkMismatch("doubleValue (with @CloseTo)",
                     hasString, hasInt, hasLong, hasBoolean,
                     variantName, flagKey, featureType, variantElement);
-            case BOOLEAN -> checkMismatch(hasBoolean, "booleanValue or @WhenTrue/@WhenFalse",
+            case BOOLEAN -> checkMismatch("booleanValue or @WhenTrue/@WhenFalse",
                     hasString, hasInt, hasLong, hasDouble,
                     variantName, flagKey, featureType, variantElement);
-            case STRING -> checkMismatch(hasString, "value",
-                    false, hasInt, hasLong, hasDouble,
+            case STRING -> checkMismatch("value",
+                    hasBoolean, hasInt, hasLong, hasDouble,
                     variantName, flagKey, featureType, variantElement);
         };
+    }
+
+    /**
+     * Reports an ERROR for a {@code @CloseTo} whose value or delta is NaN.
+     *
+     * <p>NaN equals nothing, so it cannot be matched consistently: the value-map proxy
+     * parses a flag spelled {@code "NaN"} into a key equal to it, while the ordered proxy
+     * compares distances and never matches. The same annotation would dispatch differently
+     * depending on whether some other variant declares an order.
+     *
+     * @return true when an error was reported
+     */
+    boolean hasNaNCloseTo(Variant annotation, FeatureType featureType, String variantName,
+                          Element variantElement) {
+        if (featureType != FeatureType.DOUBLE) {
+            return false;
+        }
+        boolean found = false;
+        for (CloseTo closeTo : annotation.doubleValue()) {
+            if (Double.isNaN(closeTo.value()) || Double.isNaN(closeTo.delta())) {
+                processingEnv.getMessager().printMessage(
+                        Diagnostic.Kind.ERROR,
+                        "@CloseTo on variant " + variantName + " has a NaN "
+                                + (Double.isNaN(closeTo.value()) ? "value" : "delta")
+                                + ". NaN equals no flag value, so it would match a flag spelled \"NaN\""
+                                + " under value dispatch and never under ordered dispatch. Use a finite"
+                                + " value and a positive delta.",
+                        variantElement);
+                found = true;
+            }
+        }
+        return found;
     }
 
     void validateVariantValuesAgainstEnum(List<VariantModel> variants,
                                            List<String> validValues,
                                            String interfaceName) {
         for (VariantModel variant : variants) {
-            if (!validValues.contains(variant.variantValue())) {
+            if (variant.carriesValue() && !validValues.contains(variant.variantValue())) {
                 String validValuesStr = String.join(", ", validValues);
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
@@ -476,12 +549,14 @@ class VariantValidator {
         return true;
     }
 
-    private boolean checkMismatch(boolean hasCorrectAttr, String correctAttrName,
+    private boolean checkMismatch(String correctAttrName,
                                    boolean hasString, boolean hasAlt1, boolean hasAlt2, boolean hasAlt3,
                                    String variantName, String flagKey,
                                    FeatureType featureType, Element variantElement) {
+        // Any wrong-type attribute is an error, also beside the right one: there it would
+        // otherwise be ignored in silence, and the value the author wrote would mean nothing.
         boolean hasWrongAttr = hasString || hasAlt1 || hasAlt2 || hasAlt3;
-        if (hasWrongAttr && !hasCorrectAttr) {
+        if (hasWrongAttr) {
             String wrongAttrDesc = describeWrongAttributes(hasString, hasAlt1, hasAlt2, hasAlt3, featureType);
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
@@ -502,7 +577,7 @@ class VariantValidator {
         boolean[] flags = {hasString, hasAlt1, hasAlt2, hasAlt3};
         List<String> wrong = new ArrayList<>();
         for (int i = 0; i < flags.length; i++) {
-            if (flags[i] && i < labels.size() && !labels.get(i).isEmpty()) {
+            if (flags[i]) {
                 wrong.add(labels.get(i));
             }
         }

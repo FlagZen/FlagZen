@@ -4,6 +4,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 
 /**
@@ -25,8 +26,8 @@ import javax.lang.model.util.Elements;
  *   <li>the variant's package equals the feature's package -- a package-private sibling
  *       is referenceable, which is why same-package variants keep their baked supplier;
  *       or</li>
- *   <li>the variant type AND every enclosing type are {@code public} -- referenceable
- *       from anywhere.</li>
+ *   <li>the variant type AND every enclosing type are {@code public}, and so is its no-arg
+ *       constructor -- referenceable, and constructible, from anywhere.</li>
  * </ul>
  *
  * <p>A variant whose type cannot be resolved is reported REFERENCEABLE. That is the
@@ -56,7 +57,18 @@ final class VariantAccessibility {
         if (featurePackageName.equals(elements.getPackageOf(variant).getQualifiedName().toString())) {
             return true;
         }
-        return publicThroughEveryEnclosingType(variant);
+        return publicThroughEveryEnclosingType(variant) && hasPublicNoArgConstructor(variant);
+    }
+
+    /**
+     * Returns whether the no-arg constructor the generated {@code X::new} binds to is public.
+     * A public class whose no-arg constructor is package-private is visible from the feature's
+     * package but cannot be constructed there.
+     */
+    private boolean hasPublicNoArgConstructor(TypeElement variant) {
+        return ElementFilter.constructorsIn(variant.getEnclosedElements()).stream()
+                .anyMatch(constructor -> constructor.getParameters().isEmpty()
+                        && constructor.getModifiers().contains(Modifier.PUBLIC));
     }
 
     /**
