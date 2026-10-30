@@ -10,7 +10,7 @@ Progress against [project-brief.md](project-brief.md). Each milestone maps to an
 | ---------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | **v1.1.0** | M0, M1, M2, M3, M13, M4, M5 (partial) | Core library with typed dispatch, eval context, multi-value, Spring, env provider, one external provider |
 | **v2.0.0** | M5 (remaining), M6, M8, M11           | Condition predicates, remaining providers, hooks, cross-module                                           |
-| **v2.1.0** | M7, M9                                | Reactive context, extended testing                                                                       |
+| **v2.1.0** | M7, M9, M14                           | Reactive context, extended testing, variant dependency injection                                         |
 | **v2.2.0** | M10                                   | CDI/Quarkus integration                                                                                  |
 
 M12 (Documentation) is continuous — Javadoc and docs are updated with every release.
@@ -230,6 +230,17 @@ Documentation is updated with every release. Each release adds docs for its new 
 - [ ] JUnit 4 extension
 - [ ] TestNG extension
 - [ ] Test fixtures / helpers
+
+### M14: Variant Dependency Injection — `flagzen-variant-injection`
+
+**Status: NOT STARTED** | **Release: v2.1.0** | Depends on: M0, M4
+
+Added 2026-10-30. FlagZen creates every variant with its no-arg constructor, so a variant cannot receive collaborators, including another feature's proxy, and in Spring a variant is not a bean. Today a variant reaches another feature through an application-owned dispatcher holder ([How to Use a Feature Inside a Variant](site/how-to/feature-composition.md)).
+
+- [ ] Variant-instantiation SPI in core: a variant may take constructor dependencies, created through a pluggable factory, still without reflection in core
+- [ ] Spring adapter: variants are created by the application context and receive injection, including other feature proxies
+- [ ] `flagzen-test`: `@PinFlag` and `TestFlagContext` reach features used inside variants
+- [ ] Decide variant lifecycle: a new instance per call (today) or a cached instance per variant
 
 ---
 
