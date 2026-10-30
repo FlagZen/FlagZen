@@ -21,16 +21,19 @@ import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 import javax.tools.Diagnostic;
 import javax.tools.FileObject;
 import javax.tools.StandardLocation;
 import java.io.IOException;
 import java.io.Writer;
+import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -54,6 +57,12 @@ public class FlagZenProcessor extends AbstractProcessor {
     private final List<String> metadataClassNames = new ArrayList<>();
     private final List<String> contributionClassNames = new ArrayList<>();
     private final List<String> defaultContributionClassNames = new ArrayList<>();
+    /**
+     * The variant classes of the current round that cannot be constructed through a generated
+     * {@code X::new}. Each is reported once, up front, and then skipped by every pass, so the
+     * author meets one error on their class instead of javac errors inside generated files.
+     */
+    private Set<Element> rejectedVariantClasses = Set.of();
     /** Generated contribution class name to the (class, feature) pair that owns it, across rounds. */
     private final Map<String, String> generatedNameOwners = new LinkedHashMap<>();
     private VariantValidator validator;
@@ -92,6 +101,7 @@ public class FlagZenProcessor extends AbstractProcessor {
             return true;
         }
 
+        rejectedVariantClasses = rejectUnconstructibleVariantClasses(roundEnv);
         for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
             processFeatureElement(element, roundEnv);
         }
@@ -179,7 +189,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                                           Set<String> featuresCompiledHere,
                                           Map<String, ContributionGenerator.ContributionModel> contributions) {
         TypeElement variantElement = asContributingClass(element);
-        if (variantElement == null) {
+        if (variantElement == null || rejectedVariantClasses.contains(element)) {
             return;
         }
         TypeElement featureElement = resolveSugarTarget(declaredTarget, variantElement);
@@ -246,7 +256,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                                      Set<String> featuresCompiledHere,
                                      Map<String, ContributionGenerator.ContributionModel> contributions) {
         TypeElement variantElement = asContributingClass(element);
-        if (variantElement == null) {
+        if (variantElement == null || rejectedVariantClasses.contains(element)) {
             return;
         }
         TypeElement featureElement = resolveContributionTarget(variantAnnotation, variantElement);
@@ -392,6 +402,80 @@ public class FlagZenProcessor extends AbstractProcessor {
                     "Failed to generate variant contribution for " + model.variantQualifiedName()
                             + ": " + e.getMessage());
         }
+    }
+
+    /**
+     * Reports every class in this round that carries a variant annotation but cannot be
+     * constructed through the {@code X::new} FlagZen generates for it, and returns them so
+     * every later pass skips them.
+     *
+     * <p>Up front and once per class: the same class reaches the feature pass, the
+     * contribution pass and possibly several features, and each of those would otherwise
+     * emit an uncompilable reference -- the author met the defect as one javac error per
+     * generated file, inside code they never wrote.
+     */
+    private Set<Element> rejectUnconstructibleVariantClasses(RoundEnvironment roundEnv) {
+        Map<Element, String> annotated = new LinkedHashMap<>();
+        Map<Class<? extends Annotation>, String> annotations = new LinkedHashMap<>();
+        annotations.put(Variant.class, "@Variant");
+        annotations.put(Variants.class, "@Variant");
+        annotations.put(WhenTrue.class, "@WhenTrue");
+        annotations.put(WhenTrues.class, "@WhenTrue");
+        annotations.put(WhenFalse.class, "@WhenFalse");
+        annotations.put(WhenFalses.class, "@WhenFalse");
+        annotations.put(DefaultVariant.class, "@DefaultVariant");
+        annotations.forEach((type, name) -> roundEnv.getElementsAnnotatedWith(type)
+                .forEach(element -> annotated.putIfAbsent(element, name)));
+
+        Set<Element> rejected = new LinkedHashSet<>();
+        annotated.forEach((element, annotationName) -> {
+            String problem = constructionProblem(element);
+            if (problem == null) {
+                return;
+            }
+            String name = element.getSimpleName().toString();
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    annotationName + " on " + name + ": " + name + " " + problem + ". FlagZen creates"
+                            + " every variant through a generated " + name + "::new, so a variant must be"
+                            + " a concrete, non-private top-level or static nested class (or record) with"
+                            + " a non-private no-arg constructor.",
+                    element);
+            rejected.add(element);
+        });
+        return rejected;
+    }
+
+    /**
+     * Returns why a generated {@code X::new} could not construct this element, or null
+     * when it can.
+     */
+    private String constructionProblem(Element element) {
+        ElementKind kind = element.getKind();
+        if (kind != ElementKind.CLASS && kind != ElementKind.RECORD) {
+            return "must be a class or record, not " + kind.name().toLowerCase().replace('_', ' ');
+        }
+        for (Element current = element; current instanceof TypeElement; current = current.getEnclosingElement()) {
+            if (current.getModifiers().contains(Modifier.PRIVATE)) {
+                return "must not be private, nor nested in a private class";
+            }
+        }
+        if (kind == ElementKind.CLASS
+                && element.getEnclosingElement() instanceof TypeElement
+                && !element.getModifiers().contains(Modifier.STATIC)) {
+            return "must be static: an inner class needs an enclosing instance";
+        }
+        if (element.getModifiers().contains(Modifier.ABSTRACT)) {
+            return "must not be abstract";
+        }
+        boolean hasNoArgConstructor = ElementFilter
+                .constructorsIn(element.getEnclosedElements()).stream()
+                .anyMatch(constructor -> constructor.getParameters().isEmpty()
+                        && !constructor.getModifiers().contains(Modifier.PRIVATE));
+        if (!hasNoArgConstructor) {
+            return "must have a non-private no-arg constructor";
+        }
+        return null;
     }
 
     private void processFeatureElement(Element element, RoundEnvironment roundEnv) {
@@ -547,8 +631,8 @@ public class FlagZenProcessor extends AbstractProcessor {
                     "Variant " + className + " of feature \"" + model.flagKey() + "\" must be accessible"
                             + " from the feature's package " + model.packageName() + ": a variant of a"
                             + " condition- or order-based feature is constructed directly by the"
-                            + " feature's generated proxy. Make the class (and every class enclosing it)"
-                            + " public, or move it into package " + model.packageName() + ".",
+                            + " feature's generated proxy. Make the class, every class enclosing it and its"
+                            + " no-arg constructor public, or move it into package " + model.packageName() + ".",
                     processingEnv.getElementUtils().getTypeElement(className));
         }
         return !reported.isEmpty();
@@ -686,6 +770,9 @@ public class FlagZenProcessor extends AbstractProcessor {
                                                                  boolean reportNonFeatureTargets) {
         List<DefaultVariantPair> pairs = new ArrayList<>();
         for (Element element : roundEnv.getElementsAnnotatedWith(DefaultVariant.class)) {
+            if (rejectedVariantClasses.contains(element)) {
+                continue;
+            }
             TypeMirror targetFeature = extractDefaultVariantOf(element.getAnnotation(DefaultVariant.class));
             if (targetFeature == null) {
                 continue;
@@ -924,7 +1011,7 @@ public class FlagZenProcessor extends AbstractProcessor {
 
     private void processBooleanVariant(Element element, TypeMirror targetFeature, boolean booleanValue,
                                         TypeElement featureElement, List<VariantModel> variants) {
-        if (targetFeature == null) {
+        if (targetFeature == null || rejectedVariantClasses.contains(element)) {
             return;
         }
         TypeElement targetElement = (TypeElement) processingEnv.getTypeUtils()
@@ -1003,6 +1090,9 @@ public class FlagZenProcessor extends AbstractProcessor {
     private void processVariantAnnotation(Element element, Variant variantAnnotation,
                                           TypeElement featureElement, FeatureType featureType,
                                           List<VariantModel> variants) {
+        if (rejectedVariantClasses.contains(element)) {
+            return;
+        }
         TypeMirror targetFeature = extractVariantOf(variantAnnotation);
         if (targetFeature == null) {
             return;
