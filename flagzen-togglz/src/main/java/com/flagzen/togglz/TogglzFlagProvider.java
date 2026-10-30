@@ -14,7 +14,8 @@ import java.util.logging.Logger;
  * A {@link FlagProvider} that delegates flag resolution to the Togglz feature toggle library.
  *
  * <p>This adapter bridges FlagZen's typed flag resolution with Togglz's feature management.
- * Boolean flags are resolved directly via {@code FeatureState.isEnabled()}.
+ * Boolean flags are resolved via {@code FeatureManager.isActive(Feature)}, so activation strategies
+ * (username, gradual rollout) and the configured {@code UserProvider} apply.
  *
  * <p>Feature key lookup is case-insensitive. Keys are matched against registered Togglz
  * feature names using locale-independent upper-case comparison.
@@ -76,7 +77,7 @@ public final class TogglzFlagProvider implements FlagProvider {
         if (state == null) {
             return Optional.empty();
         }
-        return Optional.of(state.isEnabled());
+        return Optional.of(featureManager.isActive(feature.get()));
     }
 
     @Override

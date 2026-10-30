@@ -48,7 +48,7 @@ DarkMode darkMode = dispatcher.resolve(DarkMode.class);
 
 ### 4. Resolve boolean flags
 
-Boolean flags map directly to Togglz's enabled/disabled state:
+Boolean flags resolve through `FeatureManager.isActive`, so activation strategies (username, gradual rollout) and your configured `UserProvider` are honoured:
 
 ```java
 Optional<Boolean> enabled = provider.getBoolean("DARK_MODE");
