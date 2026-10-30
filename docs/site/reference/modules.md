@@ -198,7 +198,7 @@ Togglz feature toggle adapter with boolean and string resolution.
 
 **What it provides**:
 
-- `TogglzFlagProvider` — adapter using `FeatureState.isEnabled()` for boolean, strategy parameter `"value"` for string
+- `TogglzFlagProvider` — adapter using `FeatureManager.isActive(Feature)` for boolean, strategy parameter `"value"` for string
 - `FeatureLookup` — case-insensitive string-to-Feature cache
 - Numeric types via default `FlagProvider` string parsing
 - One-time INFO log when `EvaluationContext` is passed (context not supported by Togglz)

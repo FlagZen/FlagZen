@@ -98,6 +98,20 @@ class EvaluationContextMapperTest {
     }
 
     @Test
+    void skipsNullValuedAttributeInsteadOfFailing() {
+        EvaluationContext context = EvaluationContext.builder()
+                .targetingKey("user-1")
+                .attribute("nullAttr", null)
+                .attribute("validAttr", "ok")
+                .build();
+
+        LDContext ldContext = EvaluationContextMapper.toLDContext(context);
+
+        assertThat(ldContext.getValue("nullAttr")).isEqualTo(LDValue.ofNull());
+        assertThat(ldContext.getValue("validAttr")).isEqualTo(LDValue.of("ok"));
+    }
+
+    @Test
     void mapsEmptyAttributesWithoutError() {
         EvaluationContext context = EvaluationContext.builder()
                 .targetingKey("user-1")

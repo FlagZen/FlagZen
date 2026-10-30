@@ -10,7 +10,8 @@ import java.util.logging.Logger;
  * Maps a FlagZen {@link EvaluationContext} to an OpenFeature {@link MutableContext}.
  *
  * <p>Supported attribute types: {@link String}, {@link Boolean}, {@link Integer},
- * {@link Long}, {@link Double}. Unsupported types are skipped with a warning log.
+ * {@link Long}, {@link Double}. Null values are skipped silently.
+ * Unsupported types are skipped with a warning log.
  */
 final class EvaluationContextMapper {
 
@@ -40,6 +41,9 @@ final class EvaluationContextMapper {
     }
 
     private static void addAttribute(MutableContext context, String key, Object value) {
+        if (value == null) {
+            return;
+        }
         if (value instanceof String stringValue) {
             context.add(key, stringValue);
         } else if (value instanceof Boolean booleanValue) {
@@ -47,12 +51,36 @@ final class EvaluationContextMapper {
         } else if (value instanceof Integer intValue) {
             context.add(key, intValue);
         } else if (value instanceof Long longValue) {
-            context.add(key, longValue.intValue());
+            addLong(context, key, longValue);
         } else if (value instanceof Double doubleValue) {
             context.add(key, doubleValue);
         } else {
             LOGGER.warning("Unsupported attribute type for key '" + key
                     + "': " + value.getClass().getName() + ". Attribute skipped.");
+        }
+    }
+
+    /**
+     * Maps a {@code long} without loss, because OpenFeature has no 64-bit integer type:
+     * <ol>
+     *   <li>fits in {@code int} - integer;</li>
+     *   <li>otherwise, exactly representable as {@code double} - double;</li>
+     *   <li>otherwise - the decimal string.</li>
+     * </ol>
+     * Epoch-millis values (about 1.7e12) therefore arrive as exact doubles.
+     */
+    private static void addLong(MutableContext context, String key, long value) {
+        if (value >= Integer.MIN_VALUE && value <= Integer.MAX_VALUE) {
+            context.add(key, (int) value);
+            return;
+        }
+        double asDouble = (double) value;
+        // 2^63 is excluded: (long) of it saturates to Long.MAX_VALUE and would compare equal falsely.
+        boolean exact = asDouble != 0x1p63 && (long) asDouble == value;
+        if (exact) {
+            context.add(key, asDouble);
+        } else {
+            context.add(key, Long.toString(value));
         }
     }
 }
