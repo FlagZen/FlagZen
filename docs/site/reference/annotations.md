@@ -438,6 +438,7 @@ The annotation processor performs these validations at compile time:
 | -------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
 | `@Feature` applied only to interfaces                                | per feature | Error: cannot apply to class                                              |
 | `@Variant` applied only to classes                                   | per variant | Error: cannot apply to interface                                          |
+| `@Variant` / `@DefaultVariant` names its feature in `of`             | per variant | Error: must name its feature                                              |
 | Variant class is constructible through `X::new`                      | per variant | Error: abstract, enum/interface, private, inner, or no no-arg constructor |
 | Variant implements feature interface                                 | per variant | Error: class does not implement feature                                   |
 | All variant values match feature type                                | per variant | Error: type mismatch                                                      |

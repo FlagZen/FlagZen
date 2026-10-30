@@ -102,6 +102,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
 
         rejectedVariantClasses = rejectUnconstructibleVariantClasses(roundEnv);
+        reportVariantsWithoutFeatureTarget(roundEnv);
         for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
             processFeatureElement(element, roundEnv);
         }
@@ -444,6 +445,56 @@ public class FlagZenProcessor extends AbstractProcessor {
             rejected.add(element);
         });
         return rejected;
+    }
+
+    /**
+     * Reports an ERROR on every {@code @Variant} and {@code @DefaultVariant} that names no
+     * feature in {@code of}, which the reference documents as required.
+     *
+     * <p>Every pass resolves a variant through {@code of}, so without this report such an
+     * annotation was ignored in silence: nothing was generated and the class never
+     * dispatched, with at most an unrelated unused-variant warning. {@code @WhenTrue} and
+     * {@code @WhenFalse} are exempt: they infer their feature from the implemented
+     * interface.
+     */
+    private void reportVariantsWithoutFeatureTarget(RoundEnvironment roundEnv) {
+        for (Element element : roundEnv.getElementsAnnotatedWith(Variant.class)) {
+            if (extractVariantOf(element.getAnnotation(Variant.class)) == null) {
+                reportMissingFeatureTarget(element, "@Variant");
+            }
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(Variants.class)) {
+            for (Variant variantAnnotation : element.getAnnotation(Variants.class).value()) {
+                if (extractVariantOf(variantAnnotation) == null) {
+                    reportMissingFeatureTarget(element, "@Variant");
+                    break;
+                }
+            }
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(DefaultVariant.class)) {
+            if (extractDefaultVariantOf(element.getAnnotation(DefaultVariant.class)) == null) {
+                reportMissingFeatureTarget(element, "@DefaultVariant");
+            }
+        }
+    }
+
+    private void reportMissingFeatureTarget(Element element, String annotationName) {
+        if (rejectedVariantClasses.contains(element)) {
+            return;
+        }
+        String featureName = "<Feature>";
+        if (element instanceof TypeElement typeElement) {
+            TypeElement onlyFeature = resolveSugarTarget(null, typeElement);
+            if (onlyFeature != null) {
+                featureName = onlyFeature.getSimpleName().toString();
+            }
+        }
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                annotationName + " on " + element.getSimpleName() + " must name its feature: add of = "
+                        + featureName + ".class. Without it the annotation is ignored and the class"
+                        + " never dispatches.",
+                element);
     }
 
     /**
