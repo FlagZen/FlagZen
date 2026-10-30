@@ -345,4 +345,42 @@ class LaunchDarklyFlagProviderTest {
         assertThat(capturedContext.isAnonymous()).isTrue();
         assertThat(capturedContext.getKey()).isEqualTo("anonymous");
     }
+
+    // -- Default-value (no variation) detection --
+
+    @Test
+    void treatsOffFlagWithoutOffVariationAsAbsentForString() {
+        LDClientInterface client = mock(LDClientInterface.class);
+        when(client.stringVariationDetail(anyString(), any(LDContext.class), anyString()))
+                .thenReturn(EvaluationDetail.fromValue("", EvaluationDetail.NO_VARIATION, EvaluationReason.off()));
+
+        assertThat(LaunchDarklyFlagProvider.create(client).getString("flag")).isEmpty();
+    }
+
+    @Test
+    void treatsOffFlagWithoutOffVariationAsAbsentForBoolean() {
+        LDClientInterface client = mock(LDClientInterface.class);
+        when(client.boolVariationDetail(anyString(), any(LDContext.class), anyBoolean()))
+                .thenReturn(EvaluationDetail.fromValue(false, EvaluationDetail.NO_VARIATION, EvaluationReason.off()));
+
+        assertThat(LaunchDarklyFlagProvider.create(client).getBoolean("flag")).isEmpty();
+    }
+
+    @Test
+    void treatsOffFlagWithoutOffVariationAsAbsentForNumbers() {
+        LDClientInterface client = mock(LDClientInterface.class);
+        when(client.intVariationDetail(anyString(), any(LDContext.class), anyInt()))
+                .thenReturn(EvaluationDetail.fromValue(0, EvaluationDetail.NO_VARIATION, EvaluationReason.off()));
+        when(client.doubleVariationDetail(anyString(), any(LDContext.class), anyDouble()))
+                .thenReturn(EvaluationDetail.fromValue(0.0, EvaluationDetail.NO_VARIATION, EvaluationReason.off()));
+        when(client.jsonValueVariationDetail(anyString(), any(LDContext.class), any(LDValue.class)))
+                .thenReturn(EvaluationDetail.fromValue(LDValue.of(0), EvaluationDetail.NO_VARIATION,
+                        EvaluationReason.off()));
+
+        FlagProvider provider = LaunchDarklyFlagProvider.create(client);
+
+        assertThat(provider.getInt("flag")).isEmpty();
+        assertThat(provider.getDouble("flag")).isEmpty();
+        assertThat(provider.getLong("flag")).isEmpty();
+    }
 }
