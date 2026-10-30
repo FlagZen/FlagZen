@@ -32,9 +32,11 @@ final class MetadataGenerator {
      * @param accessibility whether the feature's own package can reference a given variant
      *     class; an INPUT to the two variant maps below, so no supplier the feature's
      *     package cannot compile is ever emitted (ADR-031)
+     * @param classNames resolves the variant and default classes the suppliers construct
      */
-    JavaFile generateMetadata(FeatureModel model, VariantAccessibility accessibility) {
-        ClassName interfaceType = ClassName.get(model.packageName(), model.interfaceName());
+    JavaFile generateMetadata(FeatureModel model, VariantAccessibility accessibility,
+                              ClassNames classNames) {
+        ClassName interfaceType = model.interfaceType();
         ClassName proxyType = ClassName.get(model.packageName(), model.proxyClassName());
         ClassName flagProviderType = ClassName.get(FlagProvider.class);
         ClassName supplierOfFeature = ClassName.get(Supplier.class);
@@ -85,7 +87,7 @@ final class MetadataGenerator {
 
         // variantSuppliers()
         metadataBuilder.addMethod(buildVariantSuppliersMethod(referenceableVariants, supplierType,
-                variantsMapType));
+                variantsMapType, classNames));
 
         // variantClassNames() -- what the merge dedupes a same-module contribution against
         metadataBuilder.addMethod(buildVariantClassNamesMethod(referenceableVariants));
@@ -94,7 +96,7 @@ final class MetadataGenerator {
         metadataBuilder.addMethod(buildDeclaredVariantValuesMethod(model));
 
         // defaultVariantSupplier()
-        metadataBuilder.addMethod(buildDefaultVariantSupplierMethod(model, supplierType));
+        metadataBuilder.addMethod(buildDefaultVariantSupplierMethod(model, supplierType, classNames));
 
         // defaultVariantClassName() -- what merges this baked default and that same class's
         // own generated default contribution into ONE claimant of the default slot
@@ -169,28 +171,22 @@ final class MetadataGenerator {
 
     private MethodSpec buildVariantSuppliersMethod(List<VariantModel> variants,
                                                     ParameterizedTypeName supplierType,
-                                                    ParameterizedTypeName variantsMapType) {
+                                                    ParameterizedTypeName variantsMapType,
+                                                    ClassNames classNames) {
         MethodSpec.Builder builder = MethodSpec.methodBuilder("variantSuppliers")
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PUBLIC)
                 .returns(variantsMapType);
 
-        if (variants.isEmpty()) {
-            builder.addStatement("return $T.of()", Map.class);
-        } else {
-            CodeBlock.Builder mapBuilder = CodeBlock.builder().add("return $T.of(", Map.class);
-            for (int i = 0; i < variants.size(); i++) {
-                VariantModel variant = variants.get(i);
-                if (i > 0) mapBuilder.add(",");
-                // Metadata always uses string keys (SPI contract)
-                mapBuilder.add("\n    $S, ($T) $T::new",
-                        variant.variantKeyLiteral(),
-                        supplierType,
-                        ClassName.bestGuess(variant.qualifiedClassName()));
-            }
-            mapBuilder.add(")");
-            builder.addStatement(mapBuilder.build());
+        List<CodeBlock> entries = new ArrayList<>();
+        for (VariantModel variant : variants) {
+            // Metadata always uses string keys (SPI contract)
+            entries.add(CodeBlock.of("$S, ($T) $T::new",
+                    variant.variantKeyLiteral(),
+                    supplierType,
+                    classNames.of(variant.qualifiedClassName())));
         }
+        builder.addStatement(GeneratedMaps.returnMapOf(entries));
 
         return builder.build();
     }
@@ -221,22 +217,9 @@ final class MetadataGenerator {
             namesByKey.putIfAbsent(variant.variantKeyLiteral(), variant.qualifiedClassName());
         }
 
-        if (namesByKey.isEmpty()) {
-            builder.addStatement("return $T.of()", Map.class);
-            return builder.build();
-        }
-
-        CodeBlock.Builder mapBuilder = CodeBlock.builder().add("return $T.of(", Map.class);
-        boolean first = true;
-        for (Map.Entry<String, String> entry : namesByKey.entrySet()) {
-            if (!first) {
-                mapBuilder.add(",");
-            }
-            first = false;
-            mapBuilder.add("\n    $S, $S", entry.getKey(), entry.getValue());
-        }
-        mapBuilder.add(")");
-        builder.addStatement(mapBuilder.build());
+        List<CodeBlock> entries = new ArrayList<>();
+        namesByKey.forEach((key, name) -> entries.add(CodeBlock.of("$S, $S", key, name)));
+        builder.addStatement(GeneratedMaps.returnMapOf(entries));
         return builder.build();
     }
 
@@ -390,7 +373,8 @@ final class MetadataGenerator {
     }
 
     private MethodSpec buildDefaultVariantSupplierMethod(FeatureModel model,
-                                                          ParameterizedTypeName supplierType) {
+                                                          ParameterizedTypeName supplierType,
+                                                          ClassNames classNames) {
         MethodSpec.Builder builder = MethodSpec.methodBuilder("defaultVariantSupplier")
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PUBLIC)
@@ -399,7 +383,7 @@ final class MetadataGenerator {
         if (model.defaultVariantClassName() != null) {
             builder.addStatement("return ($T) $T::new",
                     supplierType,
-                    ClassName.bestGuess(model.defaultVariantClassName()));
+                    classNames.of(model.defaultVariantClassName()));
         } else {
             builder.addStatement("return null");
         }

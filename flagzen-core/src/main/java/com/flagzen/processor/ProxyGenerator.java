@@ -34,8 +34,14 @@ import java.util.stream.Collectors;
  */
 final class ProxyGenerator {
 
-    JavaFile generateProxy(FeatureModel model) {
-        ClassName interfaceType = ClassName.get(model.packageName(), model.interfaceName());
+    /**
+     * Generates the feature's proxy.
+     *
+     * @param model the feature's compile-time model
+     * @param classNames resolves the variant and predicate classes the proxy instantiates
+     */
+    JavaFile generateProxy(FeatureModel model, ClassNames classNames) {
+        ClassName interfaceType = model.interfaceType();
         ClassName flagProviderType = ClassName.get(FlagProvider.class);
         ClassName supplierOfFeature = ClassName.get(Supplier.class);
         ParameterizedTypeName supplierType = ParameterizedTypeName.get(supplierOfFeature, interfaceType);
@@ -45,7 +51,7 @@ final class ProxyGenerator {
                 .addSuperinterface(interfaceType);
 
         if (model.hasOrderedDispatch()) {
-            buildOrderedDispatchProxy(proxyBuilder, model, interfaceType, flagProviderType, supplierType);
+            buildOrderedDispatchProxy(proxyBuilder, model, flagProviderType, supplierType, classNames);
         } else {
             buildMapBasedProxy(proxyBuilder, model, interfaceType, flagProviderType, supplierType);
         }
@@ -103,8 +109,8 @@ final class ProxyGenerator {
     }
 
     private void buildOrderedDispatchProxy(TypeSpec.Builder proxyBuilder, FeatureModel model,
-                                            ClassName interfaceType, ClassName flagProviderType,
-                                            ParameterizedTypeName supplierType) {
+                                            ClassName flagProviderType,
+                                            ParameterizedTypeName supplierType, ClassNames classNames) {
         TypeName predicateType = predicateTypeForFeature(model.featureType());
 
         // Fields: flagProvider, defaultVariant, fallbackStrategy (common)
@@ -137,7 +143,7 @@ final class ProxyGenerator {
             proxyBuilder.addField(FieldSpec.builder(supplierType, supplierFieldName, Modifier.PRIVATE, Modifier.FINAL).build());
             ctorBuilder.addStatement("this.$L = ($T) $T::new",
                     supplierFieldName, supplierType,
-                    ClassName.bestGuess(variant.qualifiedClassName()));
+                    classNames.of(variant.qualifiedClassName()));
 
             // Predicate field (only for condition-based variants)
             if (variant.condition() != null) {
@@ -145,7 +151,7 @@ final class ProxyGenerator {
                 proxyBuilder.addField(FieldSpec.builder(predicateType, predFieldName, Modifier.PRIVATE, Modifier.FINAL).build());
                 ctorBuilder.addStatement("this.$L = new $T()",
                         predFieldName,
-                        ClassName.bestGuess(variant.condition().predicateClassName()));
+                        classNames.of(variant.condition().predicateClassName()));
             }
         }
 
@@ -394,9 +400,18 @@ final class ProxyGenerator {
                 } else {
                     builder.beginControlFlow("if ($L.test(value))", predFieldName);
                 }
+            } else if (Double.isInfinite(variant.doubleVariantValue())) {
+                // value - Infinity is NaN when value is that same infinity, so the distance
+                // test alone could never match the very value the variant names.
+                builder.beginControlFlow("if (value == $L || $T.abs(value - $L) <= $L)",
+                        doubleLiteral(variant.doubleVariantValue()), Math.class,
+                        doubleLiteral(variant.doubleVariantValue()), doubleLiteral(variant.doubleDelta()));
             } else {
+                // A NaN value or delta is emitted as Double.NaN and, as every comparison with
+                // NaN is false, never matches.
                 builder.beginControlFlow("if ($T.abs(value - $L) <= $L)",
-                        Math.class, variant.doubleVariantValue(), variant.doubleDelta());
+                        Math.class, doubleLiteral(variant.doubleVariantValue()),
+                        doubleLiteral(variant.doubleDelta()));
             }
 
             FlagValueShape.DOUBLE.addResolvedEmission(builder, model.flagKey());
@@ -563,25 +578,16 @@ final class ProxyGenerator {
     }
 
     private MethodSpec buildDispatchMethod(MethodModel method, ClassName interfaceType, FallbackStrategy fallbackStrategy) {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder(method.name())
-                .addAnnotation(Override.class)
-                .addModifiers(Modifier.PUBLIC);
-
-        // Add parameters
-        for (MethodModel.ParameterModel param : method.parameters()) {
-            builder.addParameter(resolveTypeName(param.type()), param.name());
-        }
-
-        String paramNames = method.parameters().stream()
-                .map(MethodModel.ParameterModel::name)
-                .collect(Collectors.joining(", "));
+        // The signature is the interface's own, copied by JavaPoet from the element; only
+        // the delegating body is generated here.
+        MethodSpec.Builder builder = method.signature().toBuilder();
+        String paramNames = method.argumentList();
 
         if (fallbackStrategy == FallbackStrategy.NOOP) {
-            buildNoopDispatch(builder, method, interfaceType, paramNames.toString());
+            buildNoopDispatch(builder, method, interfaceType, paramNames);
         } else if (method.isVoid()) {
             builder.addStatement("resolveVariant().$L($L)", method.name(), paramNames);
         } else {
-            builder.returns(resolveTypeName(method.returnType()));
             builder.addStatement("return resolveVariant().$L($L)", method.name(), paramNames);
         }
 
@@ -597,8 +603,6 @@ final class ProxyGenerator {
                     .addStatement("delegate.$L($L)", method.name(), paramNames)
                     .endControlFlow();
         } else {
-            TypeName returnType = resolveTypeName(method.returnType());
-            builder.returns(returnType);
             builder.beginControlFlow("if (delegate != null)")
                     .addStatement("return delegate.$L($L)", method.name(), paramNames)
                     .endControlFlow()
@@ -606,31 +610,44 @@ final class ProxyGenerator {
         }
     }
 
-    private static TypeName resolveTypeName(String typeName) {
-        return switch (typeName) {
-            case "boolean" -> TypeName.BOOLEAN;
-            case "byte" -> TypeName.BYTE;
-            case "short" -> TypeName.SHORT;
-            case "int" -> TypeName.INT;
-            case "long" -> TypeName.LONG;
-            case "float" -> TypeName.FLOAT;
-            case "double" -> TypeName.DOUBLE;
-            case "char" -> TypeName.CHAR;
-            case "void" -> TypeName.VOID;
-            default -> ClassName.bestGuess(typeName);
-        };
+    /**
+     * A double as Java source. {@code Double.toString} spells the non-finite values
+     * {@code Infinity}, {@code -Infinity} and {@code NaN}, none of which is a Java literal,
+     * so those are emitted as the {@code Double} constants.
+     */
+    private static CodeBlock doubleLiteral(double value) {
+        if (Double.isNaN(value)) {
+            return CodeBlock.of("$T.NaN", Double.class);
+        }
+        if (value == Double.POSITIVE_INFINITY) {
+            return CodeBlock.of("$T.POSITIVE_INFINITY", Double.class);
+        }
+        if (value == Double.NEGATIVE_INFINITY) {
+            return CodeBlock.of("$T.NEGATIVE_INFINITY", Double.class);
+        }
+        return CodeBlock.of("$L", value);
     }
 
-    private static String defaultValueFor(String typeName) {
-        return switch (typeName) {
-            case "boolean" -> "false";
-            case "byte", "short", "int" -> "0";
-            case "long" -> "0L";
-            case "float" -> "0.0f";
-            case "double" -> "0.0d";
-            case "char" -> "'\\0'";
-            default -> "null";
-        };
+    private static String defaultValueFor(TypeName type) {
+        if (TypeName.BOOLEAN.equals(type)) {
+            return "false";
+        }
+        if (TypeName.LONG.equals(type)) {
+            return "0L";
+        }
+        if (TypeName.FLOAT.equals(type)) {
+            return "0.0f";
+        }
+        if (TypeName.DOUBLE.equals(type)) {
+            return "0.0d";
+        }
+        if (TypeName.CHAR.equals(type)) {
+            return "'\\0'";
+        }
+        if (type.isPrimitive()) {
+            return "0";
+        }
+        return "null";
     }
 
 
