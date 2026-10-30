@@ -12,6 +12,10 @@ package com.flagzen.spi;
  * thread while hooks are being notified, is served normally but emits no event to any
  * hook, so a hook is never notified of its own dispatches and can never recurse.
  *
+ * <p>Aggregate on {@link DispatchEvent#featureKey()} and
+ * {@link DispatchEvent#variantValue()}, which are bounded by the declared features and
+ * variants; never on {@link DispatchEvent#rawFlagValue()}, which is unbounded.
+ *
  * <p>Implementations must tolerate {@link DispatchOutcome} kinds unknown at their
  * compile time; the outcome taxonomy may grow in minor releases.
  *

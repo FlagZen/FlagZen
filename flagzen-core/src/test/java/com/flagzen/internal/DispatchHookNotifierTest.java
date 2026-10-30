@@ -157,6 +157,34 @@ class DispatchHookNotifierTest {
     }
 
     @Test
+    void resolvedOverloadsCarryTheGivenVariantValueAndTheStringifiedRawValue() {
+        List<DispatchEvent> received = new ArrayList<>();
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(received::add));
+
+        notifier.resolved("max-retries", "100", 4711);
+        notifier.resolved("rate-limit", "com.example.Unlimited", 50000L);
+        notifier.resolved("sample-rate", "0.25", 0.2501);
+        notifier.resolved("dark-mode", "com.example.Off", false);
+
+        assertThat(received).extracting(DispatchEvent::outcome).containsOnly(DispatchOutcome.RESOLVED);
+        assertThat(received).extracting(DispatchEvent::featureKey)
+                .containsExactly("max-retries", "rate-limit", "sample-rate", "dark-mode");
+        assertThat(received).extracting(DispatchEvent::variantValue)
+                .containsExactly("100", "com.example.Unlimited", "0.25", "com.example.Off");
+        assertThat(received).extracting(DispatchEvent::rawFlagValue)
+                .containsExactly("4711", "50000", "0.2501", "false");
+    }
+
+    @Test
+    void noopNotifierResolvedOverloadsDeliverNothingAndNeverFail() {
+        DispatchHookNotifier.NOOP.resolved("max-retries", "100", 4711);
+        DispatchHookNotifier.NOOP.resolved("rate-limit", "1", 1L);
+        DispatchHookNotifier.NOOP.resolved("sample-rate", "0.5", 0.5);
+        DispatchHookNotifier.NOOP.resolved("dark-mode", "false", false);
+        // reaching this point without an exception is the contract
+    }
+
+    @Test
     void noopNotifierPrimitiveOverloadsDeliverNothingAndNeverFail() {
         DispatchHookNotifier.NOOP.dispatched("max-retries", DispatchOutcome.RESOLVED, 10);
         DispatchHookNotifier.NOOP.dispatched("rate-limit", DispatchOutcome.FLAG_MISSING, 1L);

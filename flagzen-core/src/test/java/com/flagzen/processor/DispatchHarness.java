@@ -2,6 +2,7 @@ package com.flagzen.processor;
 
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZen;
+import com.flagzen.spi.DispatchHook;
 import com.google.testing.compile.Compilation;
 
 import javax.tools.JavaFileObject;
@@ -17,6 +18,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
@@ -104,6 +106,35 @@ final class DispatchHarness {
                 throw runtime;
             }
             throw new IllegalStateException(e.getCause());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            thread.setContextClassLoader(previous);
+        }
+    }
+
+    /**
+     * Resolves the feature once, under a dispatcher with {@code hook} registered, then
+     * calls the no-arg {@code method} once per flag value, the provider answering each
+     * value in turn -- so a hook observes one dispatch event per value.
+     */
+    void dispatchEach(String featureClassName, String method, DispatchHook hook, String... flagValues) {
+        Thread thread = Thread.currentThread();
+        ClassLoader previous = thread.getContextClassLoader();
+        try (URLClassLoader loader = new URLClassLoader(urls(), DispatchHarness.class.getClassLoader())) {
+            thread.setContextClassLoader(loader);
+            Class<?> featureType = Class.forName(featureClassName, true, loader);
+            AtomicReference<String> current = new AtomicReference<>();
+            FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
+                    .provider(key -> Optional.ofNullable(current.get()))
+                    .hook(hook));
+            Object proxy = dispatcher.resolve(featureType);
+            for (String flagValue : flagValues) {
+                current.set(flagValue);
+                featureType.getMethod(method).invoke(proxy);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         } catch (ReflectiveOperationException e) {
