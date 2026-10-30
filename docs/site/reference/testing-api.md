@@ -123,7 +123,7 @@ void testPremiumDarkCheckout(CheckoutFlow flow, DarkMode theme) {
 The priority order for flag values is:
 
 1. `@PinFlag` on the test method (highest priority)
-2. `@FlagSource` on the test class
+2. `@FlagSource` (resolved as described under [`@FlagSource`](#flagsource))
 3. Empty provider (all flags absent)
 
 If a flag is pinned by both `@PinFlag` and `@FlagSource`, the `@PinFlag` value wins.
@@ -192,6 +192,17 @@ class AllCheckoutTests {
     }
 }
 ```
+
+### Resolution Order
+
+Only one `@FlagSource` applies to a test. FlagZen picks the first match:
+
+1. `@FlagSource` on the test method
+2. `@FlagSource` on the test class
+3. For a `@Nested` class without its own `@FlagSource`, the nearest enclosing class that has one (checked from the inside out)
+4. No `@FlagSource`: an empty provider
+
+A more specific `@FlagSource` replaces the less specific one. It does not merge with it.
 
 ### Error Handling
 

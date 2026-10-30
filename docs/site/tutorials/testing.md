@@ -294,6 +294,14 @@ class AllVariantsTest {
 
 This runs the same test three times, once for each variant. Perfect for regression testing — every variant gets exercised.
 
+When several `@FlagSource` annotations could apply, the most specific one wins:
+
+1. `@FlagSource` on the test method
+2. `@FlagSource` on the test class
+3. For a `@Nested` class without its own `@FlagSource`, the nearest enclosing class that has one
+
+The winning file replaces the others. Files are not merged. `@PinFlag` still overrides values from any `@FlagSource`.
+
 ## Step 7: Test Flag Priority
 
 Here's a test that verifies the priority order: method-level > class-level > provider default.
