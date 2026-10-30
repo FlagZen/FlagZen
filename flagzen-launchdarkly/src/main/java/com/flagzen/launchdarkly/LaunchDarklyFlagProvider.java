@@ -24,7 +24,8 @@ import java.util.OptionalLong;
  * <p>Absence detection is reason-kind-based (ADR-021):
  * <ul>
  *   <li>{@code ERROR} — flag not found, malformed, or wrong type → empty</li>
- *   <li>{@code PREREQUISITE_FAILED} — prerequisite flag not satisfied → empty</li>
+ *   <li>{@code PREREQUISITE_FAILED} — LaunchDarkly serves the flag's off variation, a value it
+ *       deliberately serves → resolved value; with no variation index → empty</li>
  *   <li>{@code OFF} — flag is off, returns the configured off-variation value (not empty);
  *       when no off-variation is configured LaunchDarkly returns the caller default with no
  *       variation index, which is treated as absent → empty</li>
@@ -151,8 +152,6 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
 
     private boolean isAbsent(EvaluationDetail<?> detail) {
         EvaluationReason.Kind kind = detail.getReason().getKind();
-        return detail.isDefaultValue()
-                || kind == EvaluationReason.Kind.ERROR
-                || kind == EvaluationReason.Kind.PREREQUISITE_FAILED;
+        return detail.isDefaultValue() || kind == EvaluationReason.Kind.ERROR;
     }
 }

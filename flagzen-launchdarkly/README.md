@@ -45,7 +45,8 @@ The adapter uses LaunchDarkly's evaluation reason to detect absent flags (ADR-02
 | --- | --- |
 | `FALLTHROUGH`, `TARGET_MATCH`, `RULE_MATCH` | Value returned |
 | `OFF` | Off-variation value returned (not empty) |
-| `ERROR`, `PREREQUISITE_FAILED` | Empty |
+| `PREREQUISITE_FAILED` | Off-variation value returned (empty only when no variation index is served) |
+| `ERROR` | Empty |
 
 ## API Overview
 

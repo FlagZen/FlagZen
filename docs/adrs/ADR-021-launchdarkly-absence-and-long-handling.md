@@ -107,3 +107,11 @@ Call `doubleVariationDetail` and cast to `long`.
 - **`PREREQUISITE_FAILED` treated as absent**: This is debatable. The prerequisite flag not being met could be considered a valid state (return default). We treat it as absent because the flag evaluation was incomplete, and FlagZen's fallback strategy is the appropriate handler for incomplete evaluations.
 - **JSON value for long is indirect**: The `jsonValueVariationDetail` call returns an `LDValue` that must be checked for type (`isNumber()`). Non-numeric JSON values result in `empty`, which is correct but adds a code path.
 - **JSON value performance**: `jsonValueVariationDetail` may involve more processing than typed methods. In practice, LaunchDarkly's SDK handles this efficiently, and the difference is negligible compared to network/cache overhead.
+
+## Amendment 2026-10-30: the provider decides
+
+Ruling (Attila, 2026-10-30): a value the provider deliberately serves counts as present. FlagZen's fallback applies only when the provider has no value.
+
+`PREREQUISITE_FAILED` is therefore **no longer always absent**. When a prerequisite is not met, LaunchDarkly serves the flag's off variation. If the evaluation carries a variation index (`!detail.isDefaultValue()`), that value is present and FlagZen dispatches on it. `ERROR` stays absent. A `PREREQUISITE_FAILED` result without a variation index stays absent, because the SDK then returned the caller default.
+
+This supersedes absence rule 2 in the Decision section and the first Negative consequence above.
