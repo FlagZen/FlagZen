@@ -400,9 +400,18 @@ final class ProxyGenerator {
                 } else {
                     builder.beginControlFlow("if ($L.test(value))", predFieldName);
                 }
+            } else if (Double.isInfinite(variant.doubleVariantValue())) {
+                // value - Infinity is NaN when value is that same infinity, so the distance
+                // test alone could never match the very value the variant names.
+                builder.beginControlFlow("if (value == $L || $T.abs(value - $L) <= $L)",
+                        doubleLiteral(variant.doubleVariantValue()), Math.class,
+                        doubleLiteral(variant.doubleVariantValue()), doubleLiteral(variant.doubleDelta()));
             } else {
+                // A NaN value or delta is emitted as Double.NaN and, as every comparison with
+                // NaN is false, never matches.
                 builder.beginControlFlow("if ($T.abs(value - $L) <= $L)",
-                        Math.class, variant.doubleVariantValue(), variant.doubleDelta());
+                        Math.class, doubleLiteral(variant.doubleVariantValue()),
+                        doubleLiteral(variant.doubleDelta()));
             }
 
             FlagValueShape.DOUBLE.addResolvedEmission(builder, model.flagKey());
@@ -599,6 +608,24 @@ final class ProxyGenerator {
                     .endControlFlow()
                     .addStatement("return $L", defaultValueFor(method.returnType()));
         }
+    }
+
+    /**
+     * A double as Java source. {@code Double.toString} spells the non-finite values
+     * {@code Infinity}, {@code -Infinity} and {@code NaN}, none of which is a Java literal,
+     * so those are emitted as the {@code Double} constants.
+     */
+    private static CodeBlock doubleLiteral(double value) {
+        if (Double.isNaN(value)) {
+            return CodeBlock.of("$T.NaN", Double.class);
+        }
+        if (value == Double.POSITIVE_INFINITY) {
+            return CodeBlock.of("$T.POSITIVE_INFINITY", Double.class);
+        }
+        if (value == Double.NEGATIVE_INFINITY) {
+            return CodeBlock.of("$T.NEGATIVE_INFINITY", Double.class);
+        }
+        return CodeBlock.of("$L", value);
     }
 
     private static String defaultValueFor(TypeName type) {
