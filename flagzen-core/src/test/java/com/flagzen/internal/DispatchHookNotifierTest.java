@@ -51,6 +51,40 @@ class DispatchHookNotifierTest {
     }
 
     @Test
+    void aHookThatDispatchesAgainIsNotNotifiedOfItsOwnDispatchAndNeverRecurses() {
+        List<String> seen = new ArrayList<>();
+        DispatchHookNotifier[] self = new DispatchHookNotifier[1];
+        DispatchHook dispatchingHook = event -> {
+            seen.add(event.featureKey());
+            // what a hook does when it resolves and calls a feature: the proxy notifies again
+            self[0].dispatched("inner-flag", DispatchOutcome.RESOLVED, "X", "X");
+            self[0].dispatched("inner-int", DispatchOutcome.RESOLVED, 7);
+        };
+        self[0] = DispatchHookNotifier.of(List.of(dispatchingHook), SILENT_HANDLER);
+
+        Throwable thrown = catchThrowable(() ->
+                self[0].dispatched("outer-flag", DispatchOutcome.RESOLVED, "A", "A"));
+        self[0].dispatched("next-flag", DispatchOutcome.RESOLVED, "B", "B");
+
+        assertThat(thrown).isNull();
+        assertThat(seen).containsExactly("outer-flag", "next-flag");
+    }
+
+    @Test
+    void theReentrancyGuardIsReleasedWhenAHookThrows() {
+        List<String> seen = new ArrayList<>();
+        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(event -> {
+            seen.add(event.featureKey());
+            throw new IllegalStateException("boom");
+        }), SILENT_HANDLER);
+
+        notifier.dispatched("first", DispatchOutcome.RESOLVED, "A", "A");
+        notifier.dispatched("second", DispatchOutcome.RESOLVED, "A", "A");
+
+        assertThat(seen).containsExactly("first", "second");
+    }
+
+    @Test
     void emptyHookListResolvesToTheSharedNoopSingleton() {
         assertThat(DispatchHookNotifier.of(List.of())).isSameAs(DispatchHookNotifier.NOOP);
     }

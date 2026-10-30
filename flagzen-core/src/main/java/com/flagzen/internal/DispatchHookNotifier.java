@@ -20,6 +20,13 @@ import java.util.List;
  * swallowed outright -- no recursion, ever -- except for {@link VirtualMachineError}s,
  * which propagate from the handler just as they do from a hook.
  *
+ * <p><strong>Re-entrancy:</strong> a dispatch made while a hook is being notified on the
+ * same thread -- a hook that resolves and calls a feature -- is served normally but emits
+ * no event. Without the guard such a hook would be notified of its own dispatch, recurse
+ * until the stack overflowed, and the {@link StackOverflowError} would escape the user's
+ * original dispatch. The guard is read only when hooks are registered, so the hook-free
+ * fast path stays allocation-free.
+ *
  * <p>Referenced by generated code through the 4-argument
  * {@code FeatureMetadata.createProxy} SPI; not part of the public API surface otherwise.
  */
@@ -28,6 +35,12 @@ public final class DispatchHookNotifier {
     /** Hook-free fast path: a shared no-op notifier with zero per-dispatch allocation. */
     public static final DispatchHookNotifier NOOP =
             new DispatchHookNotifier(List.of(), LoggingHookFailureHandler.INSTANCE);
+
+    /**
+     * Per-thread flag set while hooks are being notified. A mutable one-element holder, so
+     * entering and leaving allocates nothing after the thread's first notification.
+     */
+    private static final ThreadLocal<boolean[]> NOTIFYING = ThreadLocal.withInitial(() -> new boolean[1]);
 
     private final List<DispatchHook> hooks;
     private final HookFailureHandler failureHandler;
@@ -90,9 +103,19 @@ public final class DispatchHookNotifier {
         if (hooks.isEmpty()) {
             return;
         }
-        DispatchEvent event = new DispatchEvent(featureKey, outcome, variantValue, rawFlagValue);
-        for (DispatchHook hook : hooks) {
-            notifyContained(hook, event);
+        boolean[] notifying = NOTIFYING.get();
+        if (notifying[0]) {
+            // A hook on this thread is dispatching: serve it, but never notify about it.
+            return;
+        }
+        notifying[0] = true;
+        try {
+            DispatchEvent event = new DispatchEvent(featureKey, outcome, variantValue, rawFlagValue);
+            for (DispatchHook hook : hooks) {
+                notifyContained(hook, event);
+            }
+        } finally {
+            notifying[0] = false;
         }
     }
 

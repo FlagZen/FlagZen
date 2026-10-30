@@ -8,6 +8,10 @@ package com.flagzen.spi;
  * <p>Hooks observe -- they never influence variant resolution. Delivery is synchronous
  * on the dispatch path.
  *
+ * <p>A hook may itself resolve and call a feature. Such a dispatch, made on the same
+ * thread while hooks are being notified, is served normally but emits no event to any
+ * hook, so a hook is never notified of its own dispatches and can never recurse.
+ *
  * <p>Implementations must tolerate {@link DispatchOutcome} kinds unknown at their
  * compile time; the outcome taxonomy may grow in minor releases.
  *
