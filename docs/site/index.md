@@ -20,6 +20,14 @@ Your flag provider (LaunchDarkly, OpenFeature, Togglz) handles A/B testing, roll
 - **Testable**: pin flags in tests with `@PinFlag`, load from files with `@FlagSource`, or use `TestFlagContext` programmatically.
 - **Provider-agnostic**: plug in LaunchDarkly, OpenFeature, Togglz, environment variables, or your own source via the `FlagProvider` SPI. FlagZen passes evaluation context through to your provider for targeting and A/B testing -- it doesn't reimplement what your provider already does.
 
+## What's New in 2.0
+
+- **Condition predicates**: select a variant by a predicate over the flag value, not only by an exact match. See [Use Condition Predicates](how-to/conditions.md).
+- **Dispatch hooks**: observe every dispatch, and find dead or hot flags with `flagzen-hooks`. See [Observe Flag Usage with Hooks](how-to/hooks.md).
+- **Variants from other modules**: implement a feature's variants in other modules or JARs, merged and checked at startup. See [Implement Variants in Another Module](how-to/cross-module-variants.md).
+- **LaunchDarkly and Togglz providers**: see [Connect to LaunchDarkly](how-to/launchdarkly.md) and [Connect to Togglz](how-to/togglz.md).
+- **Breaking changes**: `@Variant.booleanValue` is now a `boolean`, and a typed feature can no longer declare a `Variant` enum. See [Upgrade to 2.0](how-to/upgrade-to-2.md).
+
 ## Quick Links
 
 | | |
@@ -33,8 +41,8 @@ Your flag provider (LaunchDarkly, OpenFeature, Togglz) handles A/B testing, roll
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-core:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-core:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```
 

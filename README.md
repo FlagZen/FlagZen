@@ -23,8 +23,8 @@ FlagZen sits between your code and your flag provider (LaunchDarkly, OpenFeature
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-core:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-core:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```
 
@@ -80,6 +80,14 @@ FlagZen is a **dispatch layer**, not a flag management platform. It gives you ty
 | Flag management UI / dashboard | -- | Yes |
 
 FlagZen passes evaluation context (user ID, attributes) through to your provider, which decides what value to return. FlagZen then dispatches to the matching variant. The provider owns targeting logic; FlagZen owns dispatch logic.
+
+## What's New in 2.0
+
+- **Condition predicates**: select a variant by a predicate over the flag value, not only by an exact match. See [Use Condition Predicates](https://flagzen.com/latest/how-to/conditions/).
+- **Dispatch hooks**: observe every dispatch, and find dead or hot flags with `flagzen-hooks`. See [Observe Flag Usage with Hooks](https://flagzen.com/latest/how-to/hooks/).
+- **Variants from other modules**: implement a feature's variants in other modules or JARs, merged and checked at startup. See [Implement Variants in Another Module](https://flagzen.com/latest/how-to/cross-module-variants/).
+- **LaunchDarkly and Togglz providers**: see [Connect to LaunchDarkly](https://flagzen.com/latest/how-to/launchdarkly/) and [Connect to Togglz](https://flagzen.com/latest/how-to/togglz/).
+- **Breaking changes**: `@Variant.booleanValue` is now a `boolean`, and a typed feature can no longer declare a `Variant` enum. See [Upgrade to 2.0](https://flagzen.com/latest/how-to/upgrade-to-2/).
 
 ## Modules
 
@@ -153,7 +161,7 @@ public class LightTheme implements DarkMode { ... }
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-env:1.1.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
 }
 ```
 
@@ -163,7 +171,7 @@ Set `FLAGZEN_CHECKOUT_FLOW=STREAMLINED` and it just works. The provider eagerly 
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-spring:1.1.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
 }
 ```
 
@@ -185,7 +193,7 @@ public class OrderService {
 
 ```gradle
 dependencies {
-    testImplementation("com.flagzen:flagzen-test:1.1.0")
+    testImplementation("com.flagzen:flagzen-test:2.0.0")
 }
 ```
 

@@ -67,18 +67,21 @@ If you need complex variant definitions, repeat the `@Variant` annotation:
 public class ClassicCheckout implements CheckoutFlow { ... }
 ```
 
-Both forms are equivalent. Use arrays for simple cases; use `@Repeatable` when variant logic is more complex.
+Both forms are equivalent. Pick the one that reads better.
 
 ### 4. Test with multiple values
 
 ```java
-provider.set("checkout-flow", "CLASSIC");
+Map<String, String> flags = new ConcurrentHashMap<>();
+FlagProvider provider = key -> Optional.ofNullable(flags.get(key));
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
-flow.execute(); // ClassicCheckout
 
-provider.set("checkout-flow", "LEGACY");
-flow = dispatcher.resolve(CheckoutFlow.class);
-flow.execute(); // Still ClassicCheckout
+flags.put("checkout-flow", "CLASSIC");
+flow.execute(); // "classic" (ClassicCheckout)
+
+flags.put("checkout-flow", "LEGACY");
+flow.execute(); // still "classic" (ClassicCheckout)
 ```
 
 ## Result

@@ -13,7 +13,8 @@ import java.util.logging.Logger;
  * Maps a FlagZen {@link EvaluationContext} to a LaunchDarkly {@link LDContext}.
  *
  * <p>Supported attribute types: {@link String}, {@link Boolean}, {@link Integer},
- * {@link Long}, {@link Double}. Unsupported types are skipped with a warning log.
+ * {@link Long}, {@link Double}. Null values are skipped silently.
+ * Unsupported types are skipped with a warning log.
  */
 final class EvaluationContextMapper {
 
@@ -45,6 +46,9 @@ final class EvaluationContextMapper {
     }
 
     private static void addAttribute(ContextBuilder builder, String key, Object value) {
+        if (value == null) {
+            return;
+        }
         if (value instanceof String stringValue) {
             builder.set(key, LDValue.of(stringValue));
         } else if (value instanceof Boolean booleanValue) {

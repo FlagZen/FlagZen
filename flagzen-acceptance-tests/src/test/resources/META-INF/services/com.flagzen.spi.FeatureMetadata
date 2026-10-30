@@ -9,3 +9,5 @@ com.flagzen.acceptance.fixtures.PricingTierMetadata
 com.flagzen.acceptance.fixtures.ShippingMethodMetadata
 com.flagzen.acceptance.fixtures.LegacyInvoiceFormatMetadata
 com.flagzen.acceptance.fixtures.YearEndStatementsMetadata
+com.flagzen.acceptance.fixtures.alpha.InvoiceMetadata
+com.flagzen.acceptance.fixtures.beta.InvoiceMetadata

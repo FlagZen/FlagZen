@@ -7,8 +7,10 @@ import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
+import org.junit.platform.commons.support.AnnotationSupport;
 
 import java.lang.reflect.Method;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -45,13 +47,21 @@ public class FlagZenExtension implements BeforeEachCallback, AfterEachCallback, 
         context.getStore(NAMESPACE).put(CONTEXT_KEY, testFlagContext);
     }
 
+    /**
+     * Resolves {@link FlagSource}: the test method's annotation first, then the nearest
+     * annotated class, walking from the test class outward through enclosing classes.
+     */
     private TestFlagContext createContextFromFlagSource(ExtensionContext context) {
-        Class<?> testClass = context.getRequiredTestClass();
-        FlagSource flagSource = testClass.getAnnotation(FlagSource.class);
-        if (flagSource != null) {
-            return TestFlagContext.createFromProperties(flagSource.value());
+        Optional<FlagSource> flagSource = context.getTestMethod()
+                .flatMap(method -> AnnotationSupport.findAnnotation(method, FlagSource.class));
+        for (Class<?> type = context.getRequiredTestClass();
+             flagSource.isEmpty() && type != null;
+             type = type.getEnclosingClass()) {
+            flagSource = AnnotationSupport.findAnnotation(type, FlagSource.class);
         }
-        return new TestFlagContext(new InMemoryFlagProvider());
+        return flagSource
+                .map(source -> TestFlagContext.createFromProperties(source.value()))
+                .orElseGet(() -> new TestFlagContext(new InMemoryFlagProvider()));
     }
 
     @Override

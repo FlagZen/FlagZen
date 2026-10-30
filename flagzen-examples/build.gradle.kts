@@ -20,4 +20,17 @@ dependencies {
     testImplementation("org.assertj:assertj-core:3.27.3")
     testImplementation(project(":flagzen-test"))
     testImplementation(project(":flagzen-env"))
+    // The Spring composition example runs a real application context
+    testAnnotationProcessor(project(":flagzen-core"))
+    testImplementation(project(":flagzen-spring"))
+    testImplementation(platform("org.springframework.boot:spring-boot-dependencies:3.4.3"))
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-autoconfigure")
+    // Provider adapters: the how-to samples run against in-process SDK backends
+    testImplementation(project(":flagzen-launchdarkly"))
+    testImplementation("com.launchdarkly:launchdarkly-java-server-sdk:7.13.1")
+    testImplementation(project(":flagzen-togglz"))
+    testImplementation("org.togglz:togglz-core:4.4.0")
+    testImplementation(project(":flagzen-openfeature"))
+    testImplementation("dev.openfeature:sdk:1.12.2")
 }

@@ -275,6 +275,35 @@ implementing the version-3 methods, contributions to it are admitted and the cro
 checks silently read empty answers — keeping that number truthful is the author's
 obligation.
 
+### Variant Contribution SPI (2.0.0)
+
+The annotation processor implements these interfaces for you: one
+`VariantContribution` per `@Variant` class and feature, and one
+`DefaultVariantContribution` per `@DefaultVariant` class and feature. Each is generated in
+the variant's own package and registered in `META-INF/services`. Write one by hand only
+when a variant cannot go through the processor.
+
+`VariantContribution<T>` (`com.flagzen.spi`):
+
+| Method                          | Returns                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| `featureType()`                 | The feature interface the variant serves                                                   |
+| `contributingClassName()`       | The variant class's fully qualified name; refusals name it                                 |
+| `variantSuppliers()`            | One supplier per variant value, keyed by the value's canonical form                        |
+| `featureVisibleAtCompileTime()` | `true` when the feature was compiled in the same processor round as the variant            |
+| `declaresConditionOrOrder()`    | `true` when the variant declares `when` or `order`; startup refuses it from another module |
+
+`DefaultVariantContribution<T>` has `featureType()`, `contributingClassName()` and
+`supplier()`. A feature admits at most one default class across the classpath.
+
+For a typed feature, build each `variantSuppliers()` key with `com.flagzen.spi.VariantKey`:
+`ofInt`, `ofLong`, `ofDouble`, `ofBoolean` or `ofString`. Startup refuses a key that is not
+canonical, such as `"01"` for an `INT` feature or `"yes"` for a `BOOLEAN` one.
+
+Startup reads both interfaces once, while it builds the catalog. The dispatch path never
+reads them. See [How to Implement a Feature's Variants in Another
+Module](../how-to/cross-module-variants.md).
+
 ## Proxy Behavior
 
 ### Dynamic Dispatch on Every Method Call

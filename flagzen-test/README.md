@@ -8,7 +8,7 @@ JUnit 5 extension for testing FlagZen feature flags with pinned values and param
 
 ```gradle
 dependencies {
-    testImplementation("com.flagzen:flagzen-test:1.1.0")
+    testImplementation("com.flagzen:flagzen-test:2.0.0")
 }
 ```
 

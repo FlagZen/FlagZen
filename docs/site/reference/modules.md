@@ -58,7 +58,7 @@ JUnit 5 extension with `@PinFlag`, `@FlagSource`, and `TestFlagContext` for test
 | ------------ | ----------------------------------- |
 | Group ID     | `com.flagzen`                       |
 | Artifact ID  | `flagzen-test`                      |
-| Version      | `1.1.0`                             |
+| Version      | `2.0.0`                             |
 | Depends On   | `flagzen-core`, `junit-jupiter-api` |
 | Java Version | 17+                                 |
 
@@ -75,7 +75,7 @@ JUnit 5 extension with `@PinFlag`, `@FlagSource`, and `TestFlagContext` for test
 
 ```gradle
 dependencies {
-    testImplementation("com.flagzen:flagzen-test:1.1.0")
+    testImplementation("com.flagzen:flagzen-test:2.0.0")
 }
 ```
 
@@ -89,7 +89,7 @@ Reusable parser/formatter infrastructure for converting source names (env vars, 
 | ------------ | --------------------------------- |
 | Group ID     | `com.flagzen`                     |
 | Artifact ID  | `flagzen-key-mapping`             |
-| Version      | `1.1.0`                           |
+| Version      | `2.0.0`                           |
 | Dependencies | None (zero external dependencies) |
 | Java Version | 17+                               |
 
@@ -107,7 +107,7 @@ Reusable parser/formatter infrastructure for converting source names (env vars, 
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-key-mapping:1.1.0")
+    implementation("com.flagzen:flagzen-key-mapping:2.0.0")
 }
 ```
 
@@ -121,7 +121,7 @@ Environment variable `FlagProvider` with configurable key mapping.
 | ------------ | ------------------------------------- |
 | Group ID     | `com.flagzen`                         |
 | Artifact ID  | `flagzen-env`                         |
-| Version      | `1.1.0`                               |
+| Version      | `2.0.0`                               |
 | Depends On   | `flagzen-core`, `flagzen-key-mapping` |
 | Java Version | 17+                                   |
 
@@ -138,7 +138,7 @@ Environment variable `FlagProvider` with configurable key mapping.
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-env:1.1.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
 }
 ```
 
@@ -198,7 +198,7 @@ Togglz feature toggle adapter with boolean and string resolution.
 
 **What it provides**:
 
-- `TogglzFlagProvider` — adapter using `FeatureState.isEnabled()` for boolean, strategy parameter `"value"` for string
+- `TogglzFlagProvider` — adapter using `FeatureManager.isActive(Feature)` for boolean, strategy parameter `"value"` for string
 - `FeatureLookup` — case-insensitive string-to-Feature cache
 - Numeric types via default `FlagProvider` string parsing
 - One-time INFO log when `EvaluationContext` is passed (context not supported by Togglz)
@@ -221,7 +221,7 @@ OpenFeature SDK adapter.
 | ------------ | --------------------------------- |
 | Group ID     | `com.flagzen`                     |
 | Artifact ID  | `flagzen-openfeature`             |
-| Version      | `1.1.0`                           |
+| Version      | `2.0.0`                           |
 | Depends On   | `flagzen-core`, `openfeature-sdk` |
 | Java Version | 17+                               |
 
@@ -236,7 +236,7 @@ OpenFeature SDK adapter.
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-openfeature:1.1.0")
+    implementation("com.flagzen:flagzen-openfeature:2.0.0")
 }
 ```
 
@@ -285,7 +285,7 @@ Spring Boot auto-configuration for feature proxy injection.
 | ------------------- | ------------------------------------------- |
 | Group ID            | `com.flagzen`                               |
 | Artifact ID         | `flagzen-spring`                            |
-| Version             | `1.1.0`                                     |
+| Version             | `2.0.0`                                     |
 | Depends On          | `flagzen-core`, `spring-boot-autoconfigure` |
 | Java Version        | 17+                                         |
 | Spring Boot Version | 2.7+                                        |
@@ -304,7 +304,7 @@ Spring Boot auto-configuration for feature proxy injection.
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-spring:1.1.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
 }
 ```
 
@@ -316,7 +316,7 @@ Reactor `ContextAccessor` for reactive context propagation.
 | ------------ | ------------------------------ |
 | Group ID     | `com.flagzen`                  |
 | Artifact ID  | `flagzen-reactor`              |
-| Version      | `1.3.0` (planned)              |
+| Version      | `2.1.0` (planned)              |
 | Depends On   | `flagzen-core`, `reactor-core` |
 | Java Version | 17+                            |
 
@@ -331,7 +331,7 @@ Reactor `ContextAccessor` for reactive context propagation.
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-reactor:1.3.0") // not yet released
+    implementation("com.flagzen:flagzen-reactor:2.1.0") // not yet released
 }
 ```
 
@@ -343,7 +343,7 @@ Mutiny `ContextAccessor` for reactive context propagation.
 | ------------ | --------------------------------- |
 | Group ID     | `com.flagzen`                     |
 | Artifact ID  | `flagzen-mutiny`                  |
-| Version      | `1.3.0` (planned)                 |
+| Version      | `2.1.0` (planned)                 |
 | Depends On   | `flagzen-core`, `smallrye-mutiny` |
 | Java Version | 17+                               |
 
@@ -358,7 +358,7 @@ Mutiny `ContextAccessor` for reactive context propagation.
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-mutiny:1.3.0") // not yet released
+    implementation("com.flagzen:flagzen-mutiny:2.1.0") // not yet released
 }
 ```
 
@@ -372,7 +372,7 @@ Runnable example applications demonstrating FlagZen usage patterns.
 | ----------- | ----------------------------------- |
 | Group ID    | `com.flagzen`                       |
 | Artifact ID | `flagzen-examples`                  |
-| Version     | `1.1.0`                             |
+| Version     | `2.0.0`                             |
 | Status      | Not published to Maven Central      |
 | Build       | Available in source repository only |
 
@@ -408,7 +408,7 @@ All extension modules depend on `flagzen-core` only. No cross-dependencies betwe
 
 ## Version Management
 
-All modules are released together with the same version number. Using `com.flagzen:*:1.1.0` ensures compatibility across modules.
+All modules are released together with the same version number. Using `com.flagzen:*:2.0.0` ensures compatibility across modules.
 
 **Gradle BOM (Bill of Materials)**
 
@@ -416,10 +416,10 @@ Currently, no official BOM is published. Specify versions explicitly:
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-core:1.1.0")
-    implementation("com.flagzen:flagzen-spring:1.1.0")
-    implementation("com.flagzen:flagzen-env:1.1.0")
-    testImplementation("com.flagzen:flagzen-test:1.1.0")
+    implementation("com.flagzen:flagzen-core:2.0.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
+    testImplementation("com.flagzen:flagzen-test:2.0.0")
 }
 ```
 
@@ -445,12 +445,12 @@ For a Spring Boot application with environment variables:
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-core:1.1.0")
-    implementation("com.flagzen:flagzen-spring:1.1.0")
-    implementation("com.flagzen:flagzen-env:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-core:2.0.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 
-    testImplementation("com.flagzen:flagzen-test:1.1.0")
+    testImplementation("com.flagzen:flagzen-test:2.0.0")
 }
 ```
 

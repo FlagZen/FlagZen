@@ -66,6 +66,7 @@ class TogglzFlagProviderTest {
         if (!"NONEXISTENT".equals(key)) {
             Feature feature = TestFeature.valueOf(key);
             when(featureManager.getFeatureState(feature)).thenReturn(state);
+            when(featureManager.isActive(feature)).thenReturn(state != null && state.isEnabled());
         }
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
@@ -80,10 +81,26 @@ class TogglzFlagProviderTest {
         when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
         when(featureManager.getFeatureState(TestFeature.DARK_MODE))
                 .thenReturn(new FeatureState(TestFeature.DARK_MODE, true));
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(true);
 
         FlagProvider provider = TogglzFlagProvider.create(featureManager);
 
         assertThat(provider.getBoolean(key)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "enabled={0}, isActive={1} resolves to {1}")
+    @CsvSource({"true,false", "false,true"})
+    void booleanFollowsFeatureManagerIsActiveNotRawEnabledFlag(boolean enabled, boolean active) {
+        FeatureManager featureManager = mock(FeatureManager.class);
+        when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
+        when(featureManager.getFeatureState(TestFeature.DARK_MODE))
+                .thenReturn(new FeatureState(TestFeature.DARK_MODE, enabled));
+        // Activation strategies (username, gradual rollout) and the UserProvider act inside isActive
+        when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(active);
+
+        FlagProvider provider = TogglzFlagProvider.create(featureManager);
+
+        assertThat(provider.getBoolean("DARK_MODE")).contains(active);
     }
 
     static Stream<Arguments> caseInsensitiveLookupCases() {

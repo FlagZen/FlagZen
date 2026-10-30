@@ -243,28 +243,22 @@ final class ContributionGenerator {
                                                    ParameterizedTypeName supplierType,
                                                    ParameterizedTypeName suppliersMapType) {
         // Same canonical key form the feature's own metadata uses: VariantModel owns it.
-        // Sole place contributed keys are deduplicated -- the generated Map.of would
+        // Sole place contributed keys are deduplicated -- the generated map literal would
         // reject a repeated key at class-initialisation time, turning a declaration
         // mistake into a runtime failure far from its cause.
         Set<String> keys = new LinkedHashSet<>();
         model.variants().forEach(variant -> keys.add(variant.variantKeyLiteral()));
 
-        CodeBlock.Builder mapBuilder = CodeBlock.builder().add("return $T.of(", Map.class);
-        boolean first = true;
+        List<CodeBlock> entries = new ArrayList<>();
         for (String key : keys) {
-            if (!first) {
-                mapBuilder.add(",");
-            }
-            first = false;
-            mapBuilder.add("\n    $S, ($T) $T::new", key, supplierType, variantType);
+            entries.add(CodeBlock.of("$S, ($T) $T::new", key, supplierType, variantType));
         }
-        mapBuilder.add(")");
 
         return MethodSpec.methodBuilder("variantSuppliers")
                 .addAnnotation(Override.class)
                 .addModifiers(Modifier.PUBLIC)
                 .returns(suppliersMapType)
-                .addStatement(mapBuilder.build())
+                .addStatement(GeneratedMaps.returnMapOf(entries))
                 .build();
     }
 

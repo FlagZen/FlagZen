@@ -2,6 +2,7 @@ package com.flagzen.processor;
 
 import com.flagzen.FallbackStrategy;
 import com.flagzen.FeatureType;
+import com.squareup.javapoet.ClassName;
 
 import java.util.List;
 
@@ -13,6 +14,9 @@ import java.util.List;
  * The feature's own compilation is the sole source of truth for what a feature declares;
  * it is generated onto the metadata so startup can judge a contribution from another
  * module against it, and a contribution never carries its target's declared values.
+ *
+ * <p>{@code interfaceName} is the interface's name within its package: its simple name,
+ * or for a nested interface the dotted chain of enclosing types ({@code Outer.Inner}).
  *
  * <p>{@code crossModuleDeclared} carries the author's declaration that this feature's
  * variants arrive from other modules (ADR-032). It is read off the feature's own
@@ -53,12 +57,33 @@ record FeatureModel(
                 methods, variants, defaultVariantClassName, List.of(), false);
     }
 
-    String proxyClassName() {
-        return interfaceName + "_FlagZenProxy";
+    /** The feature interface's type, including any enclosing types. */
+    ClassName interfaceType() {
+        return ContributionGenerator.className(packageName, interfaceName);
     }
 
+    /**
+     * The generated proxy's name: {@code Checkout_FlagZenProxy} for a top-level interface,
+     * {@code Outer_Checkout_FlagZenProxy} for a nested one, so two nested features with
+     * the same simple name in one package cannot collide.
+     */
+    String proxyClassName() {
+        return generatedNameStem() + "_FlagZenProxy";
+    }
+
+    /** The generated metadata's name, flattened exactly as {@link #proxyClassName()}. */
     String metadataClassName() {
-        return interfaceName + "_FlagZenMetadata";
+        return generatedNameStem() + "_FlagZenMetadata";
+    }
+
+    /**
+     * A top-level interface keeps its own name verbatim -- {@code Bar_Baz_FlagZenProxy}, as
+     * every release has generated it. Only a nested one is flattened, with the
+     * underscore-escaping encoding the contributions use, so {@code A_B.C} and
+     * {@code A.B_C} stay apart.
+     */
+    private String generatedNameStem() {
+        return interfaceName.indexOf('.') < 0 ? interfaceName : ContributionGenerator.flat(interfaceName);
     }
 
     /**

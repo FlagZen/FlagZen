@@ -27,6 +27,7 @@ Use the same `build.gradle` as before:
 ```gradle
 plugins {
     id 'java'
+    id 'application'
 }
 
 group = 'com.example'
@@ -42,10 +43,16 @@ repositories {
 }
 
 dependencies {
-    implementation("com.flagzen:flagzen-core:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-core:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
+}
+
+application {
+    mainClass = 'com.example.checkout.Main'
 }
 ```
+
+If you reuse the getting-started project, add the `application` plugin and point `mainClass` at the new `Main` class.
 
 Create the directory structure:
 
@@ -165,7 +172,8 @@ Create `src/main/java/com/example/checkout/Main.java`:
 ```java
 package com.example.checkout;
 
-import com.flagzen.internal.DefaultFeatureDispatcher;
+import com.flagzen.FeatureDispatcher;
+import com.flagzen.FlagZen;
 import com.flagzen.internal.InMemoryFlagProvider;
 
 public class Main {
@@ -174,7 +182,7 @@ public class Main {
         InMemoryFlagProvider provider = new InMemoryFlagProvider();
 
         // Create a dispatcher
-        DefaultFeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider);
+        FeatureDispatcher dispatcher = FlagZen.dispatcher(config -> config.provider(provider));
 
         // Resolve the feature interface
         // This returns a proxy that will route to the active variant
@@ -199,11 +207,10 @@ public class Main {
 }
 ```
 
-Compile and run:
+Run it:
 
 ```bash
-./gradlew build
-java -cp build/classes/java/main:build/libs/* com.example.checkout.Main
+./gradlew run
 ```
 
 Output:
@@ -225,22 +232,20 @@ Each time you call `checkout.processCheckout(cartTotal)`, the FlagZen proxy:
 
 1. Asks the provider: "What's the current value of 'checkout-flow'?"
 2. Finds the matching variant
-3. Instantiates it
-4. Calls `processCheckout()` on that instance
+3. Calls `processCheckout()` on that variant
 
 You changed the flag three times without restarting. The same `checkout` proxy object (which is actually `CheckoutFlow_FlagZenProxy`) routed to three different implementations.
 
-Change line 5 of `Main.java`:
+In `Main.java`, change the cart total:
 
 ```java
 double cartTotal = 50.00;
 ```
 
-Recompile and run again. Same dispatch code, different input, each variant handles it:
+Run it again. Same dispatch code, different input, each variant handles it:
 
 ```bash
-./gradlew build
-java -cp build/classes/java/main:build/libs/* com.example.checkout.Main
+./gradlew run
 ```
 
 Notice: The logic is in the variants, not in the dispatcher. The proxy just knows how to route.
@@ -270,7 +275,7 @@ public class ExpressCheckout implements CheckoutFlow {
 }
 ```
 
-Update `Main.java` to include EXPRESS:
+Update `Main.java` to include EXPRESS. Add these lines at the end of `main`:
 
 ```java
 System.out.println("\n=== EXPRESS ===");
@@ -278,11 +283,10 @@ provider.set("checkout-flow", "EXPRESS");
 System.out.println(checkout.processCheckout(cartTotal));
 ```
 
-Recompile and run:
+Run it:
 
 ```bash
-./gradlew build
-java -cp build/classes/java/main:build/libs/* com.example.checkout.Main
+./gradlew run
 ```
 
 The new variant works immediately. No changes to the dispatch logic. The annotation processor regenerated the proxy to include EXPRESS.
@@ -315,7 +319,7 @@ public class CheckoutFlow_FlagZenProxy implements CheckoutFlow {
             case "STREAMLINED" -> new StreamlinedCheckout().processCheckout(cartTotal);
             case "PREMIUM" -> new PremiumCheckout().processCheckout(cartTotal);
             case "EXPRESS" -> new ExpressCheckout().processCheckout(cartTotal);
-            default -> throw new NoMatchingVariantException(...);
+            default -> throw new UnmatchedVariantException(...);
         };
     }
 }

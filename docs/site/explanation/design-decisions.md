@@ -4,7 +4,7 @@ Summary of FlagZen's major architectural decisions and the reasoning behind them
 
 ## Overview
 
-FlagZen's design reflects a series of intentional choices, each made to solve a specific problem or optimize for a particular quality attribute. This document summarizes the decisions codified in ADRs 001-020 and explains the trade-offs.
+FlagZen's design reflects a series of intentional choices, each made to solve a specific problem or optimize for a particular quality attribute. This document summarizes the decisions codified in ADRs 001-032 and explains the trade-offs.
 
 ## Decision Index
 
@@ -30,6 +30,18 @@ FlagZen's design reflects a series of intentional choices, each made to solve a 
 | ADR-018 | Variant annotation array migration                     | Proposed |
 | ADR-019 | Spring Boot proxy bean registration                    | Proposed |
 | ADR-020 | OpenFeature absence detection strategy                 | Proposed |
+| ADR-021 | LaunchDarkly absence by reason kind, long via JSON     | Proposed |
+| ADR-022 | Togglz string value via strategy parameter             | Proposed |
+| ADR-023 | Togglz ignores `EvaluationContext`                     | Proposed |
+| ADR-024 | Dispatch hook SPI emitted from generated proxy         | Accepted |
+| ADR-025 | `FeatureMetadata` evolution via default methods        | Accepted |
+| ADR-026 | Dispatch event taxonomy                                | Accepted |
+| ADR-027 | Hook failure isolation and surfacing                   | Accepted |
+| ADR-028 | `flagzen-hooks` module and bounded statistics          | Accepted |
+| ADR-029 | Unused-variant warning scope and suppression           | Accepted |
+| ADR-030 | JMH guardrail methodology                              | Accepted |
+| ADR-031 | Cross-module variant contribution and merge            | Accepted |
+| ADR-032 | Cross-module compile-time declaration and diagnostics  | Accepted |
 
 ---
 
@@ -592,6 +604,276 @@ The adapter correctly handles all flag value types. Relies on OpenFeature provid
 
 ---
 
+## Providers (ADR-021 through ADR-023)
+
+### ADR-021: LaunchDarkly Absence Detection and Long Handling
+
+#### Problem
+
+`LaunchDarklyFlagProvider` must tell "flag absent" from "flag resolved". LaunchDarkly has no `longVariationDetail` method, so `getLong` needs its own route. Both must stay correct, complete, and consistent with the reason-based approach of ADR-020.
+
+#### Alternatives Considered
+
+1. **Variation index check** -- the index can be `-1` on paths that still return a value; not the documented primary signal
+2. **Treat `OFF` as absent** -- discards the off-variation value the flag administrator chose on purpose
+3. **`intVariationDetail` plus widening** -- truncates values outside the `int` range
+4. **`doubleVariationDetail` plus cast** -- loses precision above 2^53
+
+#### Decision
+
+Detect absence by reason kind. A result is absent when the kind is `ERROR` or `PREREQUISITE_FAILED`. `OFF`, `FALLTHROUGH`, `TARGET_MATCH`, and `RULE_MATCH` are real resolutions. For `getLong`, call `jsonValueVariationDetail` with a null default, apply the same check, require `LDValue.isNumber()`, and read `LDValue.longValue()`.
+
+#### Consequence
+
+Absence detection follows LaunchDarkly's documented signal, and the full `long` range works. Treating `PREREQUISITE_FAILED` as absent is debatable; the ADR accepts it because the evaluation was incomplete. The JSON route adds one type-check path.
+
+### ADR-022: Togglz String Value Strategy
+
+#### Problem
+
+Togglz is a boolean toggle library. `FeatureManager.isActive` returns `boolean`, and there is no string value API. FlagZen dispatch relies on `getString`.
+
+#### Alternatives Considered
+
+1. **Boolean only** -- `getString` returns only `"true"` or `"false"`; no string variant dispatch
+2. **Custom `FeatureState` subclass** -- breaks compatibility with standard Togglz state repositories
+3. **Use the strategy ID as the value** -- the strategy ID names how a flag is evaluated, not what value it has
+
+#### Decision
+
+Read a well-known activation strategy parameter named `value`. If it is non-null and non-empty, return it. Otherwise return the enabled state as a string.
+
+#### Consequence
+
+The convention works with every existing Togglz state repository. Boolean-only users need no configuration. String and numeric users add one parameter. The name `value` is a FlagZen convention; a misspelling silently falls back to the enabled state.
+
+### ADR-023: Togglz EvaluationContext Limitation
+
+#### Problem
+
+`FlagProvider` passes an explicit `EvaluationContext` per call. Togglz reads the current user from a thread-local `UserProvider` that the application sets per request. The two models do not match.
+
+#### Alternatives Considered
+
+1. **Set a thread-local `UserProvider` per call** -- visible side effect on the thread; unsafe with virtual threads; needs `FeatureManager` reconfiguration
+2. **Accept a Togglz `FeatureUser` in a new method** -- couples the SPI to one provider
+3. **Ignore the context silently** -- context-sensitive tests pass when they should fail
+
+#### Decision
+
+The context-aware overloads delegate to their non-context counterparts and ignore the context. The first context-aware call logs one INFO message that points to the Togglz `UserProvider`. An `AtomicBoolean` guards the log.
+
+#### Consequence
+
+The adapter has no side effects, and the limitation is visible. Users who need targeting must configure Togglz's `UserProvider` instead. This leaves a feature parity gap with the LaunchDarkly and OpenFeature adapters.
+
+---
+
+## Dispatch Hooks (ADR-024 through ADR-030)
+
+### ADR-024: Dispatch Hook SPI and Proxy Emission
+
+#### Problem
+
+Every dispatch must emit an event with the feature key, the selected variant, and the outcome. Only the generated proxy's `resolveVariant()` knows the outcome. `FeatureDispatcher.resolve()` returns a cached proxy, so dispatcher-level interception cannot see per-call events.
+
+#### Alternatives Considered
+
+1. **Decorate `FlagProvider`** -- sees only the key and raw value, not the variant or outcome
+2. **Wrap the proxy with `java.lang.reflect.Proxy`** -- violates the zero-reflection rule
+3. **Inline the hook loop in generated code** -- duplicates isolation logic into every user build
+
+#### Decision
+
+Emit from the generated proxy through one hand-written collaborator, `DispatchHookNotifier`. The SPI (`DispatchHook`, `DispatchEvent`, `DispatchOutcome`, `HookFailureHandler`) lives in `flagzen-core`. Hooks are observe-only and return `void`. `ProxyGenerator` adds one notifier call at each `resolveVariant()` exit path. Without hooks, the dispatcher passes a static `NOOP` notifier. Hooks register through `FlagZenConfiguration.hook(DispatchHook)`.
+
+#### Consequence
+
+Every outcome is observable, and isolation lives in one class. The `ProxyGenerator` gains about ten emission sites. Hooks run synchronously, so a slow hook slows dispatch.
+
+### ADR-025: FeatureMetadata SPI Evolution
+
+#### Problem
+
+Proxies now need a notifier. They are built through `FeatureMetadata.createProxy`, implemented by generated classes inside user artifacts. Jars built with FlagZen 1.1.x must keep working when only the runtime jar upgrades.
+
+#### Alternatives Considered
+
+1. **Change the abstract `createProxy` signature** -- `AbstractMethodError` for every pre-built jar
+2. **Static notifier holder** -- global state breaks per-dispatcher isolation and parallel tests
+3. **Reflection-based capability detection** -- violates the zero-reflection rule
+
+#### Decision
+
+Evolve the SPI with default methods. A new four-argument `createProxy` delegates to the old one and ignores the notifier. `metadataVersion()` returns 1 by default; newly generated metadata returns 2. If hooks are registered and a feature reports a version below 2, the dispatcher reports that the feature needs a recompile.
+
+#### Consequence
+
+Old generated code keeps working. Hooks stay inactive for stale code until the project recompiles, and the dispatcher says so. `FeatureMetadata` keeps a delegating pair of default methods until a major release.
+
+### ADR-026: Dispatch Event Taxonomy
+
+#### Problem
+
+The hook SPI needs a frozen public event shape. It must cover every outcome the runtime produces, and emitted values must equal the annotation values verbatim.
+
+#### Alternatives Considered
+
+1. **Sealed interface with one record per outcome** -- six or more frozen public types for no extra information
+2. **Include `PROVIDER_ERROR` now** -- needs a generated try/catch that changes v1.1.x exception flow
+3. **Carry a timestamp in the event** -- a clock read on every dispatch, paid even by hooks that do not need it
+
+#### Decision
+
+One immutable `DispatchEvent` and one `DispatchOutcome` enum with five constants: `RESOLVED`, `DEFAULT_VARIANT`, `NOOP_FALLBACK`, `UNMATCHED_VALUE`, and `FLAG_MISSING`. The payload is `featureKey`, `outcome`, `variantValue`, and `rawFlagValue`. `rawFlagValue` has unbounded cardinality, so consumers must never key aggregations on it. The enum may gain constants in minor releases, and hooks must tolerate unknown kinds.
+
+#### Consequence
+
+The taxonomy maps one-to-one to the existing exit paths. Operators cannot observe provider failures through hooks in v1. Every hook author must handle unknown enum values.
+
+### ADR-027: Hook Failure Isolation and Surfacing
+
+#### Problem
+
+A hook that throws must never break, alter, or delay dispatch, and it must not silence other hooks. `flagzen-core` has no external runtime dependencies, so the default failure sink cannot be a logging library.
+
+#### Alternatives Considered
+
+1. **Deliver failures as meta-events to other hooks** -- circular, with no sink for the last hook
+2. **SLF4J as the default sink** -- an external dependency in core
+3. **Async delivery with a queue and worker thread** -- the library would own a thread and need a drop policy
+4. **Per-hook timeouts** -- unenforceable without owning threads
+
+#### Decision
+
+`DispatchHookNotifier` wraps each hook call and catches `Throwable`. It rethrows only `VirtualMachineError`. Remaining hooks still receive the event. Failures go to a `HookFailureHandler`; the default logs a WARNING through JDK `System.Logger`. Delivery is synchronous, in registration order, with no timeouts and no deduplication. A 2026-10-27 amendment makes `reportContained` rethrow a `VirtualMachineError` thrown by the handler itself.
+
+#### Consequence
+
+A broken hook, including a linkage error, cannot change resolution. A hook that fails on every event produces one WARNING per dispatch. A deliberately slow hook slows dispatch.
+
+### ADR-028: flagzen-hooks Module and Statistics Memory Model
+
+#### Problem
+
+The shipped hook consumers (usage statistics, dead-flag report, hotspot ranking) need a home and a memory model. Core must stay a minimal kernel, and long-running services must not accumulate unbounded state.
+
+#### Alternatives Considered
+
+1. **Everything in `flagzen-core`** -- optional consumers do not belong in the dispatch kernel
+2. **Separate `flagzen-hooks-api` module** -- core would depend on it, which inverts the dependency rule of ADR-005
+3. **`synchronized` aggregation** -- serializes the hot path under concurrency
+4. **Ring-buffer event log** -- memory grows with traffic or loses events on eviction
+
+#### Decision
+
+SPI types stay in `flagzen-core`. Consumers live in a new `flagzen-hooks` module that depends only on core. The `UsageStatisticsCollector` keeps a `ConcurrentHashMap` of feature key to stats. Per-variant `LongAdder` counters are keyed only by matched `@Variant` values. The raw flag value is never a map key.
+
+#### Consequence
+
+Memory is bounded by features times declared variants, both fixed at compile time. Counts stay exact under contention. The module is one more artifact to version, and distinct unmatched values cannot be counted.
+
+### ADR-029: Unused-Variant Warning Scope and Suppression
+
+#### Problem
+
+With `FallbackStrategy.NOOP` or `EXCEPTION`, a `Variant` enum value with no implementation compiles silently and ships a gap. The processor already detects this gap, but reports it only as an error under `REQUIRED`. Teams that stage enum values on purpose need a way to suppress the report.
+
+#### Alternatives Considered
+
+1. **New `@Feature` attribute to disable the warning** -- permanent annotation API for a diagnostics concern
+2. **Global processor option only** -- one intentional gap forces the switch off project-wide
+3. **Warn even when `@DefaultVariant` covers the value** -- fires on intentional designs and drives suppression churn
+
+#### Decision
+
+Warn when an enum value has no `@Variant`, no `@DefaultVariant` exists, and the fallback is not `REQUIRED`. Suppress with `@SuppressWarnings("flagzen:unused-variant")` on the `@Feature` interface, or with `-Aflagzen.warn.unusedVariant=off`. The `REQUIRED` error is unchanged. Detection of shadowed or unreachable variants is out of scope.
+
+#### Consequence
+
+The silent-gap bug class becomes a named build-time warning. Staged enum values need a one-line suppression. Shadowed variants stay undetected.
+
+### ADR-030: JMH Guardrail Methodology
+
+#### Problem
+
+Hook-free dispatch must not regress against the v1.1.x baseline. No JMH harness or committed baseline existed, so the fast-path claim of ADR-024 was an assertion.
+
+#### Alternatives Considered
+
+1. **Absolute nanosecond gates** -- shared CI hardware causes false reds
+2. **Gate hook-free dispatch only** -- leaves the slow-hook failure mode without a quantified expectation
+3. **Benchmarks in the `flagzen-core` test source set** -- mixes GPL-2.0 with Classpath Exception tooling into a published module
+
+#### Decision
+
+Add a non-publishable `flagzen-benchmarks` module that uses JMH. Commit a baseline measured on v1.1.x code before any hook change lands. The gate is relative: hook-free v2.0 must show no statistically significant regression. One no-op hook adding at most 50 ns per dispatch is informational and provisional, not gating.
+
+#### Consequence
+
+The hot-path claim is measured instead of trusted. CI runs get longer, so the job can run on a schedule. The baseline is hardware-specific and must be regenerated against a v1.1.x checkout on new hardware.
+
+---
+
+## Cross-Module Variants (ADR-031 through ADR-032)
+
+### ADR-031: Cross-Module Variant Contribution and Merge
+
+#### Problem
+
+A `@Feature` published by an api module cannot dispatch to a `@Variant` compiled in another module. The processor generates nothing for a module that holds only variants. The feature's own module generates an empty variant map. The developer sees no diagnostic, only silence. The api module cannot see its contributors, so the feature's compilation can never list them.
+
+#### Alternatives Considered
+
+1. **Reflective discovery at startup** -- reintroduces reflection and needs `reflect-config.json` entries for native image
+2. **The feature's module declares its contributors** -- impossible against the dependency direction
+3. **One contribution per variant class** -- one class can be a `@Variant` for two features, so the pair is the generation unit
+4. **Replace the feature's own map with contributions** -- a shaded jar that drops the service file then dispatches to nothing, silently
+
+#### Decision
+
+The variant announces itself through new SPIs: `VariantContribution` and `DefaultVariantContribution`. The processor generates one per variant-and-feature pair, in the variant's own package, registered under `META-INF/services/`. A single `FeatureCatalog` owns discovery and the merge. The merge is a union keyed by contributing class name, so it does not depend on classpath order. The merge runs on the proxy-cache miss path, and the dispatch path is unchanged. At catalog build, startup refuses these cases in one numbered `FlagZenException`:
+
+- two differently named classes claim one value or one default slot;
+- a contributed value is not declared by the feature;
+- a contributed key is not in the canonical form of the declared type (`VariantKey`);
+- a contribution targets a condition-ordered feature that cannot evaluate it;
+- a contribution targets metadata below contract version 3.
+
+New default methods on `FeatureMetadata` report the facts these checks need. `@WhenTrue` and `@WhenFalse` are announced too.
+
+#### Consequence
+
+A feature is extensible by a module it cannot see, through compiled `X::new` suppliers only, with no reflection. Each variant adds one generated class and a second service file. Two `@DefaultVariant` classes in one compilation, once a silent source-order pick, now fail startup. Hand-written metadata that claims version 3 without implementing it stays admitted, and its author owns that risk.
+
+### ADR-032: Cross-Module Compile-Time Declaration and Diagnostics
+
+#### Problem
+
+ADR-031 covers the runtime half. This ADR covers the build-time half: which cross-module mistakes a module's own compilation can refuse, and where the line between a compile error and a startup refusal falls. An api module can never see its contributors.
+
+#### Alternatives Considered
+
+1. **Compile-time gate for the api-versus-contributor default conflict** -- it covers one of three conflict shapes, so a green build would falsely suggest no default dispute
+2. **Carry the default's class name on `GeneratedFeatureDescriptor`** -- the mechanism the first option needs, with the same objection
+
+#### Decision
+
+- The contributing module's build refuses what it can read off the api jar: a `@Variant` value that does not match the target's declared type, and a `@DefaultVariant` class that does not implement the feature.
+- No compile-time gate covers the default-slot conflict. The startup rule of ADR-031 names all three shapes.
+- The feature's author declares cross-module contribution, never inferred. Use `@SuppressWarnings("flagzen:cross-module-variants")` on the `@Feature` interface, or `-Aflagzen.crossModuleVariants=on`.
+- The declaration has its own key, so `flagzen:unused-variant` keeps its ADR-029 meaning.
+- For a declared `REQUIRED` feature, the coverage error becomes a warning and code generation continues. A `BOOLEAN` feature keeps the error.
+- The declaration travels on `FeatureMetadata.crossModuleDeclared()`, and generated metadata now stamps version 3.
+- Startup refuses when the fallback is `REQUIRED`, the feature is declared, no default survives the merge, and a declared value has no implementation.
+- `GeneratedFeatureDescriptor` is designed but not built.
+
+#### Consequence
+
+The build refuses exactly what one module's classpath can prove. A default dispute between an api module and one contributor surfaces at startup, not at build. A declared `REQUIRED` feature proves its totality at the first startup of the assembled classpath, not in javac.
+
+---
+
 ## Theme: "Simple First, Complexity Earned"
 
 Across all decisions, FlagZen follows a principle: **choose the simplest solution that solves the problem, and accept complexity only when it is necessary.**
@@ -623,7 +905,7 @@ Each decision trades off these attributes. For example, ADR-017 prioritizes corr
 
 These ADRs are not immutable. As FlagZen evolves:
 
-- **Cross-module variants** (ADR mentioned as Release 2 item) may lead to runtime startup validation
+- **Compile-time cross-module diagnostics** may arrive through the designed-but-unbuilt `GeneratedFeatureDescriptor` (ADR-032); startup refusals cover those cases today
 - **Configuration properties** (Spring) may be added for fine-tuning
 - **Multi-value providers** (handling flags with multiple dimensions) may require new SPI methods
 
@@ -651,4 +933,16 @@ New decisions will follow the same principle: simple first, earned complexity.
 - [ADR-018](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-018-variant-array-migration-strategy.md) -- Variant Array Migration (full rationale)
 - [ADR-019](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-019-proxy-bean-registration-strategy.md) -- Spring Bean Registration (full rationale)
 - [ADR-020](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-020-absent-flag-detection-strategy.md) -- OpenFeature Absence Detection (full rationale)
+- [ADR-021](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-021-launchdarkly-absence-and-long-handling.md) -- LaunchDarkly Absence and Long Handling (full rationale)
+- [ADR-022](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-022-togglz-string-value-strategy.md) -- Togglz String Value Strategy (full rationale)
+- [ADR-023](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-023-togglz-context-limitation.md) -- Togglz Context Limitation (full rationale)
+- [ADR-024](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-024-dispatch-hook-spi-and-proxy-emission.md) -- Dispatch Hook SPI and Proxy Emission (full rationale)
+- [ADR-025](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-025-featuremetadata-spi-evolution.md) -- FeatureMetadata SPI Evolution (full rationale)
+- [ADR-026](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-026-dispatch-event-taxonomy.md) -- Dispatch Event Taxonomy (full rationale)
+- [ADR-027](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-027-hook-failure-isolation.md) -- Hook Failure Isolation (full rationale)
+- [ADR-028](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-028-hooks-module-and-statistics-memory-model.md) -- Hooks Module and Statistics Memory Model (full rationale)
+- [ADR-029](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-029-unused-variant-warning-strategy.md) -- Unused-Variant Warning Strategy (full rationale)
+- [ADR-030](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-030-jmh-guardrail-methodology.md) -- JMH Guardrail Methodology (full rationale)
+- [ADR-031](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-031-cross-module-variant-contribution-and-merge.md) -- Cross-Module Variant Contribution and Merge (full rationale)
+- [ADR-032](https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-032-cross-module-compile-time-declaration-and-diagnostics.md) -- Cross-Module Compile-Time Declaration and Diagnostics (full rationale)
 - [Architecture Explanation](architecture.md) -- how all these decisions fit together

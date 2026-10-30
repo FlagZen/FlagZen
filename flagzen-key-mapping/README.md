@@ -10,7 +10,7 @@ This module provides the building blocks for converting flag keys like `checkout
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-key-mapping:1.1.0")
+    implementation("com.flagzen:flagzen-key-mapping:2.0.0")
 }
 ```
 

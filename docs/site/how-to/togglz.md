@@ -19,19 +19,43 @@ Use Togglz as your FlagZen flag source for boolean toggles and string-valued fea
 ```gradle
 dependencies {
     implementation("com.flagzen:flagzen-togglz:2.0.0")
+    implementation("org.togglz:togglz-core:4.4.0")
 }
 ```
 
-Togglz Core is included transitively.
+`flagzen-togglz` does not expose Togglz to your compile classpath. Keep your own Togglz dependency (the adapter is built against Togglz Core 4.4.0).
 
 ### 2. Set up your Togglz features
 
 Define features as Togglz enums (if you haven't already):
 
 ```java
+import org.togglz.core.Feature;   // Togglz's Feature, not com.flagzen.Feature
+
 public enum MyFeatures implements Feature {
     DARK_MODE,
     CHECKOUT_FLOW;
+}
+```
+
+The FlagZen feature uses the Togglz feature name as its flag key:
+
+```java
+@Feature(value = "DARK_MODE", type = FeatureType.BOOLEAN)   // com.flagzen.Feature
+public interface DarkMode {
+    String theme();
+}
+
+@WhenTrue(of = DarkMode.class)
+public class DarkTheme implements DarkMode {
+    @Override
+    public String theme() { return "dark"; }
+}
+
+@WhenFalse(of = DarkMode.class)
+public class LightTheme implements DarkMode {
+    @Override
+    public String theme() { return "light"; }
 }
 ```
 
@@ -48,7 +72,7 @@ DarkMode darkMode = dispatcher.resolve(DarkMode.class);
 
 ### 4. Resolve boolean flags
 
-Boolean flags map directly to Togglz's enabled/disabled state:
+Boolean flags resolve through `FeatureManager.isActive`, so activation strategies (username, gradual rollout) and your configured `UserProvider` are honoured:
 
 ```java
 Optional<Boolean> enabled = provider.getBoolean("DARK_MODE");

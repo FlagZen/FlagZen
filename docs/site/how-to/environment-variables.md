@@ -16,8 +16,8 @@ Resolve feature flags from environment variables at runtime without manual setup
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-env:1.1.0")
-    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
+    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 }
 ```
 
@@ -65,10 +65,12 @@ Now the provider reads `MYAPP_CHECKOUT_FLOW` instead of `FLAGZEN_CHECKOUT_FLOW`.
 
 ```java
 FlagProvider provider = EnvironmentVariableFlagProvider.builder()
-    .parser(FlagKeyParsers.camelCase())        // MyAppCheckoutFlow
-    .formatter(FlagKeyFormats.screamingSnakeCase("APP"))
+    .parser(FlagKeyParsers.camelCase("myApp"))   // myAppCheckoutFlow -> [checkout, flow]
+    .formatter(FlagKeyFormats.dotCase())         // [checkout, flow] -> checkout.flow
     .build();
 ```
+
+`FlagKeyFormats` offers `kebabCase()`, `snakeCase()`, `camelCase()`, `pascalCase()`, `dotCase()` and `colonCase()`.
 
 ### 6. (Optional) Handle conflicting environment variables
 
@@ -78,7 +80,7 @@ If multiple environment variables map to the same flag key, the provider warns b
 import com.flagzen.keymapping.ConflictStrategy;
 
 FlagProvider provider = EnvironmentVariableFlagProvider.builder()
-    .onConflict(ConflictStrategy.ERROR)  // Throw on conflict
+    .onConflict(ConflictStrategy.ERROR)  // build() throws IllegalStateException on conflict
     .warningConsumer(logger::warn)        // Custom warning handler
     .build();
 ```

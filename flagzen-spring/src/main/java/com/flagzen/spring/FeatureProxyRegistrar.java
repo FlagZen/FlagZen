@@ -14,6 +14,7 @@ import org.springframework.context.annotation.ImportBeanDefinitionRegistrar;
 import org.springframework.core.type.AnnotationMetadata;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.ServiceLoader;
 
@@ -34,7 +35,11 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
     public void registerBeanDefinitions(AnnotationMetadata importingClassMetadata,
                                         BeanDefinitionRegistry registry) {
         List<String> registeredFeatures = new ArrayList<>();
-        for (FeatureMetadata<?> metadata : FeatureCatalog.load().allMetadata()) {
+        List<FeatureMetadata<?>> discovered = new ArrayList<>(FeatureCatalog.load().allMetadata());
+        // Deterministic order: which of two same-simple-name features keeps the short
+        // bean name must not depend on classpath order.
+        discovered.sort(Comparator.comparing(m -> m.featureType().getName()));
+        for (FeatureMetadata<?> metadata : discovered) {
             String beanName = registerProxy(registry, metadata);
             if (beanName != null) {
                 registeredFeatures.add(metadata.featureType().getSimpleName());
@@ -55,7 +60,13 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
         String beanName = deriveBeanName(featureType);
 
         if (registry.containsBeanDefinition(beanName)) {
-            return null;
+            String qualifiedName = featureType.getName();
+            if (registry.containsBeanDefinition(qualifiedName)) {
+                return null;
+            }
+            log.debug("Bean name '{}' already taken; registering {} under '{}'",
+                    beanName, featureType.getSimpleName(), qualifiedName);
+            beanName = qualifiedName;
         }
 
         GenericBeanDefinition definition = new GenericBeanDefinition();
@@ -67,7 +78,7 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
         definition.setConstructorArgumentValues(args);
 
         definition.getPropertyValues().add("featureDispatcher",
-                new RuntimeBeanReference("featureDispatcher"));
+                new RuntimeBeanReference(FeatureDispatcher.class));
 
         registry.registerBeanDefinition(beanName, definition);
         return beanName;

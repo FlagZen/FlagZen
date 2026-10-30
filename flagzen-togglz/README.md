@@ -4,7 +4,7 @@
 
 `FlagProvider` adapter for the [Togglz](https://www.togglz.org/) feature toggle library.
 
-Boolean flags resolve natively via `FeatureState.isEnabled()`. String values use the activation strategy parameter `"value"` convention. Numeric types parse from the string value using `FlagProvider` defaults.
+Boolean flags resolve via `FeatureManager.isActive(Feature)`, so activation strategies and the `UserProvider` apply. String values use the activation strategy parameter `"value"` convention. Numeric types parse from the string value using `FlagProvider` defaults.
 
 ## Installation
 

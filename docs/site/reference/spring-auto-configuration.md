@@ -17,7 +17,7 @@ The Spring Boot starter automatically:
 
 ```gradle
 dependencies {
-    implementation("com.flagzen:flagzen-spring:1.1.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
 }
 ```
 
@@ -67,7 +67,8 @@ For each `@Feature` interface discovered, a Spring bean is registered with:
 - **Type**: The feature interface class
 - **Scope**: Singleton
 - **Lazy Init**: Yes (created on first injection)
-- **Name**: Decapitalized interface name (e.g., `CheckoutFlow` → `checkoutFlow`)
+- **Name**: Decapitalized interface name (e.g., `CheckoutFlow` → `checkoutFlow`). When two features share a simple name, features are processed in fully qualified name order; the first keeps the short name and the others are registered under their fully qualified class name (e.g., `com.example.beta.Checkout`)
+- **Dispatcher**: Resolved by type, so any single `FeatureDispatcher` bean works, whatever its bean name
 - **Instance**: Resolved via `FeatureDispatcher.resolve(featureType)` on first access
 
 ## FlagProvider Detection
@@ -226,8 +227,8 @@ Complete example with Spring Boot:
 ```gradle
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web:3.0.0")
-    implementation("com.flagzen:flagzen-spring:1.1.0")
-    implementation("com.flagzen:flagzen-env:1.1.0")
+    implementation("com.flagzen:flagzen-spring:2.0.0")
+    implementation("com.flagzen:flagzen-env:2.0.0")
 }
 ```
 
@@ -334,7 +335,7 @@ WARN ... No FlagProvider bean found; activating InMemoryFlagProvider fallback (d
 2. Annotation processor did not generate metadata (missing `annotationProcessor` dependency in build)
 3. Auto-configuration is disabled (check `spring.autoconfigure.exclude`)
 
-**Fix**: Verify `annotationProcessor("com.flagzen:flagzen-core:1.1.0")` is in your build.gradle.
+**Fix**: Verify `annotationProcessor("com.flagzen:flagzen-core:2.0.0")` is in your build.gradle.
 
 ### Multiple FlagProvider Beans
 

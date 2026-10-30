@@ -26,7 +26,7 @@ Use `@Condition` predicates to activate variants when the flag value meets a con
 ```java
 @Feature(value = "max-retries", type = FeatureType.INT)
 public interface RetryStrategy {
-    void execute(Request req);
+    String execute();
 }
 ```
 
@@ -60,19 +60,19 @@ Use `@Variant(when = @Condition(matches = ...), order = N)`:
 @Variant(intValue = 3, of = RetryStrategy.class, order = 1)
 public class ConservativeRetry implements RetryStrategy {
     @Override
-    public void execute(Request req) { /* retry up to 3 times */ }
+    public String execute() { return "retry up to 3 times"; }
 }
 
 @Variant(when = @Condition(matches = HighRetryRange.class), of = RetryStrategy.class, order = 2)
 public class AggressiveRetry implements RetryStrategy {
     @Override
-    public void execute(Request req) { /* retry aggressively */ }
+    public String execute() { return "retry aggressively"; }
 }
 
 @DefaultVariant(of = RetryStrategy.class)
 public class StandardRetry implements RetryStrategy {
     @Override
-    public void execute(Request req) { /* standard retry logic */ }
+    public String execute() { return "standard retry logic"; }
 }
 ```
 
@@ -83,6 +83,8 @@ When `order` is present, variants are evaluated in ascending order. First match 
 1. Flag value `3` → exact match → `ConservativeRetry` (order 1)
 2. Flag value `10` → `HighRetryRange.test(10)` returns true → `AggressiveRetry` (order 2)
 3. Flag value `5` → no exact match, `HighRetryRange.test(5)` returns false → `StandardRetry` (default)
+
+The proxy reads the flag on every method call, so a changed flag value takes effect on the next call.
 
 ### 5. Use negation with `notMatches` (optional)
 
@@ -96,11 +98,25 @@ public class LowValue implements IntPredicate {
     }
 }
 
-@Variant(when = @Condition(notMatches = LowValue.class), of = PricingStrategy.class, order = 1)
-public class PremiumPricing implements PricingStrategy { ... }
+@Feature(value = "batch-size", type = FeatureType.INT)
+public interface BatchSize {
+    String mode();
+}
+
+@Variant(when = @Condition(notMatches = LowValue.class), of = BatchSize.class, order = 1)
+public class LargeBatch implements BatchSize {
+    @Override
+    public String mode() { return "large batch"; }
+}
+
+@DefaultVariant(of = BatchSize.class)
+public class SmallBatch implements BatchSize {
+    @Override
+    public String mode() { return "small batch"; }
+}
 ```
 
-`PremiumPricing` activates when the flag value is NOT low (i.e., >= 10).
+`LargeBatch` activates when the flag value is NOT low (i.e., >= 10). A value of `9` reaches `SmallBatch`.
 
 `matches` and `notMatches` are mutually exclusive on the same `@Condition`.
 
@@ -110,16 +126,30 @@ Exact-match and condition-based variants coexist on the same feature. Use `order
 
 ```java
 @Feature(value = "pricing-tier", type = FeatureType.INT)
-public interface PricingStrategy { double calculate(Order order); }
+public interface PricingStrategy { String calculate(); }
+
+public class EnterpriseTier implements IntPredicate {
+    @Override
+    public boolean test(int value) { return value >= 1000; }
+}
 
 @Variant(intValue = 0, of = PricingStrategy.class, order = 1)
-public class FreeTier implements PricingStrategy { ... }
+public class FreeTier implements PricingStrategy {
+    @Override
+    public String calculate() { return "free"; }
+}
 
 @Variant(when = @Condition(matches = EnterpriseTier.class), of = PricingStrategy.class, order = 2)
-public class EnterprisePricing implements PricingStrategy { ... }
+public class EnterprisePricing implements PricingStrategy {
+    @Override
+    public String calculate() { return "enterprise"; }
+}
 
 @DefaultVariant(of = PricingStrategy.class)
-public class StandardPricing implements PricingStrategy { ... }
+public class StandardPricing implements PricingStrategy {
+    @Override
+    public String calculate() { return "standard"; }
+}
 ```
 
 Flag value `0` → exact match (order 1). Flag value `1000` → `EnterpriseTier.test(1000)` (order 2). Anything else → `StandardPricing`.
@@ -129,12 +159,13 @@ Flag value `0` → exact match (order 1). Flag value `1000` → `EnterpriseTier.
 No changes to runtime code. Condition-based features resolve the same way as value-based features:
 
 ```java
-FlagProvider provider = new InMemoryFlagProvider();
-provider.set("max-retries", "10");
+Map<String, String> flags = new ConcurrentHashMap<>();
+flags.put("max-retries", "10");
+FlagProvider provider = key -> Optional.ofNullable(flags.get(key));
 
 FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 RetryStrategy strategy = dispatcher.resolve(RetryStrategy.class);
-strategy.execute(request); // Dispatches to AggressiveRetry
+strategy.execute(); // Dispatches to AggressiveRetry: "retry aggressively"
 ```
 
 ## String predicate example
@@ -153,13 +184,22 @@ public class EnterprisePrefix implements Predicate<String> {
 }
 
 @Variant(value = "free", of = PlanFeature.class, order = 1)
-public class FreePlan implements PlanFeature { ... }
+public class FreePlan implements PlanFeature {
+    @Override
+    public String dashboard() { return "free dashboard"; }
+}
 
 @Variant(when = @Condition(matches = EnterprisePrefix.class), of = PlanFeature.class, order = 2)
-public class EnterprisePlan implements PlanFeature { ... }
+public class EnterprisePlan implements PlanFeature {
+    @Override
+    public String dashboard() { return "enterprise dashboard"; }
+}
 
 @DefaultVariant(of = PlanFeature.class)
-public class StandardPlan implements PlanFeature { ... }
+public class StandardPlan implements PlanFeature {
+    @Override
+    public String dashboard() { return "standard dashboard"; }
+}
 ```
 
 Flag value `"free"` → `FreePlan`. Flag value `"enterprise-gold"` → `EnterprisePlan`. Flag value `"basic"` → `StandardPlan`.
@@ -173,7 +213,7 @@ Flag value `"free"` → `FreePlan`. Flag value `"enterprise-gold"` → `Enterpri
 
 ## Performance
 
-Features without `order` use O(1) map-based lookup (no regression from M0). Features with `order` use linear evaluation (typically 2-5 entries). Predicates are instantiated once and reused.
+Features without `order` use O(1) map-based lookup. Features with `order` use linear evaluation in ascending `order`. Predicates are instantiated once and reused.
 
 ## Result
 

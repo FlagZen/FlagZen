@@ -67,8 +67,8 @@ class ContributionGenerationTest {
         assertThat(compilation)
                 .generatedSourceFile("com.example.impl.FastCheckout_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
-                .containsMatch("\"STREAMLINED\", \\(Supplier<CheckoutFlow>\\) FastCheckout::new,\\s+"
-                        + "\"EXPRESS\", \\(Supplier<CheckoutFlow>\\) FastCheckout::new\\)");
+                .containsMatch("Map\\.entry\\(\"STREAMLINED\", \\(Supplier<CheckoutFlow>\\) FastCheckout::new\\),\\s+"
+                        + "Map\\.entry\\(\"EXPRESS\", \\(Supplier<CheckoutFlow>\\) FastCheckout::new\\)\\)");
         assertThat(compilation)
                 .generatedFile(StandardLocation.CLASS_OUTPUT, SERVICE_FILE)
                 .contentsAsUtf8String()

@@ -6,7 +6,10 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Loads flag values from a classpath properties file for all tests in the annotated class.
+ * Loads flag values from a classpath properties file for the annotated test class or method.
+ * Resolution order: the test method, then the nearest annotated class, walking from the
+ * test class outward through enclosing classes (for {@code @Nested} tests). The first match
+ * wins; files are not merged.
  * Properties file format: {@code flag.key=variant.value} (one per line).
  *
  * <p>Priority: {@link PinFlag} > {@link FlagSource} > default provider.</p>
