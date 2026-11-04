@@ -105,3 +105,8 @@ scoped `FlagContext.run(...)` maps to it directly. `FlagContext.set(context)` an
 `FlagContext.clear()` set and remove an unscoped value, which ScopedValue cannot
 express. They need a decision first: deprecate them, or keep a ThreadLocal side channel
 next to the ScopedValue.
+
+Decision (Attila, 2026-11-04): deprecate. `FlagContext.set` and `FlagContext.clear` are
+`@Deprecated(since = "2.0.0", forRemoval = true)` and are removed in 3.0.0. Until then
+they keep writing the ThreadLocal carrier. A ScopedValue carrier can then ship in a 2.x
+minor release behind `FlagContext.run(...)` alone.

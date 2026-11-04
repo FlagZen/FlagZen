@@ -67,7 +67,7 @@ public class CheckoutController {
 
 `FlagContext.run()` sets the context in thread-local storage for the duration of the block. The injected `checkoutFlow` proxy reads it on every call, so one singleton proxy serves every request. The context does not follow work handed to another thread or executor: call `FlagContext.run()` again on that thread, or bind the context with `resolve(type, context)`.
 
-Avoid `FlagContext.set()` in request code. An unscoped context stays on a pooled thread and leaks into the next request that thread serves.
+`FlagContext.set()` and `FlagContext.clear()` are deprecated for removal in 3.0.0. An unscoped context stays on a pooled thread and leaks into the next request that thread serves. Use `FlagContext.run()`.
 
 ### 4. Access context from within your flag provider
 

@@ -78,6 +78,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - `flagzen-launchdarkly`: a `PREREQUISITE_FAILED` evaluation that serves the flag's off variation is now present, so FlagZen dispatches on that value. The provider decides: FlagZen's fallback applies only when LaunchDarkly has no value (`ERROR`, or no variation index). See ADR-021.
 - `flagzen-togglz`: a feature that is not active (`FeatureManager.isActive` is false) now serves no string or numeric value. `getString`, `getInt`, `getLong` and `getDouble` return empty, so FlagZen applies the fallback. An active feature without a `value` parameter serves `"true"`. See ADR-022.
 
+### Deprecated
+
+- `FlagContext.set(EvaluationContext)` and `FlagContext.clear()`, for removal in 3.0.0. Use `FlagContext.run(context, block)`, which restores the previous context when the block exits. An unscoped `set` left on a pooled thread leaks into the next task, and a scoped binding is the only form a `ScopedValue`-backed carrier on JDK 25 and later can support, which a later 2.x release may add without another major version.
+
 ### Fixed
 
 - Evaluation context no longer leaks between users, threads or calls (present since 1.1.0). `resolve(type, context)` wrote the context into `FlagContext` and never restored it, and returned the one cached proxy per type, which read `FlagContext` at call time. So two `resolve` calls with different contexts returned the same proxy, and both dispatched with the last context; the context stayed on the thread for every later dispatch; on a pooled thread one request's targeting key served the next request's flags; a `resolve(type, context)` inside `FlagContext.run(...)` replaced the scoped context for the rest of the block, and `resolve(type, null)` erased it. The default context and context accessors applied only on the thread that called `resolve()`, so a proxy resolved once at startup and called from request threads never saw them. The Javadoc claimed the context was "cleared after resolution"; it never was.

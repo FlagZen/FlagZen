@@ -37,18 +37,28 @@ public final class FlagContext {
 
     /**
      * Sets the current evaluation context on this thread until it is changed or cleared.
-     * Prefer {@link #run(EvaluationContext, Runnable)}: an unscoped context left on a
-     * pooled thread leaks into the next task that thread runs.
+     * An unscoped context left on a pooled thread leaks into the next task that thread
+     * runs.
      *
      * @param context the context to set
+     * @deprecated since 2.0.0, for removal in 3.0.0. Use
+     *     {@link #run(EvaluationContext, Runnable)} or {@link #run(EvaluationContext, Supplier)},
+     *     which restore the previous context when the block exits. A scoped binding is the
+     *     only form a {@code ScopedValue}-backed carrier on newer JDKs can support.
      */
+    @Deprecated(since = "2.0.0", forRemoval = true)
     public static void set(EvaluationContext context) {
         CARRIER.set(context);
     }
 
     /**
      * Clears the current evaluation context on this thread.
+     *
+     * @deprecated since 2.0.0, for removal in 3.0.0, together with
+     *     {@link #set(EvaluationContext)}. A context bound with
+     *     {@link #run(EvaluationContext, Runnable)} needs no clearing.
      */
+    @Deprecated(since = "2.0.0", forRemoval = true)
     public static void clear() {
         CARRIER.clear();
     }
@@ -81,7 +91,7 @@ public final class FlagContext {
      */
     public static <T> T run(EvaluationContext context, Supplier<T> block) {
         if (context == null) {
-            throw new FlagZenException("EvaluationContext must not be null. Use FlagContext.clear() to remove context.");
+            throw new FlagZenException("EvaluationContext must not be null. To run without a context, call the block directly.");
         }
         return CARRIER.call(context, block);
     }

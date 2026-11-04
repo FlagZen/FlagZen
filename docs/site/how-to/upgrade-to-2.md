@@ -90,11 +90,14 @@ dispatcher.resolve(CheckoutFlow.class, context).execute();
 Also check these 1.x patterns:
 
 - `resolve(type, null)` cleared `FlagContext`. It now behaves like `resolve(type)`.
-  Call `FlagContext.clear()` if you need to clear the context.
+  Scope contexts with `FlagContext.run` instead of setting and clearing them.
 - Two `resolve(type, ...)` calls with different contexts returned the same proxy. They
   now return two proxies. Do not compare them with `==`.
 - Context accessors and the default context applied only on the thread that called
   `resolve()`. They now apply on every call, on the calling thread.
+- `FlagContext.set` and `FlagContext.clear` are deprecated for removal in 3.0.0. They
+  still work. Replace each `set` and `clear` pair with `FlagContext.run(context, ...)`,
+  which restores the previous context when the block exits.
 
 ## Result
 
