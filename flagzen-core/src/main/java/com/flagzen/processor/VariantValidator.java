@@ -149,10 +149,22 @@ class VariantValidator {
                     "Variant " + variant.qualifiedClassName() + " of feature \"" + flagKey
                             + "\" declares no order. The feature mixes exact matches and conditions, "
                             + "so every variant must declare order = <n> to fix which one is evaluated "
-                            + "first (ascending, first match wins).",
+                            + "first (ascending, first match wins)." + sugarHint(variant),
                     processingEnv.getElementUtils().getTypeElement(variant.qualifiedClassName()));
         }
         return !reported.isEmpty();
+    }
+
+    /**
+     * {@code @WhenTrue} and {@code @WhenFalse} have no {@code order} attribute, so a BOOLEAN
+     * variant is told which declaration carries one.
+     */
+    private static String sugarHint(VariantModel variant) {
+        if (variant.featureType() != FeatureType.BOOLEAN) {
+            return "";
+        }
+        return " @WhenTrue and @WhenFalse cannot declare an order; write @Variant(booleanValue = "
+                + variant.booleanVariantValue() + ", order = <n>) instead.";
     }
 
     boolean hasOverlappingCloseToRanges(List<VariantModel> variants,

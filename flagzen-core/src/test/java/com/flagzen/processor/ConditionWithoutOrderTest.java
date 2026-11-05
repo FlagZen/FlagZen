@@ -131,4 +131,36 @@ class ConditionWithoutOrderTest {
         assertThat(harness.dispatch("p.F", "go", "xplain")).isEqualTo("B");
         assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("A");
     }
+
+    @Test
+    void aWhenTrueVariantAmongConditionsIsToldHowToDeclareItsOrder() {
+        Compilation compilation = compile(
+                source("p.B", """
+                        package p;
+                        import com.flagzen.*;
+                        @Feature(value = "b", type = FeatureType.BOOLEAN, fallback = FallbackStrategy.NOOP)
+                        public interface B { String go(); }
+                        """),
+                source("p.IsTrue", """
+                        package p;
+                        public class IsTrue implements java.util.function.Predicate<Boolean> {
+                            public boolean test(Boolean b) { return b; }
+                        }
+                        """),
+                source("p.Conditional", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(of = B.class, when = @Condition(matches = IsTrue.class), order = 1)
+                        public class Conditional implements B { public String go() { return "C"; } }
+                        """),
+                source("p.On", """
+                        package p;
+                        import com.flagzen.*;
+                        @WhenTrue(of = B.class)
+                        public class On implements B { public String go() { return "On"; } }
+                        """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorContaining("@Variant(booleanValue = true, order = <n>)");
+    }
 }
