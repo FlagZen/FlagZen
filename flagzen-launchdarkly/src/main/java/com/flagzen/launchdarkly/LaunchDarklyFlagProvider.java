@@ -138,13 +138,17 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
         return OptionalInt.of((int) whole.getAsLong());
     }
 
-    /** Mirrors {@code Long.parseLong}: a non-numeric or non-integral value is absent, never truncated. */
+    /**
+     * Mirrors {@code Long.parseLong}: a non-numeric, non-integral or out-of-range value is absent,
+     * never truncated or clamped.
+     */
     private OptionalLong toLong(EvaluationDetail<LDValue> detail) {
         if (isAbsent(detail) || !detail.getValue().isNumber()) {
             return OptionalLong.empty();
         }
         double number = detail.getValue().doubleValue();
-        if (number != Math.rint(number) || Double.isInfinite(number)) {
+        // 2^63 is the first double above Long.MAX_VALUE; longValue() would clamp it.
+        if (number != Math.rint(number) || number >= 0x1p63 || number < -0x1p63) {
             return OptionalLong.empty();
         }
         return OptionalLong.of(detail.getValue().longValue());

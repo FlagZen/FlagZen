@@ -9,6 +9,7 @@ import com.launchdarkly.sdk.LDValue;
 import com.launchdarkly.sdk.server.interfaces.LDClientInterface;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
@@ -430,6 +431,18 @@ class LaunchDarklyFlagProviderTest {
 
         assertThat(provider.getLong("flag")).isEmpty();
         assertThat(provider.getLong("flag", EvaluationContext.builder().targetingKey("u").build())).isEmpty();
+    }
+
+    @ParameterizedTest(name = "getLong({0}) is absent")
+    @ValueSource(doubles = {1e19, -1e19, 0x1p63})
+    void treatsNumberOutsideLongRangeAsAbsent(double outOfRange) {
+        LDClientInterface client = mock(LDClientInterface.class);
+        when(client.jsonValueVariationDetail(anyString(), any(LDContext.class), any(LDValue.class)))
+                .thenReturn(EvaluationDetail.fromValue(LDValue.of(outOfRange), 0, EvaluationReason.fallthrough()));
+
+        FlagProvider provider = LaunchDarklyFlagProvider.create(client);
+
+        assertThat(provider.getLong("flag")).isEmpty();
     }
 
     @Test
