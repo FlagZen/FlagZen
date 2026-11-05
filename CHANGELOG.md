@@ -30,7 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 #### Providers (new modules)
 
 - `flagzen-launchdarkly`: `FlagProvider` over the LaunchDarkly Java Server SDK, resolving all five flag types natively, with `EvaluationContext` mapped to `LDContext`.
-- `flagzen-togglz`: `FlagProvider` over Togglz; booleans via `FeatureManager.isActive()`, other types via the activation strategy parameter `value`, with context-aware overloads.
+- `flagzen-togglz`: `FlagProvider` over Togglz; booleans via `FeatureManager.isActive()`, other types via the activation strategy parameter `value`. The context-taking overloads ignore the context and log once; user targeting comes from a Togglz `UserProvider`.
 
 #### Spring Boot (`flagzen-spring`)
 
@@ -103,6 +103,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - A feature with more than ten variant values, or a variant class with more than ten values, now compiles. Previously the generated metadata and contribution returned `Map.of(k1, v1, ...)`, which stops at ten pairs, so `javac` failed inside generated code with "no suitable method found for of(...)". The generated maps now use `Map.ofEntries(Map.entry(...), ...)`.
 - A variant, `@DefaultVariant` or `@Condition` predicate class with a lowercase name (`p.lower`, or a nested `Outer.inner`) now compiles and dispatches. Previously the processor guessed the type from the spelling of its name and crashed with "couldn't make a guess for p.lower". Generated code now references each class through its resolved type.
 - A `DOUBLE` feature with ordered dispatch (`order`) and an infinite `@CloseTo` value or delta now compiles. Previously the proxy emitted the bare word `Infinity`, so `javac` failed with "cannot find symbol". It is now emitted as `Double.POSITIVE_INFINITY` or `Double.NEGATIVE_INFINITY`, and an infinite value matches exactly that infinity.
+- `flagzen-spring` finds the `FeatureDispatcher` bean by type instead of by the name `featureDispatcher`, so a dispatcher bean with another name now serves the feature proxies. With two dispatcher beans, mark one `@Primary`. Two features with the same simple name in different packages are both registered; previously the second was silently skipped. The feature first in fully qualified order keeps the short bean name and the other is registered under its fully qualified name. A user bean under a feature's bean name still replaces the proxy.
+- `flagzen-test` reads `@FlagSource` from the test method and from the classes enclosing a `@Nested` test class. Both were silently ignored; only the test class itself was read.
+- `flagzen-key-mapping` converts case with `Locale.ROOT`. On a JVM with a Turkish default locale, an `i` in a flag key became a dotless `ı` and the mapped key no longer matched.
+- `flagzen-openfeature` maps a `Long` context attribute without loss; it was truncated through `intValue()`. The OpenFeature and LaunchDarkly context mappers skip a `null` attribute instead of failing with a `NullPointerException`.
+- `flagzen-launchdarkly` treats a non-integral number, or one outside the range of the requested type, as absent for `getInt` and `getLong`. It was truncated or clamped, so `3.7` dispatched as `3`.
 - A `@CloseTo` with a `NaN` value or delta is now a compile error on the variant, in the feature's own module and in a contributing one. `NaN` equals nothing, so the same annotation matched a flag spelled `"NaN"` under value dispatch and never under ordered dispatch; under ordered dispatch it previously also failed to compile.
 
 ## [1.1.0] - 2026-03-28

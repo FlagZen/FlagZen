@@ -99,6 +99,17 @@ Also check these 1.x patterns:
   still work. Replace each `set` and `clear` pair with `FlagContext.run(context, ...)`,
   which restores the previous context when the block exits.
 
+### 7. Check OpenFeature flags that resolve with reason `DEFAULT`
+
+`flagzen-openfeature` now treats an evaluation with reason `DEFAULT` as a served value.
+In 1.x it was absent, so FlagZen applied the feature's fallback. A provider such as flagd
+reports `DEFAULT` when it serves the flag's configured default variant, and FlagZen now
+dispatches on that value.
+
+If a feature relied on `DEFAULT` to reach its `@DefaultVariant` or fallback strategy, make
+the provider return an error for that flag instead, for example by removing the flag. See
+[Connect to OpenFeature](openfeature.md).
+
 ## Result
 
 The application compiles and starts on 2.0.0 and can use hooks, condition predicates and

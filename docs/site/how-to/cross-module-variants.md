@@ -148,8 +148,9 @@ refuses the application when a declared value still has no variant and no defaul
 ## Startup refusals
 
 FlagZen checks the merged catalog before it creates any proxy. Each problem below stops
-startup with one `FlagZenException`. The exception lists every case, sorted, so its text
-does not depend on classpath order.
+startup with one `FlagZenException`. The exception lists every case of that problem,
+sorted, so its text does not depend on classpath order. A classpath with several kinds of
+problem reports one kind per startup.
 
 | Problem                                                               | Fix                                        |
 | --------------------------------------------------------------------- | ------------------------------------------ |

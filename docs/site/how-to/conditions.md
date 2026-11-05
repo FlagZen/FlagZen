@@ -209,11 +209,11 @@ Flag value `"free"` → `FreePlan`. Flag value `"enterprise-gold"` → `Enterpri
 - Must have a public no-arg constructor
 - Must not be abstract
 - Must be thread-safe if used in multi-threaded applications
-- Instantiated once at proxy construction time and reused for every dispatch call
+- Instantiated once per proxy and reused for every dispatch call. `resolve(type, context)` creates a new proxy, so it creates new predicates too
 
 ## Performance
 
-Features without `order` use O(1) map-based lookup. Features with `order` use linear evaluation in ascending `order`. Predicates are instantiated once and reused.
+Features with exact matches only use O(1) map-based lookup. A feature with any `when` condition, or any `order`, evaluates its variants linearly in ascending `order`. Predicates are instantiated once per proxy and reused.
 
 ## Result
 

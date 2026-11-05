@@ -44,7 +44,7 @@ Resolves a feature interface to a dispatch proxy implementing that interface.
 
 **Exceptions**
 
-- `IllegalArgumentException`: if `featureType` is null
+- `NullPointerException`: if `featureType` is null
 - `UnmatchedVariantException`: if no variant matches and `fallback = FallbackStrategy.EXCEPTION`
 
 **Example**
@@ -362,6 +362,10 @@ The context is chosen on every method call, on the calling thread, in this fixed
 
 Because the chain runs at call time, a proxy resolved once (for example a Spring singleton) still sees each request's accessor and scoped context. `resolve()` never writes `FlagContext`.
 
+A bound context applies only to its own proxy. A feature that a variant calls internally resolves its context from step 2 onward; scope it with `FlagContext.run(...)` to target both.
+
+FlagZen 2.0.0 has no public option to register accessors or a default context: `FlagZen.dispatcher(...)` and the Spring auto-configuration configure neither, so steps 2 and 4 are not active yet.
+
 ## Fallback Strategies
 
 The `FallbackStrategy` enum on `@Feature` determines what happens when no variant matches:
@@ -438,9 +442,9 @@ The testing extension (`flagzen-test`) provides a test-scoped dispatcher:
 
 ```java
 @ExtendWith(FlagZenExtension.class)
-@PinFlag(feature = "checkout-flow", variant = "CLASSIC")
 class CheckoutTest {
     @Test
+    @PinFlag(feature = "checkout-flow", variant = "CLASSIC")
     void testClassicFlow(CheckoutFlow flow) {
         assertEquals("classic", flow.execute());
     }

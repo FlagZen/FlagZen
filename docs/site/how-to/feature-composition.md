@@ -180,7 +180,8 @@ and never reach the inner one. Use the provider above for combinations.
 
 - **Evaluation context.** The inner proxy reads the same `FlagContext` as the outer one,
   because both run on the same thread. A call inside
-  `FlagContext.run(context, ...)` targets both flags with that context.
+  `FlagContext.run(context, ...)` targets both flags with that context. A context bound
+  with `resolve(Checkout.class, context)` does not: it covers the outer flag only.
 - **Hooks.** Each proxy call emits its own `DispatchEvent`. The outer event comes first,
   then the inner one when the variant calls the inner proxy.
 - **No self-reference.** Do not call the outer feature inside its own variant. When the

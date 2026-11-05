@@ -87,7 +87,7 @@ FlagZen passes evaluation context (user ID, attributes) through to your provider
 - **Dispatch hooks**: observe every dispatch, and find dead or hot flags with `flagzen-hooks`. See [Observe Flag Usage with Hooks](https://flagzen.com/latest/how-to/hooks/).
 - **Variants from other modules**: implement a feature's variants in other modules or JARs, merged and checked at startup. See [Implement Variants in Another Module](https://flagzen.com/latest/how-to/cross-module-variants/).
 - **LaunchDarkly and Togglz providers**: see [Connect to LaunchDarkly](https://flagzen.com/latest/how-to/launchdarkly/) and [Connect to Togglz](https://flagzen.com/latest/how-to/togglz/).
-- **Breaking changes**: `@Variant.booleanValue` is now a `boolean`, and a typed feature can no longer declare a `Variant` enum. See [Upgrade to 2.0](https://flagzen.com/latest/how-to/upgrade-to-2/).
+- **Breaking changes**: `@Variant.booleanValue` is now a `boolean`, a typed feature can no longer declare a `Variant` enum, `resolve(type, context)` no longer sets `FlagContext`, and `flagzen-openfeature` treats reason `DEFAULT` as a served value. See [Upgrade to 2.0](https://flagzen.com/latest/how-to/upgrade-to-2/).
 
 ## Modules
 

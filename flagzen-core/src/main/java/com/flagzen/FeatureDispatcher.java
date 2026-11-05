@@ -34,6 +34,10 @@ public interface FeatureDispatcher {
      * coexist. A {@code null} context means "no bound context" and behaves exactly like
      * {@link #resolve(Class)}.
      *
+     * <p>The binding covers this proxy's own flag only. A feature that the selected variant
+     * calls internally does not see {@code context}; use {@link FlagContext#run} to target
+     * both.
+     *
      * @param featureType the feature interface class
      * @param context the evaluation context bound to the proxy, or {@code null}
      * @param <T> the feature type

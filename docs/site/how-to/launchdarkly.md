@@ -96,7 +96,7 @@ The adapter uses LaunchDarkly's evaluation reason to detect absent flags:
 | Reason | Result | Why |
 | ------ | ------ | --- |
 | `FALLTHROUGH`, `TARGET_MATCH`, `RULE_MATCH` | Value returned | Real resolution |
-| `OFF` | Off-variation value returned | Deliberately configured off-value |
+| `OFF` | Off-variation value returned. Empty when the flag has no off variation | Deliberately configured off-value |
 | `ERROR` (flag not found, malformed, etc.) | Empty | Evaluation failed |
 | `PREREQUISITE_FAILED` | Off-variation value returned | LaunchDarkly serves the off variation when a prerequisite fails. Empty only when no variation index is served |
 

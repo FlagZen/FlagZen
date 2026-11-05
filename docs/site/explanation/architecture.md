@@ -401,9 +401,9 @@ The `FlagZenExtension` (JUnit 5) provides test isolation:
 
 ```java
 @ExtendWith(FlagZenExtension.class)
-@PinFlag(feature = "checkout-flow", variant = "CLASSIC")
 class CheckoutTest {
     @Test
+    @PinFlag(feature = "checkout-flow", variant = "CLASSIC")
     void testClassicFlow(CheckoutFlow flow) {
         // Extension creates a test-scoped InMemoryFlagProvider
         // @PinFlag pins checkout-flow -> CLASSIC

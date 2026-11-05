@@ -161,6 +161,15 @@ When several sources are active, each call picks one context in this fixed order
 
 The chain runs at call time, on the calling thread. Contexts are never merged.
 
+A bound context applies only to the proxy that `resolve(type, context)` returned. A feature
+that a variant calls internally starts again at step 2. To target both flags, wrap the call
+in `FlagContext.run(context, ...)`.
+
+!!! note "Accessors and the default context in 2.0.0"
+    FlagZen 2.0.0 has no public option to register a `ContextAccessor` or a default context.
+    `FlagZen.dispatcher(...)` and the Spring auto-configuration configure neither, so steps 2
+    and 4 are not active yet.
+
 ## Result
 
 Flag resolution respects user attributes and context, enabling personalized feature rollouts, A/B testing, and segment-based feature control.
