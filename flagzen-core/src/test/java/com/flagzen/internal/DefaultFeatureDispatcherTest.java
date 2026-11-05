@@ -1,10 +1,12 @@
 package com.flagzen.internal;
 
+import com.flagzen.EvaluationContext;
 import com.flagzen.FallbackStrategy;
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZenException;
 import com.flagzen.UnmatchedVariantException;
 import com.flagzen.acceptance.fixtures.CheckoutFlow;
+import com.flagzen.acceptance.fixtures.CheckoutFlowMetadata;
 import com.flagzen.acceptance.fixtures.ClassicCheckout;
 import com.flagzen.acceptance.fixtures.StreamlinedCheckout;
 import com.flagzen.spi.FeatureMetadata;
@@ -123,5 +125,22 @@ class DefaultFeatureDispatcherTest {
         assertThatThrownBy(() -> dispatcher.resolve(Runnable.class))
                 .isInstanceOf(FlagZenException.class)
                 .hasMessageContaining("Runnable");
+    }
+
+    /**
+     * Behavior 6: The catalog merge runs once per feature type, also when every request
+     * resolves a new context-bound proxy.
+     */
+    @Test
+    void boundResolveReusesTheMergedVariantsInsteadOfMergingPerCall() {
+        FeatureDispatcher dispatcher = new DefaultFeatureDispatcher(new InMemoryFlagProvider());
+        dispatcher.resolve(CheckoutFlow.class);
+        int readsAfterFirstProxy = CheckoutFlowMetadata.VARIANT_SUPPLIER_READS.get();
+
+        for (int request = 0; request < 3; request++) {
+            dispatcher.resolve(CheckoutFlow.class, EvaluationContext.builder().targetingKey("user-" + request).build());
+        }
+
+        assertThat(CheckoutFlowMetadata.VARIANT_SUPPLIER_READS.get()).isEqualTo(readsAfterFirstProxy);
     }
 }

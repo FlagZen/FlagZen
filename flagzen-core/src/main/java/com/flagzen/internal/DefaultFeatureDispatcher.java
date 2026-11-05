@@ -12,10 +12,12 @@ import com.flagzen.spi.ContextAccessor;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.Supplier;
 
 /**
  * Default implementation of {@link FeatureDispatcher}.
@@ -40,6 +42,8 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
 
     private final FlagProvider flagProvider;
     private final ConcurrentMap<Class<?>, Object> proxyCache = new ConcurrentHashMap<>();
+    /** The catalog merge per feature type, shared by the cached proxy and every bound proxy. */
+    private final ConcurrentMap<Class<?>, MergedVariants> mergedVariants = new ConcurrentHashMap<>();
     private final FeatureCatalog catalog;
     /** The provider cached proxies use: {@link #flagProvider}, or it wrapped to apply ADR-011. */
     private final FlagProvider dispatchProvider;
@@ -172,9 +176,14 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
         // The merged map and the merged DEFAULT -- each feature's own plus every module's
         // contributions -- go into the unchanged 4-arg createProxy, so the dispatch path
         // itself is untouched and hook emission keeps its single construction route. Both
-        // were resolved once while the catalog was built, never per dispatch.
-        return metadata.createProxy(provider, catalog.variantSuppliersFor(featureType),
-                catalog.defaultVariantSupplierFor(featureType), hookNotifier);
+        // are merged once per feature type, never per bound resolve or per dispatch.
+        MergedVariants merged = mergedVariants.computeIfAbsent(featureType, type -> new MergedVariants(
+                catalog.variantSuppliersFor(type), catalog.defaultVariantSupplierFor(type)));
+        return metadata.createProxy(provider, merged.suppliers(), merged.defaultSupplier(), hookNotifier);
+    }
+
+    /** One feature's merged variants and merged default; the default may be null. */
+    private record MergedVariants(Map<String, Supplier<?>> suppliers, Supplier<?> defaultSupplier) {
     }
 
     /**

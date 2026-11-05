@@ -5,6 +5,7 @@ import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
 
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /**
@@ -14,6 +15,9 @@ import java.util.function.Supplier;
 public class CheckoutFlowMetadata implements FeatureMetadata<CheckoutFlow> {
 
     private static volatile Supplier<CheckoutFlow> configuredDefaultVariant = null;
+
+    /** How often the catalog merge read {@link #variantSuppliers()}; lets tests prove it is not per resolve. */
+    public static final AtomicInteger VARIANT_SUPPLIER_READS = new AtomicInteger();
 
     public static void setDefaultVariant(Supplier<CheckoutFlow> supplier) {
         configuredDefaultVariant = supplier;
@@ -40,6 +44,7 @@ public class CheckoutFlowMetadata implements FeatureMetadata<CheckoutFlow> {
 
     @Override
     public Map<String, Supplier<CheckoutFlow>> variantSuppliers() {
+        VARIANT_SUPPLIER_READS.incrementAndGet();
         return Map.of(
                 "CLASSIC", ClassicCheckout::new,
                 "STREAMLINED", StreamlinedCheckout::new
