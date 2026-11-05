@@ -696,11 +696,31 @@ class SpringAutoConfigurationTest {
                                 .isEqualTo("beta");
                     });
         }
+
+        @Test
+        @DisplayName("A user bean under the feature's bean name replaces the proxy")
+        void userBeanUnderTheFeatureBeanNameReplacesTheProxy() {
+            contextRunner
+                    .withUserConfiguration(ClassicFlagProviderConfig.class, UserCheckoutFlowConfig.class)
+                    .run(context -> {
+                        assertThat(context).hasNotFailed();
+                        assertThat(context).hasSingleBean(CheckoutFlow.class);
+                        assertThat(context.getBean(CheckoutFlow.class).execute()).isEqualTo("UserBean");
+                    });
+        }
     }
 
     // ==================================================================================
     // Configuration classes
     // ==================================================================================
+
+    @Configuration
+    static class UserCheckoutFlowConfig {
+        @Bean
+        CheckoutFlow checkoutFlow() {
+            return () -> "UserBean";
+        }
+    }
 
     @Configuration
     static class RenamedDispatcherConfig {

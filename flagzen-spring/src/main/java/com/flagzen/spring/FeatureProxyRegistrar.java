@@ -61,7 +61,10 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
 
         if (registry.containsBeanDefinition(beanName)) {
             String qualifiedName = featureType.getName();
-            if (registry.containsBeanDefinition(qualifiedName)) {
+            // Only another feature's proxy moves this one to its FQN. Any other bean under
+            // the name is the user's own and replaces the proxy, as it did before 2.0.
+            if (!isFeatureProxy(registry.getBeanDefinition(beanName))
+                    || registry.containsBeanDefinition(qualifiedName)) {
                 return null;
             }
             log.debug("Bean name '{}' already taken; registering {} under '{}'",
@@ -82,6 +85,10 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
 
         registry.registerBeanDefinition(beanName, definition);
         return beanName;
+    }
+
+    private static boolean isFeatureProxy(BeanDefinition definition) {
+        return FeatureProxyFactoryBean.class.getName().equals(definition.getBeanClassName());
     }
 
     private String deriveBeanName(Class<?> featureType) {
