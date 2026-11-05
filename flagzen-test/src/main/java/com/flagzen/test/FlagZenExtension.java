@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ParameterResolver;
 import org.junit.platform.commons.support.AnnotationSupport;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,19 +50,25 @@ public class FlagZenExtension implements BeforeEachCallback, AfterEachCallback, 
 
     /**
      * Resolves {@link FlagSource}: the test method's annotation first, then the nearest
-     * annotated class, walking from the test class outward through enclosing classes.
+     * annotated class, walking from the test class outward through the classes that enclose
+     * a {@code @Nested} (inner) class. A static nested class is a test class of its own, so
+     * the walk stops there, as JUnit's own enclosing-class lookup does.
      */
     private TestFlagContext createContextFromFlagSource(ExtensionContext context) {
         Optional<FlagSource> flagSource = context.getTestMethod()
                 .flatMap(method -> AnnotationSupport.findAnnotation(method, FlagSource.class));
         for (Class<?> type = context.getRequiredTestClass();
              flagSource.isEmpty() && type != null;
-             type = type.getEnclosingClass()) {
+             type = isInnerClass(type) ? type.getEnclosingClass() : null) {
             flagSource = AnnotationSupport.findAnnotation(type, FlagSource.class);
         }
         return flagSource
                 .map(source -> TestFlagContext.createFromProperties(source.value()))
                 .orElseGet(() -> new TestFlagContext(new InMemoryFlagProvider()));
+    }
+
+    private static boolean isInnerClass(Class<?> type) {
+        return type.isMemberClass() && !Modifier.isStatic(type.getModifiers());
     }
 
     @Override
