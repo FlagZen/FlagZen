@@ -51,7 +51,13 @@ class VariantClassShapeTest {
             "private ctor     | p.Priv   | @Variant(value = \"x\", of = F.class) public class Priv implements F {"
                     + " private Priv() { } public String go() { return \"n\"; } }"
                     + "| must have a non-private no-arg constructor",
-            "default variant  | p.Abs    | @DefaultVariant(of = F.class) public abstract class Abs implements F { }"
+            "checked ctor     | p.Thr    | @Variant(value = \"x\", of = F.class) public class Thr implements F {"
+                    + " public Thr() throws Exception { } public String go() { return \"t\"; } }"
+                    + "| must not declare the checked exception java.lang.Exception on its no-arg constructor",
+            "checked default  | p.Thr    | @DefaultVariant(of = F.class) public class Thr implements F {"
+                    + " public Thr() throws java.io.IOException { } public String go() { return \"t\"; } }"
+                    + "| must not declare the checked exception java.io.IOException on its no-arg constructor",
+            "default variant  | p.Abs   | @DefaultVariant(of = F.class) public abstract class Abs implements F { }"
                     + "| must not be abstract",
             "boolean sugar    | p.Abs    | @WhenTrue(of = B.class) public abstract class Abs implements B { }"
                     + "| must not be abstract"
@@ -133,6 +139,21 @@ class VariantClassShapeTest {
                 """));
 
         assertThat(DispatchHarness.of(compilation).dispatch("p.F", "go", "x")).isEqualTo("r");
+    }
+
+    @Test
+    void aConstructorDeclaringOnlyUncheckedExceptionsStillDispatches() {
+        Compilation compilation = compile(source("p.U", """
+                package p;
+                import com.flagzen.*;
+                @Variant(value = "x", of = F.class)
+                public class U implements F {
+                    public U() throws IllegalStateException, AssertionError { }
+                    public String go() { return "u"; }
+                }
+                """));
+
+        assertThat(DispatchHarness.of(compilation).dispatch("p.F", "go", "x")).isEqualTo("u");
     }
 
     @Test

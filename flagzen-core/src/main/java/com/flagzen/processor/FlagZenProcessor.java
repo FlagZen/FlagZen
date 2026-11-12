@@ -20,12 +20,14 @@ import javax.annotation.processing.SupportedOptions;
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.PackageElement;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
+import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
 import javax.tools.FileObject;
 import javax.tools.StandardLocation;
@@ -458,7 +460,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                     annotationName + " on " + name + ": " + name + " " + problem + ". FlagZen creates"
                             + " every variant through a generated " + name + "::new, so a variant must be"
                             + " a concrete, non-private top-level or static nested class (or record) with"
-                            + " a non-private no-arg constructor.",
+                            + " a non-private no-arg constructor that declares no checked exception.",
                     element);
             rejected.add(element);
         });
@@ -537,14 +539,33 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (element.getModifiers().contains(Modifier.ABSTRACT)) {
             return "must not be abstract";
         }
-        boolean hasNoArgConstructor = ElementFilter
+        ExecutableElement noArgConstructor = ElementFilter
                 .constructorsIn(element.getEnclosedElements()).stream()
-                .anyMatch(constructor -> constructor.getParameters().isEmpty()
-                        && !constructor.getModifiers().contains(Modifier.PRIVATE));
-        if (!hasNoArgConstructor) {
+                .filter(constructor -> constructor.getParameters().isEmpty()
+                        && !constructor.getModifiers().contains(Modifier.PRIVATE))
+                .findFirst()
+                .orElse(null);
+        if (noArgConstructor == null) {
             return "must have a non-private no-arg constructor";
         }
+        // A Supplier's get() declares no checked exception, so X::new cannot bind to a
+        // constructor that declares one.
+        for (TypeMirror thrown : noArgConstructor.getThrownTypes()) {
+            if (isChecked(thrown)) {
+                return "must not declare the checked exception " + thrown + " on its no-arg"
+                        + " constructor (catch it there, or wrap it in an unchecked exception)";
+            }
+        }
         return null;
+    }
+
+    private boolean isChecked(TypeMirror thrown) {
+        Types types = processingEnv.getTypeUtils();
+        TypeMirror runtimeException = processingEnv.getElementUtils()
+                .getTypeElement(RuntimeException.class.getCanonicalName()).asType();
+        TypeMirror error = processingEnv.getElementUtils()
+                .getTypeElement(Error.class.getCanonicalName()).asType();
+        return !types.isSubtype(thrown, runtimeException) && !types.isSubtype(thrown, error);
     }
 
     private void processFeatureElement(Element element, RoundEnvironment roundEnv) {
