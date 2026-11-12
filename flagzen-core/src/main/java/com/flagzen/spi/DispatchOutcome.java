@@ -17,7 +17,11 @@ public enum DispatchOutcome {
      */
     RESOLVED,
 
-    /** The default variant was served because the flag value was missing or unmatched. */
+    /**
+     * The default variant was served because the flag value was missing or unmatched.
+     * Emitted only once the default instance exists: a default whose constructor throws
+     * propagates that exception and emits no event.
+     */
     DEFAULT_VARIANT,
 
     /** {@code FallbackStrategy.NOOP} null-object behavior was served. */

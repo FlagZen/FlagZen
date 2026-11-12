@@ -735,14 +735,17 @@ final class ProxyGenerator {
      * Appends the shared fallback tail of a generated {@code $resolveVariant()} body:
      * default-variant serve, then NOOP null or the FLAG_MISSING/UNMATCHED_VALUE throws,
      * each preceded by its dispatch-event emission (event-then-return, event-then-throw;
-     * ADR-026 taxonomy). The tail is identical across all resolve shapes except for the
+     * ADR-026 taxonomy). The default variant is constructed before its event, so a default
+     * whose constructor throws emits none. The tail is identical across all resolve shapes except for the
      * value shape and the unmatched-value exception the caller supplies.
      */
     private void addFallbackTail(MethodSpec.Builder builder, FeatureModel model,
                                  FlagValueShape shape, CodeBlock unmatchedThrow) {
         builder.beginControlFlow("if (defaultVariant != null)");
+        // Construct first, then emit: a default whose constructor throws emits no event.
+        builder.addStatement("$T $L = defaultVariant.get()", model.interfaceType(), VARIANT_LOCAL);
         shape.addFallbackEmission(builder, model.flagKey(), DispatchOutcome.DEFAULT_VARIANT);
-        builder.addStatement("return defaultVariant.get()");
+        builder.addStatement("return $L", VARIANT_LOCAL);
         builder.endControlFlow();
 
         if (model.fallbackStrategy() == FallbackStrategy.NOOP) {

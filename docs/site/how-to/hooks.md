@@ -93,7 +93,7 @@ Each `DispatchEvent` has four fields.
 | `DispatchOutcome` | Meaning |
 | --- | --- |
 | `RESOLVED` | A variant matched and was served. Emitted after the variant is created: a variant whose constructor throws emits no event |
-| `DEFAULT_VARIANT` | The `@DefaultVariant` was served: the value was missing or unmatched |
+| `DEFAULT_VARIANT` | The `@DefaultVariant` was served: the value was missing or unmatched. Emitted after the default is created: a default whose constructor throws emits no event |
 | `NOOP_FALLBACK` | `FallbackStrategy.NOOP` null-object behavior was served |
 | `UNMATCHED_VALUE` | The provider returned a value no variant matched. An exception follows |
 | `FLAG_MISSING` | The provider returned no value. An exception follows |
