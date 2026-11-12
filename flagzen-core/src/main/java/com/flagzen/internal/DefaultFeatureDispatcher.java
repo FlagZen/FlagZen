@@ -12,6 +12,7 @@ import com.flagzen.spi.ContextAccessor;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,6 +50,13 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
     private final Set<Class<?>> staleFeaturesWarned = ConcurrentHashMap.newKeySet();
     private final DispatchHookNotifier hookNotifier;
 
+    /**
+     * Creates a dispatcher with no hooks, no context accessors and no default context.
+     * Cached proxies hand the scoped context ({@link com.flagzen.FlagContext#run}) to the
+     * provider when one is active, and make a contextless lookup otherwise.
+     *
+     * @param flagProvider the flag provider
+     */
     public DefaultFeatureDispatcher(FlagProvider flagProvider) {
         this(flagProvider, (EvaluationContext) null, List.of(), List.of());
     }
@@ -82,9 +90,10 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
      *
      * @param flagProvider the flag provider
      * @param contextAccessors the context accessors, consulted in priority order
+     * @throws NullPointerException if the array or one of its elements is null
      */
     public DefaultFeatureDispatcher(FlagProvider flagProvider, ContextAccessor... contextAccessors) {
-        this(flagProvider, (EvaluationContext) null, List.of(contextAccessors), List.of());
+        this(flagProvider, (EvaluationContext) null, accessorList(contextAccessors), List.of());
     }
 
     /**
@@ -103,9 +112,19 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
      * @param flagProvider the flag provider
      * @param defaultContext the default evaluation context, used as last resort
      * @param contextAccessors the context accessors, consulted in priority order
+     * @throws NullPointerException if the array or one of its elements is null
      */
     public DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext, ContextAccessor... contextAccessors) {
-        this(flagProvider, defaultContext, List.of(contextAccessors), List.of());
+        this(flagProvider, defaultContext, accessorList(contextAccessors), List.of());
+    }
+
+    /** Copies the varargs accessors, refusing a null array or element with a message naming it. */
+    private static List<ContextAccessor> accessorList(ContextAccessor[] contextAccessors) {
+        Objects.requireNonNull(contextAccessors, "contextAccessors must not be null");
+        for (ContextAccessor accessor : contextAccessors) {
+            Objects.requireNonNull(accessor, "contextAccessors must not contain null");
+        }
+        return List.of(contextAccessors);
     }
 
     /**

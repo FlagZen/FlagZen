@@ -9,6 +9,7 @@ import com.flagzen.acceptance.fixtures.CheckoutFlow;
 import com.flagzen.acceptance.fixtures.CheckoutFlowMetadata;
 import com.flagzen.acceptance.fixtures.ClassicCheckout;
 import com.flagzen.acceptance.fixtures.StreamlinedCheckout;
+import com.flagzen.spi.ContextAccessor;
 import com.flagzen.spi.FeatureMetadata;
 import com.flagzen.spi.FlagProvider;
 import org.junit.jupiter.api.Test;
@@ -142,5 +143,27 @@ class DefaultFeatureDispatcherTest {
         }
 
         assertThat(CheckoutFlowMetadata.VARIANT_SUPPLIER_READS.get()).isEqualTo(readsAfterFirstProxy);
+    }
+
+    @Test
+    void nullAccessorArrayIsRejectedWithAMessageNamingIt() {
+        InMemoryFlagProvider provider = new InMemoryFlagProvider();
+
+        assertThatThrownBy(() -> new DefaultFeatureDispatcher(provider, (ContextAccessor[]) null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("contextAccessors must not be null");
+        assertThatThrownBy(() -> new DefaultFeatureDispatcher(provider, (EvaluationContext) null,
+                (ContextAccessor[]) null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("contextAccessors must not be null");
+    }
+
+    @Test
+    void nullAccessorElementIsRejectedWithAMessageNamingIt() {
+        InMemoryFlagProvider provider = new InMemoryFlagProvider();
+
+        assertThatThrownBy(() -> new DefaultFeatureDispatcher(provider, (ContextAccessor) null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("contextAccessors must not contain null");
     }
 }
