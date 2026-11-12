@@ -71,6 +71,40 @@ class DispatchHookNotifierTest {
     }
 
     @Test
+    void aHookOnOneNotifierThatDispatchesThroughAnotherIsSeenByTheOtherNotifiersHooks() {
+        List<String> seenByB = new ArrayList<>();
+        DispatchHookNotifier notifierB = DispatchHookNotifier.of(
+                List.of(event -> seenByB.add(event.featureKey())), SILENT_HANDLER);
+        DispatchHookNotifier notifierA = DispatchHookNotifier.of(List.of(
+                // a hook on dispatcher A calling a feature resolved from dispatcher B
+                event -> notifierB.dispatched("b-flag", DispatchOutcome.RESOLVED, "X", "X")), SILENT_HANDLER);
+
+        notifierA.dispatched("a-flag", DispatchOutcome.RESOLVED, "A", "A");
+
+        assertThat(seenByB).containsExactly("b-flag");
+    }
+
+    @Test
+    void mutualRecursionAcrossTwoNotifiersStopsAtTheFirstReentry() {
+        List<String> seen = new ArrayList<>();
+        DispatchHookNotifier[] notifiers = new DispatchHookNotifier[2];
+        notifiers[0] = DispatchHookNotifier.of(List.of(event -> {
+            seen.add("A:" + event.featureKey());
+            notifiers[1].dispatched("b-flag", DispatchOutcome.RESOLVED, "X", "X");
+        }), SILENT_HANDLER);
+        notifiers[1] = DispatchHookNotifier.of(List.of(event -> {
+            seen.add("B:" + event.featureKey());
+            notifiers[0].dispatched("a-flag", DispatchOutcome.RESOLVED, "X", "X");
+        }), SILENT_HANDLER);
+
+        Throwable thrown = catchThrowable(() ->
+                notifiers[0].dispatched("a-flag", DispatchOutcome.RESOLVED, "A", "A"));
+
+        assertThat(thrown).isNull();
+        assertThat(seen).containsExactly("A:a-flag", "B:b-flag");
+    }
+
+    @Test
     void theReentrancyGuardIsReleasedWhenAHookThrows() {
         List<String> seen = new ArrayList<>();
         DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(event -> {

@@ -164,7 +164,7 @@ FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
 - A throwing hook never alters dispatch. The failure goes to the `HookFailureHandler`, and the remaining hooks still receive the event
 - The default handler logs at `WARNING` through `System.Logger` named `com.flagzen.hooks`
 - A throwing handler is swallowed. A `VirtualMachineError` from a hook or a handler propagates to the caller
-- A hook may dispatch a feature itself. That dispatch, made on the same thread while hooks are being notified, is served normally but emits no event, so a hook never sees its own dispatches and cannot recurse
+- A hook may dispatch a feature itself. A dispatch through the same dispatcher, made on the same thread while its hooks are being notified, is served normally but emits no event, so a hook never sees its own dispatches and cannot recurse. A dispatch through a different dispatcher still notifies that dispatcher's hooks
 
 See [How to Observe and Analyze Flag Usage with Hooks](../how-to/hooks.md) and [`flagzen-hooks`](modules.md#flagzen-hooks) for ready-made statistics consumers.
 
