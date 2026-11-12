@@ -2,6 +2,8 @@ package com.flagzen.spring;
 
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.internal.DefaultFeatureDispatcher;
+import com.flagzen.internal.FeatureCatalog;
+import com.flagzen.internal.LoggingHookFailureHandler;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.FlagProvider;
 import com.flagzen.spi.HookFailureHandler;
@@ -43,6 +45,7 @@ public class FlagZenAutoConfiguration {
      * @param flagProvider the flag provider, or empty if none defined
      * @param dispatchHooks the dispatch hook beans, ordered by Spring {@code @Order}
      * @param hookFailureHandler the optional hook-failure handler bean
+     * @param featureCatalog the feature catalog the proxy registrar built for this context
      * @return the auto-configured feature dispatcher
      */
     @Bean
@@ -51,16 +54,16 @@ public class FlagZenAutoConfiguration {
             @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
             ObjectProvider<FlagProvider> flagProvider,
             ObjectProvider<DispatchHook> dispatchHooks,
-            ObjectProvider<HookFailureHandler> hookFailureHandler) {
+            ObjectProvider<HookFailureHandler> hookFailureHandler,
+            ObjectProvider<FeatureCatalog> featureCatalog) {
         FlagProvider provider = flagProvider.getIfAvailable(() -> {
             log.warn("No FlagProvider bean found; activating InMemoryFlagProvider fallback (dev/test only)");
             return new InMemoryFlagProvider();
         });
         List<DispatchHook> hooks = dispatchHooks.orderedStream().toList();
-        HookFailureHandler failureHandler = hookFailureHandler.getIfAvailable();
-        if (failureHandler == null) {
-            return new DefaultFeatureDispatcher(provider, hooks);
-        }
-        return new DefaultFeatureDispatcher(provider, hooks, failureHandler);
+        HookFailureHandler failureHandler = hookFailureHandler.getIfAvailable(() -> LoggingHookFailureHandler.INSTANCE);
+        // The registrar's catalog: building a second one would repeat every startup report.
+        FeatureCatalog catalog = featureCatalog.getIfAvailable(FeatureCatalog::load);
+        return new DefaultFeatureDispatcher(provider, null, List.of(), hooks, failureHandler, catalog);
     }
 }

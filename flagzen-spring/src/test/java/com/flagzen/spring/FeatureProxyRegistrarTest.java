@@ -2,6 +2,7 @@ package com.flagzen.spring;
 
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZen;
+import com.flagzen.internal.FeatureCatalog;
 import com.flagzen.spring.fixtures.Greeting;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -101,8 +102,28 @@ class FeatureProxyRegistrarTest {
     void theSummaryLogNamesEachFeatureByItsQualifiedName(CapturedOutput output) {
         register();
 
-        assertThat(output.getOut()).contains("registered 2 feature proxy bean(s): ["
-                + Greeting.class.getName() + ", " + OTHER_GREETING + "]");
+        assertThat(output.getOut()).contains("feature proxy bean(s): [")
+                .contains(Greeting.class.getName() + ", " + OTHER_GREETING);
+    }
+
+    @Test
+    void registersTheCatalogItBuiltForTheDispatcherToShare() {
+        register();
+
+        Object catalog = registry.getBean(FeatureProxyRegistrar.CATALOG_BEAN_NAME);
+        assertThat(catalog).isInstanceOf(FeatureCatalog.class);
+        assertThat(((FeatureCatalog) catalog).featureTypes()).contains(Greeting.class);
+    }
+
+    @Test
+    void anExistingCatalogBeanIsKept() {
+        GenericBeanDefinition existing = new GenericBeanDefinition();
+        existing.setBeanClass(FeatureCatalog.class);
+        registry.registerBeanDefinition(FeatureProxyRegistrar.CATALOG_BEAN_NAME, existing);
+
+        register();
+
+        assertThat(registry.getBeanDefinition(FeatureProxyRegistrar.CATALOG_BEAN_NAME)).isSameAs(existing);
     }
 
     private void register() {

@@ -6,6 +6,7 @@ import com.flagzen.spi.DispatchEvent;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.FlagProvider;
 import com.flagzen.spi.HookFailureHandler;
+import com.flagzen.spring.fixtures.CountingMetadata;
 import com.flagzen.spring.fixtures.Greeting;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -58,6 +59,16 @@ class FlagZenAutoConfigurationTest {
             HooksConfig hooks = context.getBean(HooksConfig.class);
             assertThat(hooks.arrivals).containsExactly("first", "second");
             assertThat(hooks.failures).singleElement().isInstanceOf(IllegalStateException.class);
+        });
+    }
+
+    @Test
+    void buildsTheFeatureCatalogOncePerContextSoStartupReportsAreNotRepeated() {
+        int before = CountingMetadata.instances();
+
+        runner.withUserConfiguration(HelloProviderConfig.class).run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(CountingMetadata.instances() - before).isEqualTo(1);
         });
     }
 

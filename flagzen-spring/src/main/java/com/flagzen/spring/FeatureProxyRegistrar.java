@@ -23,10 +23,19 @@ import java.util.ServiceLoader;
  * each feature proxy as a Spring bean definition. The proxy bean resolves
  * the feature type through the {@link FeatureDispatcher} at runtime via
  * a {@link FeatureProxyFactoryBean}.
+ *
+ * <p>The {@link FeatureCatalog} built here is also registered as a bean, so the
+ * auto-configured dispatcher reads the same catalog instead of building a second one.
  */
 public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
 
     private static final Logger log = LoggerFactory.getLogger(FeatureProxyRegistrar.class);
+
+    /**
+     * Bean name of the context's one {@link FeatureCatalog}, built by this registrar and
+     * handed to the auto-configured dispatcher.
+     */
+    static final String CATALOG_BEAN_NAME = "flagZenFeatureCatalog";
 
     /** Creates a new registrar instance. */
     public FeatureProxyRegistrar() { }
@@ -35,7 +44,9 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
     public void registerBeanDefinitions(AnnotationMetadata importingClassMetadata,
                                         BeanDefinitionRegistry registry) {
         List<String> registeredFeatures = new ArrayList<>();
-        List<FeatureMetadata<?>> discovered = new ArrayList<>(FeatureCatalog.load().allMetadata());
+        FeatureCatalog catalog = FeatureCatalog.load();
+        registerCatalog(registry, catalog);
+        List<FeatureMetadata<?>> discovered = new ArrayList<>(catalog.allMetadata());
         // Deterministic order: which of two same-simple-name features keeps the short
         // bean name must not depend on classpath order.
         discovered.sort(Comparator.comparing(m -> m.featureType().getName()));
@@ -54,6 +65,22 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
             log.info("FlagZen: registered {} feature proxy bean(s): {}",
                     registeredFeatures.size(), registeredFeatures);
         }
+    }
+
+    /**
+     * Shares this context's one catalog with the auto-configured dispatcher. Building a
+     * catalog runs the service loads, the admission checks and the startup completeness
+     * report, so a second build would repeat every startup warning.
+     */
+    private static void registerCatalog(BeanDefinitionRegistry registry, FeatureCatalog catalog) {
+        if (registry.containsBeanDefinition(CATALOG_BEAN_NAME)) {
+            return;
+        }
+        GenericBeanDefinition definition = new GenericBeanDefinition();
+        definition.setBeanClass(FeatureCatalog.class);
+        definition.setInstanceSupplier(() -> catalog);
+        definition.setRole(BeanDefinition.ROLE_INFRASTRUCTURE);
+        registry.registerBeanDefinition(CATALOG_BEAN_NAME, definition);
     }
 
     private String registerProxy(BeanDefinitionRegistry registry, FeatureMetadata<?> metadata) {
