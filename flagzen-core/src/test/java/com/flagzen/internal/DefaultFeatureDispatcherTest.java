@@ -166,4 +166,39 @@ class DefaultFeatureDispatcherTest {
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("contextAccessors must not contain null");
     }
+
+    @Test
+    void aDispatcherBuiltFromAPrebuiltCatalogReadsThatCatalogNotTheClasspath() {
+        InMemoryFlagProvider provider = new InMemoryFlagProvider();
+        provider.set("checkout-flow", "CLASSIC");
+        // An empty catalog, although CheckoutFlow's metadata is registered on the classpath.
+        FeatureCatalog empty = FeatureCatalog.of(java.util.List.of(), java.util.List.of());
+
+        FeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider, empty);
+
+        assertThatThrownBy(() -> dispatcher.resolve(CheckoutFlow.class))
+                .isInstanceOf(FlagZenException.class)
+                .hasMessageContaining("No FeatureMetadata found for " + CheckoutFlow.class.getName());
+    }
+
+    @Test
+    void oneCatalogCanBeSharedByTwoDispatchers() {
+        InMemoryFlagProvider provider = new InMemoryFlagProvider();
+        provider.set("checkout-flow", "STREAMLINED");
+        FeatureCatalog shared = FeatureCatalog.load();
+
+        FeatureDispatcher first = new DefaultFeatureDispatcher(provider, shared);
+        FeatureDispatcher second = new DefaultFeatureDispatcher(provider, null,
+                java.util.List.of(), java.util.List.of(), LoggingHookFailureHandler.INSTANCE, shared);
+
+        assertThat(first.resolve(CheckoutFlow.class).execute()).isEqualTo("StreamlinedCheckout");
+        assertThat(second.resolve(CheckoutFlow.class).execute()).isEqualTo("StreamlinedCheckout");
+    }
+
+    @Test
+    void aNullCatalogIsRejectedWithAMessageNamingIt() {
+        assertThatThrownBy(() -> new DefaultFeatureDispatcher(new InMemoryFlagProvider(), (FeatureCatalog) null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("catalog must not be null");
+    }
 }

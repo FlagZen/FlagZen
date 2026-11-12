@@ -128,21 +128,67 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
     }
 
     /**
-     * Canonical constructor minus the failure handler: the single place the
-     * default {@link LoggingHookFailureHandler} is chosen for legacy constructors.
+     * The legacy constructors' common route: it chooses the default
+     * {@link LoggingHookFailureHandler} and loads the catalog from the classpath.
      */
     private DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext,
                                      List<ContextAccessor> contextAccessors, List<DispatchHook> hooks) {
         this(flagProvider, defaultContext, contextAccessors, hooks, LoggingHookFailureHandler.INSTANCE);
     }
 
-    private DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext,
-                                     List<ContextAccessor> contextAccessors, List<DispatchHook> hooks,
-                                     HookFailureHandler hookFailureHandler) {
+    /**
+     * Creates a fully configured dispatcher that builds its {@link FeatureCatalog} from the
+     * classpath with {@link FeatureCatalog#load()}.
+     *
+     * @param flagProvider the flag provider
+     * @param defaultContext the default evaluation context, used as last resort; may be null
+     * @param contextAccessors the context accessors, consulted by ascending priority
+     * @param hooks the dispatch hooks, notified in registration order
+     * @param hookFailureHandler the sink hook failures are routed to
+     */
+    public DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext,
+                                    List<ContextAccessor> contextAccessors, List<DispatchHook> hooks,
+                                    HookFailureHandler hookFailureHandler) {
+        this(flagProvider, defaultContext, contextAccessors, hooks, hookFailureHandler, FeatureCatalog.load());
+    }
+
+    /**
+     * Creates a dispatcher with no hooks, accessors or default context that reads features
+     * from a prebuilt catalog instead of loading one.
+     *
+     * <p>Loading a catalog runs the service loads, the admission checks and the startup
+     * completeness report. A caller that builds several dispatchers for one classpath (one
+     * per test, or alongside a framework's own discovery) builds the catalog once and
+     * shares it, so that work and its warnings happen once.
+     *
+     * @param flagProvider the flag provider
+     * @param catalog the feature catalog to read; must not be null
+     * @throws NullPointerException if the catalog is null
+     */
+    public DefaultFeatureDispatcher(FlagProvider flagProvider, FeatureCatalog catalog) {
+        this(flagProvider, null, List.of(), List.of(), LoggingHookFailureHandler.INSTANCE, catalog);
+    }
+
+    /**
+     * Canonical constructor: a fully configured dispatcher reading features from a prebuilt
+     * catalog. See {@link #DefaultFeatureDispatcher(FlagProvider, FeatureCatalog)} for why a
+     * caller shares one catalog.
+     *
+     * @param flagProvider the flag provider
+     * @param defaultContext the default evaluation context, used as last resort; may be null
+     * @param contextAccessors the context accessors, consulted by ascending priority
+     * @param hooks the dispatch hooks, notified in registration order
+     * @param hookFailureHandler the sink hook failures are routed to
+     * @param catalog the feature catalog to read; must not be null
+     * @throws NullPointerException if the catalog is null
+     */
+    public DefaultFeatureDispatcher(FlagProvider flagProvider, EvaluationContext defaultContext,
+                                    List<ContextAccessor> contextAccessors, List<DispatchHook> hooks,
+                                    HookFailureHandler hookFailureHandler, FeatureCatalog catalog) {
+        this.catalog = Objects.requireNonNull(catalog, "catalog must not be null");
         this.flagProvider = flagProvider;
         this.hookNotifier = DispatchHookNotifier.of(hooks, hookFailureHandler);
         this.dispatchProvider = dispatchProvider(flagProvider, contextAccessors, defaultContext);
-        this.catalog = FeatureCatalog.load();
     }
 
     @Override
