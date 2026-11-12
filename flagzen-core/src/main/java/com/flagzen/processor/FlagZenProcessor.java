@@ -63,6 +63,8 @@ public class FlagZenProcessor extends AbstractProcessor {
     private Set<Element> rejectedVariantClasses = Set.of();
     /** Generated contribution class name to the (class, feature) pair that owns it, across rounds. */
     private final Map<String, String> generatedNameOwners = new LinkedHashMap<>();
+    /** Generated proxy class name to the feature that owns it, across rounds. */
+    private final Map<String, String> proxyNameOwners = new LinkedHashMap<>();
     private VariantValidator validator;
 
     @Override
@@ -700,7 +702,43 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
 
+        if (proxyNameClaimedByAnotherFeature(model, featureElement)) {
+            return;
+        }
+
         generateCode(model, featureElement);
+    }
+
+    /**
+     * Records which feature owns a generated proxy name, and reports an ERROR when another
+     * feature already owns it.
+     *
+     * <p>A top-level interface keeps its name verbatim while a nested one is flattened, so a
+     * top-level {@code Outer_Checkout} and a nested {@code Outer.Checkout} in one package
+     * meet on one name. The naming scheme stays as it is; without this check the author met
+     * a {@code FilerException} about a generated file instead of the two types involved.
+     *
+     * @return true when the name is already owned by a different feature
+     */
+    private boolean proxyNameClaimedByAnotherFeature(FeatureModel model, TypeElement featureElement) {
+        String proxyName = model.packageName().isEmpty()
+                ? model.proxyClassName() : model.packageName() + "." + model.proxyClassName();
+        String feature = featureElement.getQualifiedName().toString();
+        String owner = proxyNameOwners.putIfAbsent(proxyName, feature);
+        if (owner == null || owner.equals(feature)) {
+            return false;
+        }
+        List<String> both = new ArrayList<>(List.of(owner, feature));
+        both.sort(null);
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                "WHAT: features " + both.get(0) + " and " + both.get(1) + " both map to the generated"
+                        + " class " + proxyName + ". "
+                        + "WHY: a top-level interface keeps its name and a nested one is joined to its"
+                        + " enclosing types with '_', so the two names meet and only one proxy can exist. "
+                        + "HOW: rename one of the two interfaces.",
+                featureElement);
+        return true;
     }
 
     /**
