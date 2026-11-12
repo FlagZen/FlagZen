@@ -430,16 +430,18 @@ class VariantValidator {
     }
 
     /**
-     * Reports an ERROR for a {@code @CloseTo} whose value or delta is NaN.
+     * Reports an ERROR for a {@code @CloseTo} whose value or delta is NaN, or whose delta
+     * is negative.
      *
      * <p>NaN equals nothing, so it cannot be matched consistently: the value-map proxy
      * parses a flag spelled {@code "NaN"} into a key equal to it, while the ordered proxy
      * compares distances and never matches. The same annotation would dispatch differently
-     * depending on whether some other variant declares an order.
+     * depending on whether some other variant declares an order. A negative delta splits
+     * the same way: no distance is below it, yet the value map still matches the exact value.
      *
      * @return true when an error was reported
      */
-    boolean hasNaNCloseTo(Variant annotation, FeatureType featureType, String variantName,
+    boolean hasInvalidCloseTo(Variant annotation, FeatureType featureType, String variantName,
                           Element variantElement) {
         if (featureType != FeatureType.DOUBLE) {
             return false;
@@ -454,6 +456,15 @@ class VariantValidator {
                                 + ". NaN equals no flag value, so it would match a flag spelled \"NaN\""
                                 + " under value dispatch and never under ordered dispatch. Use a finite"
                                 + " value and a positive delta.",
+                        variantElement);
+                found = true;
+            } else if (closeTo.delta() < 0) {
+                processingEnv.getMessager().printMessage(
+                        Diagnostic.Kind.ERROR,
+                        "@CloseTo on variant " + variantName + " has a negative delta (" + closeTo.delta()
+                                + "). No distance is below a negative delta, so the variant would never"
+                                + " match under ordered dispatch while value dispatch still matched its"
+                                + " exact value. Use a delta of zero or more.",
                         variantElement);
                 found = true;
             }

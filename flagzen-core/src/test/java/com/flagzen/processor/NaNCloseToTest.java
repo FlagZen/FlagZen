@@ -69,4 +69,37 @@ class NaNCloseToTest {
 
         assertThat(compilation).succeeded();
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "@CloseTo(value = 1.0, delta = -0.1)",
+            "@CloseTo(value = 1.0, delta = Double.NEGATIVE_INFINITY)"
+    })
+    void aNegativeDeltaIsACompileErrorOnTheVariant(String closeTo) {
+        Compilation compilation = javac().withProcessors(new FlagZenProcessor())
+                .compile(feature(), variant(closeTo));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(1);
+        assertThat(compilation).hadErrorContaining("@CloseTo on variant A has a negative delta");
+    }
+
+    @Test
+    void aNegativeDeltaIsRefusedInAModuleThatOnlyContributes() {
+        Compilation api = javac().withProcessors(new FlagZenProcessor()).compile(feature());
+        Compilation compilation = DispatchHarness.compileAgainst(api,
+                variant("@CloseTo(value = 1.0, delta = -1.0)"));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(1);
+        assertThat(compilation).hadErrorContaining("@CloseTo on variant A has a negative delta");
+    }
+
+    @Test
+    void aZeroDeltaIsStillAccepted() {
+        Compilation compilation = javac().withProcessors(new FlagZenProcessor())
+                .compile(feature(), variant("@CloseTo(value = 1.0, delta = 0.0)"));
+
+        assertThat(compilation).succeeded();
+    }
 }

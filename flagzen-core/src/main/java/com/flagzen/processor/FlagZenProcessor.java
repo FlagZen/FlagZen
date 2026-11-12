@@ -277,7 +277,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         // author's class is silently absent from every dispatch.
         if (!featureVisible && (validator.hasTypeMismatch(variantAnnotation, featureType,
                 variantElement.getSimpleName().toString(), featureAnnotation.value(), variantElement)
-                || validator.hasNaNCloseTo(variantAnnotation, featureType,
+                || validator.hasInvalidCloseTo(variantAnnotation, featureType,
                 variantElement.getSimpleName().toString(), variantElement))) {
             return;
         }
@@ -1166,7 +1166,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (validator.hasTypeMismatch(variantAnnotation, featureType, variantSimpleName, flagKey, variantElement)) {
             return;
         }
-        if (validator.hasNaNCloseTo(variantAnnotation, featureType, variantSimpleName, variantElement)) {
+        if (validator.hasInvalidCloseTo(variantAnnotation, featureType, variantSimpleName, variantElement)) {
             return;
         }
 
