@@ -2,6 +2,7 @@ package com.flagzen.test;
 
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.internal.DefaultFeatureDispatcher;
+import com.flagzen.internal.FeatureCatalog;
 import com.flagzen.internal.InMemoryFlagProvider;
 
 import com.flagzen.FlagZenException;
@@ -20,11 +21,18 @@ import java.util.Properties;
 public class TestFlagContext {
 
     private final InMemoryFlagProvider flagProvider;
+    private final FeatureCatalog catalog;
     private final FeatureDispatcher dispatcher;
 
     TestFlagContext(InMemoryFlagProvider flagProvider) {
         this.flagProvider = flagProvider;
-        this.dispatcher = new DefaultFeatureDispatcher(flagProvider);
+        this.catalog = SharedCatalog.INSTANCE.get();
+        this.dispatcher = new DefaultFeatureDispatcher(flagProvider, catalog);
+    }
+
+    /** The catalog this context's dispatcher reads: the one shared by all test contexts. */
+    FeatureCatalog catalog() {
+        return catalog;
     }
 
     /**

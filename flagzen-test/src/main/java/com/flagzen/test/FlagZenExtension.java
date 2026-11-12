@@ -1,6 +1,5 @@
 package com.flagzen.test;
 
-import com.flagzen.internal.FeatureCatalog;
 import com.flagzen.internal.InMemoryFlagProvider;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
@@ -127,12 +126,7 @@ public class FlagZenExtension implements BeforeAllCallback, BeforeEachCallback, 
         context.getStore(NAMESPACE).remove(CONTEXT_KEY);
     }
 
-    /**
-     * Discovered on first use, outside any class initializer, so a catalog refusal reaches
-     * the test as the {@code FlagZenException} it is rather than as an
-     * {@code ExceptionInInitializerError}, and a later call retries. Two threads racing the
-     * first call may both discover; the results are equal.
-     */
+    /** Derived from the {@link SharedCatalog} on first use; a failed load is retried. */
     private static volatile Set<Class<?>> featureTypes;
 
     /**
@@ -170,7 +164,7 @@ public class FlagZenExtension implements BeforeAllCallback, BeforeEachCallback, 
 
     private static Set<Class<?>> discoverFeatureTypes() {
         Set<Class<?>> types = ConcurrentHashMap.newKeySet();
-        types.addAll(FeatureCatalog.load().featureTypes());
+        types.addAll(SharedCatalog.INSTANCE.get().featureTypes());
         return types;
     }
 
