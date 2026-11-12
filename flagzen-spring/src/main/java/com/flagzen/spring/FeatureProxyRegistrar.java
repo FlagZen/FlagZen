@@ -42,9 +42,10 @@ public class FeatureProxyRegistrar implements ImportBeanDefinitionRegistrar {
         for (FeatureMetadata<?> metadata : discovered) {
             String beanName = registerProxy(registry, metadata);
             if (beanName != null) {
-                registeredFeatures.add(metadata.featureType().getSimpleName());
+                // Qualified: two features sharing a simple name must not read as one listed twice.
+                registeredFeatures.add(metadata.featureType().getName());
                 log.debug("Registered feature proxy bean '{}' for {} (flag key: {})",
-                        beanName, metadata.featureType().getSimpleName(), metadata.flagKey());
+                        beanName, metadata.featureType().getName(), metadata.flagKey());
             }
         }
         if (registeredFeatures.isEmpty()) {

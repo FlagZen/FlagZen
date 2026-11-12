@@ -399,7 +399,7 @@ class SpringAutoConfigurationTest {
                     .withUserConfiguration(ClassicFlagProviderConfig.class)
                     .run(context -> {
                         // Debug-level log: "Registered feature proxy bean 'checkoutFlow' for
-                        // CheckoutFlow (flag key: checkout-flow)"
+                        // com.flagzen.acceptance.fixtures.CheckoutFlow (flag key: checkout-flow)"
                         // Verify the bean was registered (proof the code path was hit).
                         assertThat(context).hasBean("checkoutFlow");
                         CheckoutFlow checkoutFlow = context.getBean(CheckoutFlow.class);

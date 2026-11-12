@@ -4,6 +4,9 @@ import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZen;
 import com.flagzen.spring.fixtures.Greeting;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.support.GenericBeanDefinition;
@@ -91,6 +94,15 @@ class FeatureProxyRegistrarTest {
             assertThat(context.getBean(com.flagzen.spring.fixtures.other.Greeting.class).text())
                     .isEqualTo("other hello");
         }
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void theSummaryLogNamesEachFeatureByItsQualifiedName(CapturedOutput output) {
+        register();
+
+        assertThat(output.getOut()).contains("registered 2 feature proxy bean(s): ["
+                + Greeting.class.getName() + ", " + OTHER_GREETING + "]");
     }
 
     private void register() {
