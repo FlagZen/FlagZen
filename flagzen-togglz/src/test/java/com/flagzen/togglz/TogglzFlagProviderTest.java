@@ -52,6 +52,18 @@ class TogglzFlagProviderTest {
         );
     }
 
+    @ParameterizedTest
+    @CsvSource({"checkout-flow", "Checkout-Flow", "CHECKOUT-FLOW", "checkout_flow"})
+    void resolvesKebabCaseKeysToUnderscoredFeatureNames(String key) {
+        FeatureManager featureManager = mock(FeatureManager.class);
+        when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
+        when(featureManager.getFeatureState(TestFeature.CHECKOUT_FLOW))
+                .thenReturn(new FeatureState(TestFeature.CHECKOUT_FLOW, true));
+        when(featureManager.isActive(TestFeature.CHECKOUT_FLOW)).thenReturn(true);
+
+        assertThat(TogglzFlagProvider.create(featureManager).getBoolean(key)).contains(true);
+    }
+
     @ParameterizedTest(name = "getBoolean(\"{0}\") with state {1} returns {2}")
     @MethodSource("booleanFlagResolutionCases")
     void resolvesBooleanFlagFromTogglzFeatureState(

@@ -42,14 +42,14 @@ If no `"value"` parameter is set, an active feature serves `"true"`. A feature t
 
 - **No explicit evaluation context**: Togglz uses thread-local `UserProvider` for targeting. FlagZen's `EvaluationContext` parameter is ignored (ADR-023). A one-time INFO log is emitted on first context-aware call.
 - **Boolean-first**: Only `getBoolean` and `getString` have provider-specific implementations. Numeric types use default string parsing.
-- **Case-insensitive lookup**: Feature keys are matched case-insensitively against `Feature.name()`.
+- **Normalized lookup**: Feature keys are matched case-insensitively against `Feature.name()`, and `-` is mapped to `_`. The key `checkout-flow` resolves to the Togglz constant `CHECKOUT_FLOW`.
 
 ## API Overview
 
 | Type | Description |
 | --- | --- |
 | `TogglzFlagProvider` | `FlagProvider` that delegates to Togglz `FeatureManager` |
-| `FeatureLookup` | Case-insensitive string-to-Feature cache (package-private) |
+| `FeatureLookup` | Normalized (case-insensitive, `-` as `_`) string-to-Feature cache (package-private) |
 
 ## See Also
 

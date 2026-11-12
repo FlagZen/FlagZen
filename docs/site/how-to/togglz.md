@@ -78,7 +78,7 @@ Boolean flags resolve through `FeatureManager.isActive`, so activation strategie
 Optional<Boolean> enabled = provider.getBoolean("DARK_MODE");
 ```
 
-Feature key lookup is case-insensitive: `"dark_mode"`, `"Dark_Mode"`, and `"DARK_MODE"` all resolve to the same Togglz feature.
+Feature key lookup is case-insensitive: `"dark_mode"`, `"Dark_Mode"`, and `"DARK_MODE"` all resolve to the same Togglz feature. Lookup also maps `-` to `_`, so the kebab-case key `"dark-mode"` resolves to `DARK_MODE`.
 
 ### 5. Use string values via strategy parameters (optional)
 

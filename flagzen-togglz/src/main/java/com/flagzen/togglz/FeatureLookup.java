@@ -11,7 +11,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Case-insensitive lookup cache for Togglz {@link Feature} instances.
  *
  * <p>Builds a mapping lazily on first call from {@code FeatureManager.getFeatures()},
- * keyed by upper-cased feature name for case-insensitive resolution.
+ * keyed by the normalized feature name: upper-cased, with {@code -} mapped to {@code _}.
+ * Kebab-case keys such as {@code checkout-flow} therefore resolve to the Togglz enum
+ * constant {@code CHECKOUT_FLOW}.
  */
 final class FeatureLookup {
 
@@ -33,13 +35,13 @@ final class FeatureLookup {
     }
 
     /**
-     * Resolves a feature by key, case-insensitively.
+     * Resolves a feature by key, case-insensitively and treating {@code -} as {@code _}.
      *
      * @param key the feature key to look up
      * @return the matching feature, or empty if not registered
      */
     Optional<Feature> resolve(String key) {
-        return Optional.ofNullable(ensureCache().get(key.toUpperCase(Locale.ROOT)));
+        return Optional.ofNullable(ensureCache().get(normalize(key)));
     }
 
     private ConcurrentHashMap<String, Feature> ensureCache() {
@@ -48,12 +50,16 @@ final class FeatureLookup {
                 if (cache == null) {
                     ConcurrentHashMap<String, Feature> map = new ConcurrentHashMap<>();
                     for (Feature feature : featureManager.getFeatures()) {
-                        map.put(feature.name().toUpperCase(Locale.ROOT), feature);
+                        map.put(normalize(feature.name()), feature);
                     }
                     cache = map;
                 }
             }
         }
         return cache;
+    }
+
+    private static String normalize(String name) {
+        return name.toUpperCase(Locale.ROOT).replace('-', '_');
     }
 }
