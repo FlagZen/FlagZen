@@ -168,6 +168,33 @@ FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
 
 See [How to Observe and Analyze Flag Usage with Hooks](../how-to/hooks.md) and [`flagzen-hooks`](modules.md#flagzen-hooks) for ready-made statistics consumers.
 
+### Context Accessors and the Default Context
+
+The configuration also registers the ambient context sources that cached proxies consult on every call (see [Context Resolution Order](#context-resolution-order)).
+
+| Method | Description |
+| --- | --- |
+| `contextAccessor(ContextAccessor)` | Registers a context accessor. Throws `NullPointerException` for `null`. May be called repeatedly |
+| `defaultContext(EvaluationContext)` | Sets the default context, the last resort. Throws `NullPointerException` for `null`. A later call replaces an earlier one |
+
+```java
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
+        .provider(provider)
+        .contextAccessor(requestContextAccessor)
+        .defaultContext(EvaluationContext.builder()
+                .attribute("region", "eu-west")
+                .build()));
+```
+
+Accessors are consulted by ascending `priority()`. Accessors of equal priority keep their registration order.
+
+**Accessor failure policy**: a misbehaving accessor is a programmer error, and the feature call surfaces it:
+
+- An exception that `getContext()` throws propagates unchanged out of the feature method call. No lower-precedence context is tried
+- A `getContext()` that returns `null` instead of `Optional.empty()` fails the call with a `NullPointerException` that names the accessor class
+
+An accessor that can run outside its source's scope (for example, off a request thread) returns `Optional.empty()` there.
+
 ### Startup Completeness Report
 
 Constructing a dispatcher assembles the feature catalog: the generated metadata on the
@@ -355,7 +382,7 @@ This is safe because the proxy is stateless -- dispatch behavior depends only on
 The context is chosen on every method call, on the calling thread, in this fixed order (ADR-011):
 
 1. **Bound** -- the context passed to `resolve(Class<T>, EvaluationContext)`. If present, nothing else is consulted.
-2. **Accessor** -- the `ContextAccessor` instances the dispatcher was built with, sorted by `priority()` (lower value = higher priority). The first non-empty context wins.
+2. **Accessor** -- the `ContextAccessor` instances the dispatcher was built with, sorted by `priority()` (lower value = higher priority; equal priorities keep registration order). The first non-empty context wins.
 3. **Scoped** -- the context set by `FlagContext.run(...)` on the calling thread.
 4. **Default** -- the default context the dispatcher was built with.
 5. **None** -- the flag provider gets a contextless lookup (`getString(key)` and the typed equivalents).
@@ -364,7 +391,7 @@ Because the chain runs at call time, a proxy resolved once (for example a Spring
 
 A bound context applies only to its own proxy. A feature that a variant calls internally resolves its context from step 2 onward; scope it with `FlagContext.run(...)` to target both.
 
-FlagZen 2.0.0 has no public option to register accessors or a default context: `FlagZen.dispatcher(...)` and the Spring auto-configuration configure neither, so steps 2 and 4 are not active yet.
+Register accessors and the default context with `contextAccessor(...)` and `defaultContext(...)` on the configuration (see [Context Accessors and the Default Context](#context-accessors-and-the-default-context)). In Spring Boot, `ContextAccessor` and `EvaluationContext` beans do the same (see [Spring Auto-Configuration](spring-auto-configuration.md)).
 
 ## Fallback Strategies
 

@@ -165,10 +165,40 @@ A bound context applies only to the proxy that `resolve(type, context)` returned
 that a variant calls internally starts again at step 2. To target both flags, wrap the call
 in `FlagContext.run(context, ...)`.
 
-!!! note "Accessors and the default context in 2.0.0"
-    FlagZen 2.0.0 has no public option to register a `ContextAccessor` or a default context.
-    `FlagZen.dispatcher(...)` and the Spring auto-configuration configure neither, so steps 2
-    and 4 are not active yet.
+### 8. (Optional) Supply context from an ambient source or a default
+
+Register a `ContextAccessor` when the context lives in an ambient source, such as the
+current HTTP request. Set a default context for attributes that apply to every call, such
+as the region:
+
+```java
+ThreadLocal<String> currentUser = new ThreadLocal<>(); // set by your request filter
+
+FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c
+    .provider(provider)
+    .contextAccessor(new ContextAccessor() {
+        @Override
+        public Optional<EvaluationContext> getContext() {
+            return Optional.ofNullable(currentUser.get())
+                .map(user -> EvaluationContext.builder().targetingKey(user).build());
+        }
+
+        @Override
+        public int priority() {
+            return 0;
+        }
+    })
+    .defaultContext(EvaluationContext.builder()
+        .attribute("region", "eu-west")
+        .build()));
+```
+
+The accessor runs on every call, on the calling thread, so a proxy resolved once still sees
+each request's user. Return `Optional.empty()` when the source has no context. An accessor
+that throws, or returns `null`, fails the feature call.
+
+In Spring Boot, declare `ContextAccessor` beans and one `EvaluationContext` bean instead. See
+[Spring Auto-Configuration](../reference/spring-auto-configuration.md#evaluation-context).
 
 ## Result
 

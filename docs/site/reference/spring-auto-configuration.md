@@ -35,19 +35,26 @@ public class FlagZenAutoConfiguration {
     public FeatureDispatcher featureDispatcher(
             ObjectProvider<FlagProvider> flagProvider,
             ObjectProvider<DispatchHook> dispatchHooks,
-            ObjectProvider<HookFailureHandler> hookFailureHandler) {
+            ObjectProvider<HookFailureHandler> hookFailureHandler,
+            ObjectProvider<FeatureCatalog> featureCatalog,
+            ObjectProvider<ContextAccessor> contextAccessors,
+            ObjectProvider<EvaluationContext> defaultContext) {
         FlagProvider provider = flagProvider.getIfAvailable(() -> {
             log.warn("No FlagProvider bean found; activating InMemoryFlagProvider fallback (dev/test only)");
             return new InMemoryFlagProvider();
         });
-        // dispatchHooks.orderedStream() and an optional hookFailureHandler are
-        // passed to the DefaultFeatureDispatcher (see "Dispatch Hooks")
+        // dispatchHooks.orderedStream(), an optional hookFailureHandler, every
+        // ContextAccessor bean and an optional EvaluationContext bean are passed to the
+        // DefaultFeatureDispatcher (see "Dispatch Hooks" and "Evaluation Context"),
+        // together with the feature catalog FeatureProxyRegistrar already built
         ...
     }
 }
 ```
 
 The snippet is abridged. The `DispatchHook` and `HookFailureHandler` parameters exist since v2.0.0.
+
+The feature catalog (the discovered features and their variants) is built once per application context, by `FeatureProxyRegistrar`. The dispatcher reuses it, so startup completeness warnings appear once per context.
 
 ## Beans Created
 
@@ -181,6 +188,56 @@ HookFailureHandler hookFailureHandler() {
 ```
 
 If you define your own `FeatureDispatcher` bean, the auto-configuration backs off and registers no hooks. Build your dispatcher with `FlagZen.dispatcher(...)` and the hooks yourself. See [How to Observe and Analyze Flag Usage with Hooks](../how-to/hooks.md).
+
+## Evaluation Context
+
+The auto-configured `FeatureDispatcher` also picks up the ambient context sources:
+
+- Every `ContextAccessor` bean is registered on the dispatcher. The dispatcher consults the accessors on each feature call by ascending `priority()`, so Spring ordering does not matter
+- An `EvaluationContext` bean becomes the dispatcher's default context: the last resort after a bound context, the accessors, and the scoped `FlagContext.run(...)` context
+
+The rule for the `EvaluationContext` bean is Spring's standard rule for a single injection point:
+
+| `EvaluationContext` beans in the context | Default context |
+| --- | --- |
+| None | No default context |
+| Exactly one | That bean |
+| Several, one marked `@Primary` | The `@Primary` bean |
+| Several, none marked `@Primary` | Startup fails with `NoUniqueBeanDefinitionException`, which names the candidates |
+
+Every `EvaluationContext` bean counts. Do not expose an `EvaluationContext` bean for another purpose unless it is also meant as the FlagZen default context.
+
+```java
+@Bean
+ContextAccessor requestContextAccessor() {
+    return new ContextAccessor() {
+        @Override
+        public Optional<EvaluationContext> getContext() {
+            RequestAttributes request = RequestContextHolder.getRequestAttributes();
+            if (request == null) {
+                return Optional.empty(); // not on a request thread
+            }
+            String user = (String) request.getAttribute("userId", RequestAttributes.SCOPE_REQUEST);
+            return Optional.ofNullable(user)
+                    .map(id -> EvaluationContext.builder().targetingKey(id).build());
+        }
+
+        @Override
+        public int priority() {
+            return 0;
+        }
+    };
+}
+
+@Bean
+EvaluationContext flagZenDefaultContext() {
+    return EvaluationContext.builder().attribute("region", "eu-west").build();
+}
+```
+
+An accessor that throws, or returns `null` instead of `Optional.empty()`, fails the feature call. See [Context Accessors and the Default Context](feature-dispatcher.md#context-accessors-and-the-default-context).
+
+If you define your own `FeatureDispatcher` bean, the auto-configuration backs off and registers no accessors and no default context. Configure them on your dispatcher with `FlagZen.dispatcher(...)`.
 
 ## Conditional Beans
 
