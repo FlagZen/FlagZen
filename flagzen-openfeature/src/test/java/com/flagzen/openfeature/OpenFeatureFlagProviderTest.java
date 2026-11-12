@@ -196,7 +196,11 @@ class OpenFeatureFlagProviderTest {
     }
 
     @Test
-    void createWithoutClientUsesTheDefaultOpenFeatureClient() {
-        assertThat(OpenFeatureFlagProvider.create().getString("anything-unconfigured")).isEmpty();
+    void createWithoutClientReportsAbsentWhileNoOpenFeatureProviderIsReady() {
+        // Verifies only that create() works without a client and, with the SDK's default no-op
+        // provider (NOT_READY), reports absent. It does not prove which client create() binds.
+        assertThat(OpenFeatureFlagProvider.create().getString("anything-unconfigured"))
+                .as("the default no-op provider is NOT_READY, so every flag is absent")
+                .isEmpty();
     }
 }
