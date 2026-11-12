@@ -10,7 +10,11 @@ package com.flagzen.spi;
  */
 public enum DispatchOutcome {
 
-    /** Flag value present and a variant matched; the matched variant was served. */
+    /**
+     * Flag value present and a variant matched; the matched variant was created and served.
+     * Emitted only once the variant instance exists: a variant whose constructor throws
+     * propagates that exception and emits no event.
+     */
     RESOLVED,
 
     /** The default variant was served because the flag value was missing or unmatched. */

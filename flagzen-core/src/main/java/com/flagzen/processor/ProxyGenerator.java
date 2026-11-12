@@ -47,6 +47,12 @@ final class ProxyGenerator {
     private static final String DELEGATE_LOCAL = "$delegate";
 
     /**
+     * The local a resolver holds the matched variant in. RESOLVED is emitted only after this
+     * local is assigned, so a variant whose constructor throws emits no event.
+     */
+    private static final String VARIANT_LOCAL = "$variant";
+
+    /**
      * Generates the feature's proxy.
      *
      * @param model the feature's compile-time model
@@ -232,8 +238,9 @@ final class ProxyGenerator {
         builder.beginControlFlow("if (flagValue.isPresent())")
                 .addStatement("$T supplier = variants.get(flagValue.getAsInt())", supplierType)
                 .beginControlFlow("if (supplier != null)");
+        builder.addStatement("$T $L = supplier.get()", interfaceType, VARIANT_LOCAL);
         FlagValueShape.INT.addResolvedEmission(builder, model.flagKey());
-        builder.addStatement("return supplier.get()")
+        builder.addStatement("return $L", VARIANT_LOCAL)
                 .endControlFlow()
                 .endControlFlow();
 
@@ -275,8 +282,11 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $L)", variant.intVariantValue());
             }
 
+            builder.addStatement("$T $L = $L.get()", interfaceType, VARIANT_LOCAL, supplierFieldName);
+
             FlagValueShape.INT.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
-            builder.addStatement("return $L.get()", supplierFieldName);
+
+            builder.addStatement("return $L", VARIANT_LOCAL);
             builder.endControlFlow();
         }
 
@@ -302,8 +312,9 @@ final class ProxyGenerator {
         builder.beginControlFlow("if (flagValue.isPresent())")
                 .addStatement("$T supplier = variants.get(flagValue.getAsLong())", supplierType)
                 .beginControlFlow("if (supplier != null)");
+        builder.addStatement("$T $L = supplier.get()", interfaceType, VARIANT_LOCAL);
         FlagValueShape.LONG.addResolvedEmission(builder, model.flagKey());
-        builder.addStatement("return supplier.get()")
+        builder.addStatement("return $L", VARIANT_LOCAL)
                 .endControlFlow()
                 .endControlFlow();
 
@@ -345,8 +356,11 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $LL)", variant.longVariantValue());
             }
 
+            builder.addStatement("$T $L = $L.get()", interfaceType, VARIANT_LOCAL, supplierFieldName);
+
             FlagValueShape.LONG.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
-            builder.addStatement("return $L.get()", supplierFieldName);
+
+            builder.addStatement("return $L", VARIANT_LOCAL);
             builder.endControlFlow();
         }
 
@@ -373,8 +387,9 @@ final class ProxyGenerator {
                 .addStatement("double rawValue = flagValue.getAsDouble()")
                 .addStatement("$T supplier = variants.get(rawValue)", supplierType)
                 .beginControlFlow("if (supplier != null)");
+        builder.addStatement("$T $L = supplier.get()", interfaceType, VARIANT_LOCAL);
         FlagValueShape.DOUBLE.addResolvedEmission(builder, model.flagKey());
-        builder.addStatement("return supplier.get()")
+        builder.addStatement("return $L", VARIANT_LOCAL)
                 .endControlFlow()
                 .endControlFlow();
 
@@ -426,8 +441,11 @@ final class ProxyGenerator {
                         doubleLiteral(variant.doubleDelta()));
             }
 
+            builder.addStatement("$T $L = $L.get()", interfaceType, VARIANT_LOCAL, supplierFieldName);
+
             FlagValueShape.DOUBLE.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
-            builder.addStatement("return $L.get()", supplierFieldName);
+
+            builder.addStatement("return $L", VARIANT_LOCAL);
             builder.endControlFlow();
         }
 
@@ -452,8 +470,9 @@ final class ProxyGenerator {
         builder.beginControlFlow("if (flagValue.isPresent())")
                 .addStatement("$T supplier = variants.get(flagValue.get())", supplierType)
                 .beginControlFlow("if (supplier != null)");
+        builder.addStatement("$T $L = supplier.get()", interfaceType, VARIANT_LOCAL);
         FlagValueShape.BOOLEAN.addResolvedEmission(builder, model.flagKey());
-        builder.addStatement("return supplier.get()")
+        builder.addStatement("return $L", VARIANT_LOCAL)
                 .endControlFlow()
                 .endControlFlow();
 
@@ -494,8 +513,11 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (value == $L)", variant.booleanVariantValue());
             }
 
+            builder.addStatement("$T $L = $L.get()", interfaceType, VARIANT_LOCAL, supplierFieldName);
+
             FlagValueShape.BOOLEAN.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
-            builder.addStatement("return $L.get()", supplierFieldName);
+
+            builder.addStatement("return $L", VARIANT_LOCAL);
             builder.endControlFlow();
         }
 
@@ -528,8 +550,9 @@ final class ProxyGenerator {
         builder.beginControlFlow("if (rawValue != null)")
                 .addStatement("$T supplier = variants.get(rawValue)", supplierType)
                 .beginControlFlow("if (supplier != null)");
+        builder.addStatement("$T $L = supplier.get()", interfaceType, VARIANT_LOCAL);
         FlagValueShape.STRING.addResolvedEmission(builder, model.flagKey());
-        builder.addStatement("return supplier.get()")
+        builder.addStatement("return $L", VARIANT_LOCAL)
                 .endControlFlow()
                 .endControlFlow();
 
@@ -574,8 +597,11 @@ final class ProxyGenerator {
                 builder.beginControlFlow("if (rawValue.equals($S))", variant.variantValue());
             }
 
+            builder.addStatement("$T $L = $L.get()", interfaceType, VARIANT_LOCAL, supplierFieldName);
+
             FlagValueShape.STRING.addOrderedResolvedEmission(builder, model.flagKey(), reportedVariantValue(variant));
-            builder.addStatement("return $L.get()", supplierFieldName);
+
+            builder.addStatement("return $L", VARIANT_LOCAL);
             builder.endControlFlow();
         }
 
@@ -788,8 +814,9 @@ final class ProxyGenerator {
         }
 
         /**
-         * Emits the RESOLVED event at a map-based matched-variant exit path
-         * (event-then-return). The variant map is looked up with the flag value itself,
+         * Emits the RESOLVED event at a map-based matched-variant exit path, after the
+         * variant is constructed and before it is returned, so a throwing constructor
+         * emits nothing. The variant map is looked up with the flag value itself,
          * so a hit means the value equals the matched key and its string form IS the
          * canonical declared key; it serves as both variant and raw value.
          */
@@ -799,8 +826,9 @@ final class ProxyGenerator {
         }
 
         /**
-         * Emits the RESOLVED event at an ordered-dispatch match branch
-         * (event-then-return). A condition or {@code @CloseTo} branch matches a range of
+         * Emits the RESOLVED event at an ordered-dispatch match branch, after the
+         * variant is constructed and before it is returned, so a throwing constructor
+         * emits nothing. A condition or {@code @CloseTo} branch matches a range of
          * raw values, so the variant value is the compile-time constant naming the
          * matched variant, never the raw value; typed shapes pass the primitive raw
          * value, stringified by the notifier only when hooks are registered.
