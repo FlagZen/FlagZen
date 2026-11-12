@@ -27,7 +27,6 @@ import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
-import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
 import javax.tools.FileObject;
 import javax.tools.StandardLocation;
@@ -301,12 +300,13 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
         String qualifiedName = variantElement.getQualifiedName().toString();
-        ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement);
+        // Reported here only for a feature compiled elsewhere: the feature pass reports the
+        // same @Condition otherwise, and reporting it twice would make one mistake read as two.
+        ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement,
+                null, !featureVisible);
         List<VariantModel> variants = buildValueVariantModels(variantAnnotation, featureType,
                 qualifiedName, conditionModel, variantAnnotation.order());
-        // A malformed @Variant contributes nothing. extractConditionModel above still reports
-        // a malformed @Condition: for a cross-module variant that is the only report, and for
-        // a same-module one the feature pass reports it a second time.
+        // A malformed @Variant contributes nothing.
         if (variants == null) {
             return;
         }
@@ -551,21 +551,12 @@ public class FlagZenProcessor extends AbstractProcessor {
         // A Supplier's get() declares no checked exception, so X::new cannot bind to a
         // constructor that declares one.
         for (TypeMirror thrown : noArgConstructor.getThrownTypes()) {
-            if (isChecked(thrown)) {
+            if (validator.isChecked(thrown)) {
                 return "must not declare the checked exception " + thrown + " on its no-arg"
                         + " constructor (catch it there, or wrap it in an unchecked exception)";
             }
         }
         return null;
-    }
-
-    private boolean isChecked(TypeMirror thrown) {
-        Types types = processingEnv.getTypeUtils();
-        TypeMirror runtimeException = processingEnv.getElementUtils()
-                .getTypeElement(RuntimeException.class.getCanonicalName()).asType();
-        TypeMirror error = processingEnv.getElementUtils()
-                .getTypeElement(Error.class.getCanonicalName()).asType();
-        return !types.isSubtype(thrown, runtimeException) && !types.isSubtype(thrown, error);
     }
 
     private void processFeatureElement(Element element, RoundEnvironment roundEnv) {
@@ -1260,7 +1251,8 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
 
-        ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement);
+        ConditionModel conditionModel = extractConditionModel(variantAnnotation, featureType, variantElement,
+                getPackageName(featureElement), true);
         int order = variantAnnotation.order();
 
         // Condition-only variant: no value, just a predicate -- and therefore no variant key
@@ -1333,9 +1325,21 @@ public class FlagZenProcessor extends AbstractProcessor {
         return models;
     }
 
+    /**
+     * Reads a {@code @Variant}'s condition, or returns null when it declares none or declares
+     * a malformed one.
+     *
+     * @param featurePackage the package of the proxy that will construct the predicate, so
+     *                       its accessibility is checked from there; null when no proxy of this
+     *                       compilation will
+     * @param report         whether to report a malformed condition; false when another pass
+     *                       reports the same annotation
+     */
     private ConditionModel extractConditionModel(Variant variantAnnotation,
                                                    FeatureType featureType,
-                                                   Element variantElement) {
+                                                   Element variantElement,
+                                                   String featurePackage,
+                                                   boolean report) {
         Condition condition = variantAnnotation.when();
 
         TypeMirror matchesMirror = extractConditionMatches(condition);
@@ -1347,21 +1351,24 @@ public class FlagZenProcessor extends AbstractProcessor {
                 && !notMatchesMirror.toString().equals(Condition.Sentinel.class.getCanonicalName());
 
         if (hasMatches && hasNotMatches) {
-            processingEnv.getMessager().printMessage(
-                    Diagnostic.Kind.ERROR,
-                    "@Condition: matches and notMatches are mutually exclusive. "
-                            + "Use only one on each @Condition.",
-                    variantElement
-            );
+            if (report) {
+                processingEnv.getMessager().printMessage(
+                        Diagnostic.Kind.ERROR,
+                        "@Condition: matches and notMatches are mutually exclusive. "
+                                + "Use only one on each @Condition.",
+                        variantElement
+                );
+            }
             return null;
         }
 
         TypeMirror predicateMirror = hasMatches ? matchesMirror : hasNotMatches ? notMatchesMirror : null;
         if (predicateMirror != null) {
-            if (!validator.validatePredicateType(predicateMirror, featureType, variantElement)) {
-                return null;
-            }
-            if (!validator.validatePredicateConstructor(predicateMirror, variantElement)) {
+            String problem = validator.predicateProblem(predicateMirror, featureType, featurePackage);
+            if (problem != null) {
+                if (report) {
+                    processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, problem, variantElement);
+                }
                 return null;
             }
         }

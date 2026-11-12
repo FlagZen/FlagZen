@@ -6,11 +6,13 @@ import com.flagzen.Variant;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
+import javax.lang.model.util.Elements;
 import javax.tools.Diagnostic;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,6 +21,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.DoublePredicate;
+import java.util.function.IntPredicate;
+import java.util.function.LongPredicate;
+import java.util.function.Predicate;
 
 /**
  * Validates variant annotations and models during annotation processing.
@@ -487,89 +493,102 @@ class VariantValidator {
         }
     }
 
-    boolean validatePredicateType(TypeMirror predicateMirror, FeatureType featureType,
-                                   Element variantElement) {
-        String expectedInterface = switch (featureType) {
-            case STRING -> "java.util.function.Predicate";
-            case INT -> "java.util.function.IntPredicate";
-            case LONG -> "java.util.function.LongPredicate";
-            case DOUBLE -> "java.util.function.DoublePredicate";
-            case BOOLEAN -> null;
-        };
-        if (expectedInterface == null) {
-            return true;
+    /**
+     * Returns why the feature's generated proxy could not construct this condition predicate
+     * as {@code new P()} and assign it to a field of the feature type's predicate type, or
+     * null when it can.
+     *
+     * <p>Reports nothing, so a caller that sees the same predicate twice -- the feature pass
+     * and the contribution pass in one module -- can report it once.
+     *
+     * @param predicateMirror the class named in {@code matches} or {@code notMatches}
+     * @param featureType     the flag type of the feature the variant targets
+     * @param featurePackage  the package of the feature's generated proxy, or null when no
+     *                        proxy of this compilation will construct the predicate
+     */
+    String predicateProblem(TypeMirror predicateMirror, FeatureType featureType, String featurePackage) {
+        if (!(processingEnv.getTypeUtils().asElement(predicateMirror) instanceof TypeElement predicate)) {
+            return null;
         }
-
-        TypeElement predicateElement = (TypeElement) processingEnv.getTypeUtils()
-                .asElement(predicateMirror);
-        if (predicateElement == null) {
-            return true;
+        String name = "Predicate class " + predicate.getQualifiedName();
+        ElementKind kind = predicate.getKind();
+        if ((kind != ElementKind.CLASS && kind != ElementKind.RECORD)
+                || predicate.getModifiers().contains(Modifier.ABSTRACT)) {
+            return name + " must not be abstract and must have an accessible no-arg constructor.";
         }
-
-        TypeElement expectedElement = processingEnv.getElementUtils()
-                .getTypeElement(expectedInterface);
-        if (expectedElement == null) {
-            return true;
-        }
-
-        TypeMirror expectedRaw = processingEnv.getTypeUtils().erasure(expectedElement.asType());
-        boolean assignable = false;
-        for (TypeMirror iface : predicateElement.getInterfaces()) {
-            TypeMirror erased = processingEnv.getTypeUtils().erasure(iface);
-            if (processingEnv.getTypeUtils().isAssignable(erased, expectedRaw)) {
-                assignable = true;
-                break;
+        for (Element current = predicate; current instanceof TypeElement; current = current.getEnclosingElement()) {
+            if (current.getModifiers().contains(Modifier.PRIVATE)) {
+                return name + " must not be private, nor nested in a private class: the feature's"
+                        + " generated proxy constructs it.";
             }
         }
-
-        if (!assignable) {
-            processingEnv.getMessager().printMessage(
-                    Diagnostic.Kind.ERROR,
-                    "Predicate class " + predicateElement.getSimpleName()
-                            + " must implement " + expectedInterface
-                            + " for feature type " + featureType + ".",
-                    variantElement
-            );
-            return false;
+        if (kind == ElementKind.CLASS && predicate.getEnclosingElement() instanceof TypeElement
+                && !predicate.getModifiers().contains(Modifier.STATIC)) {
+            return name + " must be static: an inner class needs an enclosing instance, and the"
+                    + " feature's generated proxy constructs it with new.";
         }
-        return true;
+        TypeMirror expected = expectedPredicateType(featureType);
+        if (!processingEnv.getTypeUtils().isAssignable(predicateMirror, expected)) {
+            return name + " must implement " + expected + " for feature type " + featureType + ".";
+        }
+        ExecutableElement noArgConstructor = ElementFilter.constructorsIn(predicate.getEnclosedElements())
+                .stream()
+                .filter(c -> c.getParameters().isEmpty() && !c.getModifiers().contains(Modifier.PRIVATE))
+                .findFirst()
+                .orElse(null);
+        if (noArgConstructor == null) {
+            return name + " must have an accessible no-arg constructor.";
+        }
+        for (TypeMirror thrown : noArgConstructor.getThrownTypes()) {
+            if (isChecked(thrown)) {
+                return name + " must not declare the checked exception " + thrown
+                        + " on its no-arg constructor.";
+            }
+        }
+        if (featurePackage != null && !new VariantAccessibility(processingEnv.getElementUtils(), featurePackage)
+                .referenceableFromFeaturePackage(predicate.getQualifiedName().toString())) {
+            return name + " must be accessible from the feature's package " + featurePackage
+                    + ": the feature's generated proxy constructs it. Make the class, every class"
+                    + " enclosing it and its no-arg constructor public, or move it into package "
+                    + featurePackage + ".";
+        }
+        return null;
     }
 
-    boolean validatePredicateConstructor(TypeMirror predicateMirror, Element variantElement) {
-        TypeElement predicateElement = (TypeElement) processingEnv.getTypeUtils()
-                .asElement(predicateMirror);
-        if (predicateElement == null) {
-            return true;
-        }
+    /**
+     * The type of the field the ordered proxy holds a predicate in: {@code Predicate<String>}
+     * or {@code Predicate<Boolean>} for the object-valued types, the primitive specialisation
+     * for the numeric ones. A predicate is valid exactly when it is assignable to it.
+     */
+    private TypeMirror expectedPredicateType(FeatureType featureType) {
+        Elements elements = processingEnv.getElementUtils();
+        return switch (featureType) {
+            case INT -> elements.getTypeElement(IntPredicate.class.getCanonicalName()).asType();
+            case LONG -> elements.getTypeElement(LongPredicate.class.getCanonicalName()).asType();
+            case DOUBLE -> elements.getTypeElement(DoublePredicate.class.getCanonicalName()).asType();
+            case BOOLEAN -> predicateOf(Boolean.class);
+            case STRING -> predicateOf(String.class);
+        };
+    }
 
-        if (predicateElement.getModifiers().contains(Modifier.ABSTRACT)) {
-            processingEnv.getMessager().printMessage(
-                    Diagnostic.Kind.ERROR,
-                    "Predicate class " + predicateElement.getSimpleName()
-                            + " must not be abstract and must have an accessible no-arg constructor.",
-                    variantElement
-            );
-            return false;
-        }
+    private TypeMirror predicateOf(Class<?> argument) {
+        Elements elements = processingEnv.getElementUtils();
+        return processingEnv.getTypeUtils().getDeclaredType(
+                elements.getTypeElement(Predicate.class.getCanonicalName()),
+                elements.getTypeElement(argument.getCanonicalName()).asType());
+    }
 
-        List<ExecutableElement> constructors = ElementFilter.constructorsIn(
-                predicateElement.getEnclosedElements());
-
-        boolean hasNoArgConstructor = constructors.isEmpty()
-                || constructors.stream().anyMatch(c ->
-                        c.getParameters().isEmpty()
-                        && !c.getModifiers().contains(Modifier.PRIVATE));
-
-        if (!hasNoArgConstructor) {
-            processingEnv.getMessager().printMessage(
-                    Diagnostic.Kind.ERROR,
-                    "Predicate class " + predicateElement.getSimpleName()
-                            + " must have an accessible no-arg constructor.",
-                    variantElement
-            );
-            return false;
-        }
-        return true;
+    /**
+     * Returns whether a thrown type is a checked exception: neither a
+     * {@link RuntimeException} nor an {@link Error}. A generated {@code X::new} or
+     * {@code new X()} cannot call a constructor that declares one.
+     */
+    boolean isChecked(TypeMirror thrown) {
+        Elements elements = processingEnv.getElementUtils();
+        TypeMirror runtimeException = elements.getTypeElement(RuntimeException.class.getCanonicalName()).asType();
+        TypeMirror error = elements.getTypeElement(Error.class.getCanonicalName()).asType();
+        return !processingEnv.getTypeUtils().isSubtype(thrown, runtimeException)
+                && !processingEnv.getTypeUtils().isSubtype(thrown, error);
     }
 
     private boolean checkMismatch(String correctAttrName,
