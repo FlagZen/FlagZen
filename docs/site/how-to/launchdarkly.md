@@ -102,7 +102,7 @@ The adapter uses LaunchDarkly's evaluation reason to detect absent flags:
 | `ERROR` (flag not found, malformed, etc.) | Empty | Evaluation failed |
 | `PREREQUISITE_FAILED` | Off-variation value returned | LaunchDarkly serves the off variation when a prerequisite fails. Empty only when no variation index is served |
 
-This means a flag that is turned OFF in LaunchDarkly still returns a value (the configured off-variation), which FlagZen dispatches on normally. The same holds when a prerequisite fails: the provider decides, and a value it deliberately serves counts as present. FlagZen's fallback applies only when LaunchDarkly has no value.
+This means a flag that is turned OFF in LaunchDarkly still returns a value (the configured off-variation), which FlagZen dispatches on normally. The same holds when a prerequisite fails: the provider decides, and a value it deliberately serves counts as present. FlagZen's fallback applies only when LaunchDarkly has no value. A flag that serves JSON `null` has no string value, so `getString` returns empty and FlagZen's fallback applies.
 
 ## Result
 

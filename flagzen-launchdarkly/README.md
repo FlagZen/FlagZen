@@ -50,6 +50,8 @@ The adapter uses LaunchDarkly's evaluation reason to detect absent flags (ADR-02
 | `PREREQUISITE_FAILED` | Off-variation value returned (empty only when no variation index is served) |
 | `ERROR` | Empty |
 
+A flag that serves JSON `null` has no string value: `getString` returns empty.
+
 ## API Overview
 
 | Type | Description |

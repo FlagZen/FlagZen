@@ -384,6 +384,18 @@ class LaunchDarklyFlagProviderTest {
     // -- Default-value (no variation) detection --
 
     @Test
+    void treatsJsonNullServedForStringAsAbsent() {
+        LDClientInterface client = mock(LDClientInterface.class);
+        // The real SDK returns a null value with a real variation index when a flag serves JSON null.
+        EvaluationDetail<String> jsonNull = EvaluationDetail.fromValue(null, 0, EvaluationReason.fallthrough());
+        when(client.stringVariationDetail(anyString(), any(LDContext.class), anyString())).thenReturn(jsonNull);
+        FlagProvider provider = LaunchDarklyFlagProvider.create(client);
+
+        assertThat(provider.getString("flag")).isEmpty();
+        assertThat(provider.getString("flag", EvaluationContext.builder().targetingKey("u").build())).isEmpty();
+    }
+
+    @Test
     void treatsOffFlagWithoutOffVariationAsAbsentForString() {
         LDClientInterface client = mock(LDClientInterface.class);
         when(client.stringVariationDetail(anyString(), any(LDContext.class), anyString()))

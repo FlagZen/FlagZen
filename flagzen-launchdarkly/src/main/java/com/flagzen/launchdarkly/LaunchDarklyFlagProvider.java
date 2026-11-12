@@ -32,6 +32,8 @@ import java.util.OptionalLong;
  *   <li>{@code FALLTHROUGH}, {@code TARGET_MATCH}, {@code RULE_MATCH} — resolved value</li>
  * </ul>
  *
+ * <p>A flag that serves JSON {@code null} has no string value: {@code getString} returns empty.
+ *
  * <p>Usage:
  * <pre>{@code
  * LDClient ldClient = new LDClient("sdk-key");
@@ -64,7 +66,7 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
     @Override
     public Optional<String> getString(String key) {
         EvaluationDetail<String> detail = client.stringVariationDetail(key, ANONYMOUS_CONTEXT, "");
-        return isAbsent(detail) ? Optional.empty() : Optional.of(detail.getValue());
+        return isAbsent(detail) ? Optional.empty() : stringValue(detail);
     }
 
     @Override
@@ -95,7 +97,7 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
     public Optional<String> getString(String key, EvaluationContext context) {
         LDContext ldContext = EvaluationContextMapper.toLDContext(context);
         EvaluationDetail<String> detail = client.stringVariationDetail(key, ldContext, "");
-        return isAbsent(detail) ? Optional.empty() : Optional.of(detail.getValue());
+        return isAbsent(detail) ? Optional.empty() : stringValue(detail);
     }
 
     @Override
@@ -152,6 +154,11 @@ public final class LaunchDarklyFlagProvider implements FlagProvider {
             return OptionalLong.empty();
         }
         return OptionalLong.of(detail.getValue().longValue());
+    }
+
+    /** A flag serving JSON null has a variation but no string: absent, never an empty string. */
+    private Optional<String> stringValue(EvaluationDetail<String> detail) {
+        return Optional.ofNullable(detail.getValue());
     }
 
     private boolean isAbsent(EvaluationDetail<?> detail) {
