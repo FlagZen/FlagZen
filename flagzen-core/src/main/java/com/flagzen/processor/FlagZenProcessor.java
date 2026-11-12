@@ -57,11 +57,25 @@ public class FlagZenProcessor extends AbstractProcessor {
     private final List<String> contributionClassNames = new ArrayList<>();
     private final List<String> defaultContributionClassNames = new ArrayList<>();
     /**
-     * The variant classes of the current round that cannot be constructed through a generated
-     * {@code X::new}. Each is reported once, up front, and then skipped by every pass, so the
-     * author meets one error on their class instead of javac errors inside generated files.
+     * The qualified names of the variant classes, across rounds, that cannot be constructed
+     * through a generated {@code X::new}. Each is reported once, in the round it appears, and
+     * then skipped by every pass, so the author meets one error on their class instead of
+     * javac errors inside generated files. Names rather than elements, because an element
+     * must not be carried from one round into the next.
      */
-    private Set<Element> rejectedVariantClasses = Set.of();
+    private final Set<String> rejectedVariantClassNames = new LinkedHashSet<>();
+    /**
+     * Every FlagZen-annotated type seen so far, by annotation, as qualified names in the
+     * order they appeared. The feature pass reads its variants and defaults from here rather
+     * than from one round, so a variant another processor generates in a later round counts.
+     */
+    private final Map<Class<? extends Annotation>, Set<String>> seenAnnotatedTypes = new LinkedHashMap<>();
+    /** Features seen but not yet generated: generation waits until no new variant can appear. */
+    private final Set<String> pendingFeatures = new LinkedHashSet<>();
+    /** Pending features whose variant-independent, map-based proxy is already written. */
+    private final Set<String> featuresWithEarlyProxy = new LinkedHashSet<>();
+    /** Whether this round wrote a contribution, which guarantees javac a further round. */
+    private boolean contributionWrittenThisRound;
     /** Generated contribution class name to the (class, feature) pair that owns it, across rounds. */
     private final Map<String, String> generatedNameOwners = new LinkedHashMap<>();
     /** Generated proxy class name to the feature that owns it, across rounds. */
@@ -93,22 +107,158 @@ public class FlagZenProcessor extends AbstractProcessor {
         return SourceVersion.latestSupported();
     }
 
+    /**
+     * The FlagZen annotations the processor tracks across rounds: everything it claims.
+     */
+    private static final List<Class<? extends Annotation>> TRACKED_ANNOTATIONS = List.of(
+            Feature.class, Variant.class, Variants.class, DefaultVariant.class,
+            WhenTrue.class, WhenTrues.class, WhenFalse.class, WhenFalses.class);
+
+    /**
+     * A source of annotated elements: one round's, or every round's so far.
+     */
+    @FunctionalInterface
+    private interface AnnotatedElements {
+        Set<? extends Element> annotatedWith(Class<? extends Annotation> annotation);
+    }
+
+    /**
+     * Processes one round.
+     *
+     * <p>Diagnostics and contributions are per element, so they are made in the round each
+     * element appears. A feature's proxy and metadata are not: they bake in every variant
+     * of the feature, and another processor may generate one in a later round. So a feature
+     * is generated only in the first round that brings no new FlagZen-annotated type --
+     * normally the round after the sources, which the contributions generated from them
+     * start.
+     *
+     * <p>Waiting needs a further round, and javac runs one only when a round writes a
+     * source file. A round that brings new types but writes no contribution -- a module that
+     * publishes features and no variant -- therefore writes each pending feature's proxy at
+     * once: with no variant known it is the map-based proxy, which bakes no variant. The
+     * metadata still waits for the later round. Nothing is ever written in the final round,
+     * where javac warns that a generated file will not be processed.
+     */
     @Override
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
+        if (!roundEnv.processingOver() && recordRound(roundEnv)) {
+            contributionWrittenThisRound = false;
+            rejectUnconstructibleVariantClasses(roundEnv).forEach(element ->
+                    rejectedVariantClassNames.add(qualifiedName(element)));
+            reportVariantsWithoutFeatureTarget(roundEnv);
+            for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
+                if (element.getKind() != ElementKind.INTERFACE) {
+                    processingEnv.getMessager().printMessage(
+                            Diagnostic.Kind.ERROR,
+                            "@Feature can only be applied to interfaces",
+                            element
+                    );
+                } else {
+                    pendingFeatures.add(qualifiedName(element));
+                }
+            }
+            processContributions(roundEnv);
+            if (contributionWrittenThisRound || writeEarlyProxies()) {
+                return true;
+            }
+        }
+
+        List<String> features = new ArrayList<>(pendingFeatures);
+        pendingFeatures.clear();
+        for (String feature : features) {
+            TypeElement featureElement = processingEnv.getElementUtils().getTypeElement(feature);
+            if (featureElement != null) {
+                processFeatureElement(featureElement, this::seenAnnotated, featuresWithEarlyProxy.remove(feature));
+            }
+        }
+
         if (roundEnv.processingOver()) {
             writeServiceFile();
             writeContributionServiceFile();
             writeDefaultContributionServiceFile();
-            return true;
         }
-
-        rejectedVariantClasses = rejectUnconstructibleVariantClasses(roundEnv);
-        reportVariantsWithoutFeatureTarget(roundEnv);
-        for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
-            processFeatureElement(element, roundEnv);
-        }
-        processContributions(roundEnv);
         return true;
+    }
+
+    /**
+     * Writes the map-based proxy of every pending feature that has none yet, so javac runs
+     * the further round the feature's metadata waits for.
+     *
+     * <p>Only the checks the proxy itself depends on run here; the rest run once, when the
+     * metadata is generated. A feature failing one is left to that pass to report.
+     *
+     * @return true when at least one proxy was written
+     */
+    private boolean writeEarlyProxies() {
+        boolean written = false;
+        for (String name : new ArrayList<>(pendingFeatures)) {
+            TypeElement featureElement = processingEnv.getElementUtils().getTypeElement(name);
+            if (featureElement == null || featuresWithEarlyProxy.contains(name)
+                    || privateOrInPrivateClass(featureElement) || !featureElement.getTypeParameters().isEmpty()) {
+                continue;
+            }
+            Feature feature = featureElement.getAnnotation(Feature.class);
+            FeatureModel model = new FeatureModel(getPackageName(featureElement), nameInPackage(featureElement),
+                    feature.value(), feature.fallback(), feature.type(),
+                    MethodModel.collect(featureElement, processingEnv.getElementUtils(), processingEnv.getTypeUtils()),
+                    List.of(), null);
+            if (proxyNameClaimedByAnotherFeature(model, featureElement)) {
+                pendingFeatures.remove(name);
+                continue;
+            }
+            try {
+                proxyGenerator.generateProxy(model, new ClassNames(processingEnv.getElementUtils()))
+                        .writeTo(processingEnv.getFiler());
+                featuresWithEarlyProxy.add(name);
+                written = true;
+            } catch (IOException e) {
+                processingEnv.getMessager().printMessage(
+                        Diagnostic.Kind.ERROR, "Failed to generate proxy: " + e.getMessage(), featureElement);
+                pendingFeatures.remove(name);
+            }
+        }
+        return written;
+    }
+
+    /**
+     * Records this round's FlagZen-annotated types.
+     *
+     * @return true when the round brought at least one
+     */
+    private boolean recordRound(RoundEnvironment roundEnv) {
+        boolean any = false;
+        for (Class<? extends Annotation> annotation : TRACKED_ANNOTATIONS) {
+            for (Element element : roundEnv.getElementsAnnotatedWith(annotation)) {
+                seenAnnotatedTypes.computeIfAbsent(annotation, a -> new LinkedHashSet<>())
+                        .add(qualifiedName(element));
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /**
+     * Every type annotated with {@code annotation} in any round so far, resolved afresh in
+     * the current round.
+     */
+    private Set<TypeElement> seenAnnotated(Class<? extends Annotation> annotation) {
+        Set<TypeElement> resolved = new LinkedHashSet<>();
+        for (String name : seenAnnotatedTypes.getOrDefault(annotation, Set.of())) {
+            TypeElement element = processingEnv.getElementUtils().getTypeElement(name);
+            if (element != null) {
+                resolved.add(element);
+            }
+        }
+        return resolved;
+    }
+
+    /** Every FlagZen annotation targets a type, so each annotated element is a type. */
+    private static String qualifiedName(Element element) {
+        return ((TypeElement) element).getQualifiedName().toString();
+    }
+
+    private boolean isRejected(Element element) {
+        return rejectedVariantClassNames.contains(qualifiedName(element));
     }
 
     /**
@@ -126,12 +276,9 @@ public class FlagZenProcessor extends AbstractProcessor {
         // target is in this set was also collected by the feature pass above and baked into
         // that feature's proxy; one outside it reaches the feature only as a compiled jar,
         // and an ordered proxy there can never evaluate it.
-        Set<String> featuresCompiledHere = new LinkedHashSet<>();
-        for (Element element : roundEnv.getElementsAnnotatedWith(Feature.class)) {
-            if (element instanceof TypeElement featureElement) {
-                featuresCompiledHere.add(featureElement.getQualifiedName().toString());
-            }
-        }
+        // A feature generated in an earlier round is not among them: its proxy can no
+        // longer bake a variant that arrives now.
+        Set<String> featuresCompiledHere = new LinkedHashSet<>(pendingFeatures);
         for (Element element : roundEnv.getElementsAnnotatedWith(Variant.class)) {
             collectContribution(element, element.getAnnotation(Variant.class),
                     featuresCompiledHere, contributions);
@@ -191,7 +338,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                                           Set<String> featuresCompiledHere,
                                           Map<String, ContributionGenerator.ContributionModel> contributions) {
         TypeElement variantElement = asContributingClass(element);
-        if (variantElement == null || rejectedVariantClasses.contains(element)) {
+        if (variantElement == null || isRejected(element)) {
             return;
         }
         TypeElement featureElement = resolveSugarTarget(declaredTarget, variantElement);
@@ -273,7 +420,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                                      Set<String> featuresCompiledHere,
                                      Map<String, ContributionGenerator.ContributionModel> contributions) {
         TypeElement variantElement = asContributingClass(element);
-        if (variantElement == null || rejectedVariantClasses.contains(element)) {
+        if (variantElement == null || isRejected(element)) {
             return;
         }
         TypeElement featureElement = resolveContributionTarget(variantAnnotation, variantElement);
@@ -419,6 +566,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         try {
             contributionGenerator.generateContribution(model).writeTo(processingEnv.getFiler());
             contributionClassNames.add(model.qualifiedContributionClassName());
+            contributionWrittenThisRound = true;
         } catch (IOException e) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
@@ -541,7 +689,7 @@ public class FlagZenProcessor extends AbstractProcessor {
     }
 
     private void reportMissingFeatureTarget(Element element, String annotationName) {
-        if (rejectedVariantClasses.contains(element)) {
+        if (isRejected(element)) {
             return;
         }
         String featureName = "<Feature>";
@@ -601,17 +749,15 @@ public class FlagZenProcessor extends AbstractProcessor {
         return null;
     }
 
-    private void processFeatureElement(Element element, RoundEnvironment roundEnv) {
-        if (element.getKind() != ElementKind.INTERFACE) {
-            processingEnv.getMessager().printMessage(
-                    Diagnostic.Kind.ERROR,
-                    "@Feature can only be applied to interfaces",
-                    element
-            );
-            return;
-        }
-
-        TypeElement featureElement = (TypeElement) element;
+    /**
+     * Validates one feature against every variant seen so far and generates its proxy and
+     * metadata.
+     *
+     * @param earlyProxy whether its map-based proxy was already written, so only the
+     *                   metadata is generated now
+     */
+    private void processFeatureElement(TypeElement featureElement, AnnotatedElements annotated,
+                                       boolean earlyProxy) {
         Feature featureAnnotation = featureElement.getAnnotation(Feature.class);
 
         // The generated proxy and metadata live in the feature's package and name the
@@ -652,14 +798,14 @@ public class FlagZenProcessor extends AbstractProcessor {
         List<MethodModel> methods = MethodModel.collect(featureElement,
                 processingEnv.getElementUtils(), processingEnv.getTypeUtils());
 
-        List<VariantModel> variants = collectVariants(roundEnv, featureElement, featureType);
+        List<VariantModel> variants = collectVariants(annotated, featureElement, featureType);
         if (validator.hasDuplicateVariantValues(variants, flagKey, featureElement)) {
             return;
         }
         if (featureType == FeatureType.DOUBLE && validator.hasOverlappingCloseToRanges(variants, featureElement)) {
             return;
         }
-        String defaultVariantClassName = findDefaultVariant(roundEnv, featureElement);
+        String defaultVariantClassName = findDefaultVariant(annotated, featureElement);
         if (defaultVariantClassName != null && defaultInaccessibleToMetadata(defaultVariantClassName, featureElement)) {
             return;
         }
@@ -763,7 +909,19 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
 
-        generateCode(model, featureElement);
+        if (earlyProxy && model.hasOrderedDispatch()) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "Feature \"" + flagKey + "\" (" + interfaceName + ") gained a variant with order or a"
+                            + " condition in a later annotation-processing round, after its value-dispatched"
+                            + " proxy was generated: no variant was known in the round the feature appeared."
+                            + " Declare one of the feature's ordered variants, or its @DefaultVariant, in the"
+                            + " same round as the feature.",
+                    featureElement);
+            return;
+        }
+
+        generateCode(model, featureElement, !earlyProxy);
     }
 
     /**
@@ -830,11 +988,13 @@ public class FlagZenProcessor extends AbstractProcessor {
         return !reported.isEmpty();
     }
 
-    private void generateCode(FeatureModel model, TypeElement featureElement) {
+    private void generateCode(FeatureModel model, TypeElement featureElement, boolean withProxy) {
         try {
             ClassNames classNames = new ClassNames(processingEnv.getElementUtils());
-            proxyGenerator.generateProxy(model, classNames)
-                    .writeTo(processingEnv.getFiler());
+            if (withProxy) {
+                proxyGenerator.generateProxy(model, classNames)
+                        .writeTo(processingEnv.getFiler());
+            }
             // Effective accessibility is built HERE, where the processing environment holds
             // the variant types and their modifiers, and handed to the generator as an
             // input. No generator re-derives the rule.
@@ -933,14 +1093,14 @@ public class FlagZenProcessor extends AbstractProcessor {
      * {@code reportNonFeatureTargets} is set, so the two passes that resolve pairs report it
      * once between them.
      *
-     * @param roundEnv the current round
+     * @param annotated the annotated elements to resolve: one round's, or every round's
      * @return the resolved pairs, in annotated-element order
      */
-    private List<DefaultVariantPair> resolveDefaultVariantPairs(RoundEnvironment roundEnv,
+    private List<DefaultVariantPair> resolveDefaultVariantPairs(AnnotatedElements annotated,
                                                                  boolean reportNonFeatureTargets) {
         List<DefaultVariantPair> pairs = new ArrayList<>();
-        for (Element element : roundEnv.getElementsAnnotatedWith(DefaultVariant.class)) {
-            if (rejectedVariantClasses.contains(element)) {
+        for (Element element : annotated.annotatedWith(DefaultVariant.class)) {
+            if (isRejected(element)) {
                 continue;
             }
             TypeMirror targetFeature = extractDefaultVariantOf(element.getAnnotation(DefaultVariant.class));
@@ -979,7 +1139,7 @@ public class FlagZenProcessor extends AbstractProcessor {
      */
     private void processDefaultContributions(RoundEnvironment roundEnv, Set<String> featuresCompiledHere) {
         Map<String, ContributionGenerator.DefaultContributionModel> models = new LinkedHashMap<>();
-        for (DefaultVariantPair pair : resolveDefaultVariantPairs(roundEnv, true)) {
+        for (DefaultVariantPair pair : resolveDefaultVariantPairs(roundEnv::getElementsAnnotatedWith, true)) {
             TypeElement defaultElement = pair.defaultElement();
             TypeElement featureElement = pair.featureElement();
             if (!implementsInterface(defaultElement, featureElement)) {
@@ -1014,6 +1174,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         try {
             contributionGenerator.generateDefaultContribution(model).writeTo(processingEnv.getFiler());
             defaultContributionClassNames.add(model.qualifiedContributionClassName());
+            contributionWrittenThisRound = true;
         } catch (IOException e) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
@@ -1080,8 +1241,8 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
     }
 
-    private String findDefaultVariant(RoundEnvironment roundEnv, TypeElement featureElement) {
-        for (DefaultVariantPair pair : resolveDefaultVariantPairs(roundEnv, false)) {
+    private String findDefaultVariant(AnnotatedElements annotated, TypeElement featureElement) {
+        for (DefaultVariantPair pair : resolveDefaultVariantPairs(annotated, false)) {
             if (!pair.featureElement().equals(featureElement)) {
                 continue;
             }
@@ -1134,16 +1295,16 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
     }
 
-    private List<VariantModel> collectVariants(RoundEnvironment roundEnv, TypeElement featureElement,
+    private List<VariantModel> collectVariants(AnnotatedElements annotated, TypeElement featureElement,
                                                 FeatureType featureType) {
         List<VariantModel> variants = new ArrayList<>();
 
-        for (Element element : roundEnv.getElementsAnnotatedWith(Variant.class)) {
+        for (Element element : annotated.annotatedWith(Variant.class)) {
             processVariantAnnotation(element, element.getAnnotation(Variant.class), featureElement,
                     featureType, variants);
         }
 
-        for (Element element : roundEnv.getElementsAnnotatedWith(Variants.class)) {
+        for (Element element : annotated.annotatedWith(Variants.class)) {
             Variants container = element.getAnnotation(Variants.class);
             for (Variant variantAnnotation : container.value()) {
                 processVariantAnnotation(element, variantAnnotation, featureElement,
@@ -1151,32 +1312,32 @@ public class FlagZenProcessor extends AbstractProcessor {
             }
         }
 
-        collectWhenTrueVariants(roundEnv, featureElement, variants);
-        collectWhenFalseVariants(roundEnv, featureElement, variants);
+        collectWhenTrueVariants(annotated, featureElement, variants);
+        collectWhenFalseVariants(annotated, featureElement, variants);
 
         return variants;
     }
 
-    private void collectWhenTrueVariants(RoundEnvironment roundEnv, TypeElement featureElement,
+    private void collectWhenTrueVariants(AnnotatedElements annotated, TypeElement featureElement,
                                           List<VariantModel> variants) {
-        for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrue.class)) {
+        for (Element element : annotated.annotatedWith(WhenTrue.class)) {
             processBooleanVariant(element, extractWhenTrueOf(element.getAnnotation(WhenTrue.class)), true,
                     featureElement, variants);
         }
-        for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrues.class)) {
+        for (Element element : annotated.annotatedWith(WhenTrues.class)) {
             for (WhenTrue annotation : element.getAnnotation(WhenTrues.class).value()) {
                 processBooleanVariant(element, extractWhenTrueOf(annotation), true, featureElement, variants);
             }
         }
     }
 
-    private void collectWhenFalseVariants(RoundEnvironment roundEnv, TypeElement featureElement,
+    private void collectWhenFalseVariants(AnnotatedElements annotated, TypeElement featureElement,
                                            List<VariantModel> variants) {
-        for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalse.class)) {
+        for (Element element : annotated.annotatedWith(WhenFalse.class)) {
             processBooleanVariant(element, extractWhenFalseOf(element.getAnnotation(WhenFalse.class)), false,
                     featureElement, variants);
         }
-        for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalses.class)) {
+        for (Element element : annotated.annotatedWith(WhenFalses.class)) {
             for (WhenFalse annotation : element.getAnnotation(WhenFalses.class).value()) {
                 processBooleanVariant(element, extractWhenFalseOf(annotation), false, featureElement, variants);
             }
@@ -1191,7 +1352,7 @@ public class FlagZenProcessor extends AbstractProcessor {
     private void processBooleanVariant(Element element, TypeMirror declaredTarget, boolean booleanValue,
                                         TypeElement featureElement, List<VariantModel> variants) {
         TypeElement candidate = asContributingClass(element);
-        if (candidate == null || rejectedVariantClasses.contains(element)) {
+        if (candidate == null || isRejected(element)) {
             return;
         }
         TypeElement targetElement = resolveSugarTarget(declaredTarget, candidate);
@@ -1269,7 +1430,7 @@ public class FlagZenProcessor extends AbstractProcessor {
     private void processVariantAnnotation(Element element, Variant variantAnnotation,
                                           TypeElement featureElement, FeatureType featureType,
                                           List<VariantModel> variants) {
-        if (rejectedVariantClasses.contains(element)) {
+        if (isRejected(element)) {
             return;
         }
         TypeMirror targetFeature = extractVariantOf(variantAnnotation);
