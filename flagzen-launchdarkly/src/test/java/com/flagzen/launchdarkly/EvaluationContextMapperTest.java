@@ -51,7 +51,7 @@ class EvaluationContextMapperTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"key", "kind", "anonymous"})
+    @ValueSource(strings = {"key", "kind", "anonymous", "_meta"})
     void rejectsReservedAttributeNamesInsteadOfOverridingBuiltInFields(String reserved) {
         EvaluationContext context = EvaluationContext.builder()
                 .targetingKey("user-1")

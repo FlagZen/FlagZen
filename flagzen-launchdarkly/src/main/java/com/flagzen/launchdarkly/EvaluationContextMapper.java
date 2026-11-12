@@ -17,17 +17,18 @@ import java.util.logging.Logger;
  * {@link Long}, {@link Double}. Null values are skipped silently.
  * Unsupported types are skipped with a warning log.
  *
- * <p>The attribute names {@code key}, {@code kind} and {@code anonymous} are reserved: the
- * LaunchDarkly SDK treats them as built-in context fields, so setting them as attributes would
- * silently replace the targeting key, the context kind or the anonymous flag. The mapper
- * rejects them with an {@link IllegalArgumentException}. {@code name} is not reserved; FlagZen
+ * <p>The attribute names {@code key}, {@code kind}, {@code anonymous} and {@code _meta} are
+ * reserved: the LaunchDarkly SDK treats them as built-in context fields, so setting them as
+ * attributes would silently replace the targeting key, the context kind or the anonymous flag,
+ * or, for {@code _meta}, be dropped. The mapper rejects them with an
+ * {@link IllegalArgumentException}. {@code name} is not reserved; FlagZen
  * does not set it, so it stays an ordinary attribute.
  */
 final class EvaluationContextMapper {
 
     private static final Logger LOGGER = Logger.getLogger(EvaluationContextMapper.class.getName());
 
-    private static final Set<String> RESERVED_ATTRIBUTES = Set.of("key", "kind", "anonymous");
+    private static final Set<String> RESERVED_ATTRIBUTES = Set.of("key", "kind", "anonymous", "_meta");
 
     private EvaluationContextMapper() {
     }
@@ -40,8 +41,8 @@ final class EvaluationContextMapper {
      *
      * @param context the FlagZen evaluation context, must not be null
      * @return an {@link LDContext} with mapped targeting key and attributes
-     * @throws IllegalArgumentException if an attribute is named {@code key}, {@code kind}
-     *                                  or {@code anonymous}
+     * @throws IllegalArgumentException if an attribute is named {@code key}, {@code kind},
+     *                                  {@code anonymous} or {@code _meta}
      */
     static LDContext toLDContext(EvaluationContext context) {
         String targetingKey = context.targetingKey();
@@ -59,8 +60,8 @@ final class EvaluationContextMapper {
     private static void addAttribute(ContextBuilder builder, String key, Object value) {
         if (RESERVED_ATTRIBUTES.contains(key)) {
             throw new IllegalArgumentException("Attribute name '" + key
-                    + "' is reserved by LaunchDarkly (it would override a built-in context field);"
-                    + " choose another name. Reserved names: key, kind, anonymous.");
+                    + "' is reserved by LaunchDarkly (it is a built-in context field);"
+                    + " choose another name. Reserved names: key, kind, anonymous, _meta.");
         }
         if (value == null) {
             return;
