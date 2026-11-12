@@ -37,6 +37,8 @@ Optional<String> value = provider.getString("checkout-flow", context);
 
 The adapter maps FlagZen `EvaluationContext` to a single-kind `LDContext`. When no context is provided, a shared anonymous `LDContext` is used.
 
+The attribute names `key`, `kind` and `anonymous` are reserved: LaunchDarkly treats them as built-in context fields, so the adapter throws `IllegalArgumentException` instead of letting them override the targeting key, kind or anonymous flag. Rename the attribute. `name` is allowed and becomes the context name.
+
 ## Absence Detection
 
 The adapter uses LaunchDarkly's evaluation reason to detect absent flags (ADR-021):

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -15,6 +16,7 @@ import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests {@link EvaluationContextMapper} attribute type mapping and edge cases.
@@ -46,6 +48,39 @@ class EvaluationContextMapperTest {
 
         assertThat(ldContext.isAnonymous()).isTrue();
         assertThat(ldContext.getKey()).isEqualTo("anonymous");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"key", "kind", "anonymous"})
+    void rejectsReservedAttributeNamesInsteadOfOverridingBuiltInFields(String reserved) {
+        EvaluationContext context = EvaluationContext.builder()
+                .targetingKey("user-1")
+                .attribute(reserved, "x")
+                .build();
+
+        assertThatThrownBy(() -> EvaluationContextMapper.toLDContext(context))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("'" + reserved + "'");
+    }
+
+    @Test
+    void rejectsReservedAttributeNameEvenWhenValueIsUnsupportedOrNull() {
+        EvaluationContext context = EvaluationContext.builder()
+                .attribute("key", new Object())
+                .build();
+
+        assertThatThrownBy(() -> EvaluationContextMapper.toLDContext(context))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void keepsNameAsOrdinaryAttribute() {
+        EvaluationContext context = EvaluationContext.builder()
+                .targetingKey("user-1")
+                .attribute("name", "Ada")
+                .build();
+
+        assertThat(EvaluationContextMapper.toLDContext(context).getName()).isEqualTo("Ada");
     }
 
     static Stream<Arguments> supportedAttributeTypeCases() {

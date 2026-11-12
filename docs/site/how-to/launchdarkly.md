@@ -59,6 +59,8 @@ Optional<String> value = provider.getString("checkout-flow", context);
 
 The adapter maps the targeting key to the `LDContext` key and attributes to custom `LDValue` fields. It supports `String`, `Boolean`, `Integer`, `Long` and `Double` attribute values and skips other types with a warning. When no context is provided, an anonymous `LDContext` is used.
 
+The attribute names `key`, `kind` and `anonymous` are reserved. LaunchDarkly treats them as built-in context fields, so the adapter throws `IllegalArgumentException` naming the attribute instead of letting it override the targeting key, kind or anonymous flag. Rename the attribute. `name` is allowed and becomes the context name.
+
 ### 5. Use typed flag resolution (optional)
 
 The adapter delegates to LaunchDarkly's native typed methods, avoiding string round-tripping:
