@@ -97,6 +97,36 @@ class ContributionNameCollisionTest {
     }
 
     @Test
+    void oneClassContributingToTwoFeaturesWithTheSameSimpleNameDispatchesBoth() {
+        Compilation api = compile(
+                source("a.Flags", """
+                        package a;
+                        import com.flagzen.Feature;
+                        @Feature("a-flags") public interface Flags { String a(); }
+                        """),
+                source("b.Flags", """
+                        package b;
+                        import com.flagzen.Feature;
+                        @Feature("b-flags") public interface Flags { String b(); }
+                        """));
+        Compilation compilation = DispatchHarness.compileAgainst(api,
+                source("impl.Both", """
+                        package impl;
+                        import com.flagzen.Variant;
+                        @Variant(value = "x", of = a.Flags.class)
+                        @Variant(value = "y", of = b.Flags.class)
+                        public class Both implements a.Flags, b.Flags {
+                            public String a() { return "both-a"; }
+                            public String b() { return "both-b"; }
+                        }
+                        """));
+
+        DispatchHarness harness = DispatchHarness.of(api, compilation);
+        assertThat(harness.dispatch("a.Flags", "a", "x")).isEqualTo("both-a");
+        assertThat(harness.dispatch("b.Flags", "b", "y")).isEqualTo("both-b");
+    }
+
+    @Test
     void namesWithoutUnderscoresKeepTheirGeneratedName() {
         Compilation compilation = compile(FEATURE_F,
                 source("p.Outer", """
@@ -109,7 +139,7 @@ class ContributionNameCollisionTest {
                         """));
 
         assertThat(compilation).succeeded();
-        assertThat(compilation).generatedSourceFile("p.Outer_Inner_F_FlagZenContribution");
+        assertThat(compilation).generatedSourceFile("p.Outer_Inner_p_F_FlagZenContribution");
     }
 
     @Test

@@ -65,14 +65,14 @@ class ContributionGenerationTest {
 
         assertThat(compilation).succeeded();
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.FastCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.FastCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .containsMatch("Map\\.entry\\(\"STREAMLINED\", \\(Supplier<CheckoutFlow>\\) FastCheckout::new\\),\\s+"
                         + "Map\\.entry\\(\"EXPRESS\", \\(Supplier<CheckoutFlow>\\) FastCheckout::new\\)\\)");
         assertThat(compilation)
                 .generatedFile(StandardLocation.CLASS_OUTPUT, SERVICE_FILE)
                 .contentsAsUtf8String()
-                .isEqualTo("com.example.impl.FastCheckout_CheckoutFlow_FlagZenContribution\n");
+                .isEqualTo("com.example.impl.FastCheckout_com_example_api_CheckoutFlow_FlagZenContribution\n");
     }
 
     @Test
@@ -97,7 +97,7 @@ class ContributionGenerationTest {
         assertThat(compilation)
                 .generatedFile(StandardLocation.CLASS_OUTPUT, SERVICE_FILE)
                 .contentsAsUtf8String()
-                .isEqualTo("com.example.impl.RecordCheckout_CheckoutFlow_FlagZenContribution\n");
+                .isEqualTo("com.example.impl.RecordCheckout_com_example_api_CheckoutFlow_FlagZenContribution\n");
     }
 
     @Test
@@ -108,11 +108,11 @@ class ContributionGenerationTest {
 
         assertThat(compilation).succeeded();
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.PlainCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.PlainCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .containsMatch("featureVisibleAtCompileTime\\(\\) \\{\\s+return true;");
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.PlainCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.PlainCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return false;");
     }
@@ -125,7 +125,7 @@ class ContributionGenerationTest {
                         variant("FirstCheckout", "@Variant(value = \"FIRST\", of = CheckoutFlow.class, order = 1)"));
 
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.FirstCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.FirstCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
     }
@@ -137,11 +137,11 @@ class ContributionGenerationTest {
                 .compile(publicFeature(), variant("LastCheckout", "@Variant(of = CheckoutFlow.class, order = 3)"));
 
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.LastCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.LastCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.LastCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.LastCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("return Map.of()");
     }
@@ -164,7 +164,7 @@ class ContributionGenerationTest {
                         "@Variant(of = CheckoutFlow.class, when = @com.flagzen.Condition(matches = IsEnterprise.class))"));
 
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.EnterpriseCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.EnterpriseCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
     }
@@ -177,11 +177,11 @@ class ContributionGenerationTest {
                         "@Variant(value = \"MIXED\", of = CheckoutFlow.class)\n@Variant(of = CheckoutFlow.class, order = 2)"));
 
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.MixedCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.MixedCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.MixedCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.MixedCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("\"MIXED\"");
     }
@@ -194,7 +194,7 @@ class ContributionGenerationTest {
                         "@Variant(of = CheckoutFlow.class, order = 2)\n@Variant(value = \"REVERSED\", of = CheckoutFlow.class)"));
 
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.ReversedCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.ReversedCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .containsMatch("declaresConditionOrOrder\\(\\) \\{\\s+return true;");
     }
@@ -222,11 +222,11 @@ class ContributionGenerationTest {
 
         assertThat(compilation).succeeded();
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.ToggleOn_Toggle_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.ToggleOn_com_example_impl_Toggle_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("\"true\", (Supplier<Toggle>) ToggleOn::new");
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.ToggleOff_Toggle_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.ToggleOff_com_example_impl_Toggle_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("\"false\", (Supplier<Toggle>) ToggleOff::new");
     }
@@ -243,11 +243,11 @@ class ContributionGenerationTest {
 
         assertThat(compilation).succeeded();
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.BothOn_Banner_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.BothOn_com_example_impl_Banner_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("\"true\", (Supplier<Banner>) BothOn::new");
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.BothOff_Toggle_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.BothOff_com_example_impl_Toggle_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("\"false\", (Supplier<Toggle>) BothOff::new");
     }
@@ -294,17 +294,17 @@ class ContributionGenerationTest {
 
         assertThat(compilation).succeeded();
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.FallbackCheckout_CheckoutFlow_FlagZenDefaultContribution")
+                .generatedSourceFile("com.example.impl.FallbackCheckout_com_example_api_CheckoutFlow_FlagZenDefaultContribution")
                 .contentsAsUtf8String()
                 .contains("return \"com.example.impl.FallbackCheckout\";");
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.FallbackCheckout_CheckoutFlow_FlagZenDefaultContribution")
+                .generatedSourceFile("com.example.impl.FallbackCheckout_com_example_api_CheckoutFlow_FlagZenDefaultContribution")
                 .contentsAsUtf8String()
                 .contains("FallbackCheckout::new");
         assertThat(compilation)
                 .generatedFile(StandardLocation.CLASS_OUTPUT, "META-INF/services/com.flagzen.spi.DefaultVariantContribution")
                 .contentsAsUtf8String()
-                .isEqualTo("com.example.impl.FallbackCheckout_CheckoutFlow_FlagZenDefaultContribution\n");
+                .isEqualTo("com.example.impl.FallbackCheckout_com_example_api_CheckoutFlow_FlagZenDefaultContribution\n");
     }
 
     @Test
@@ -319,11 +319,11 @@ class ContributionGenerationTest {
         assertThat(compilation)
                 .generatedFile(StandardLocation.CLASS_OUTPUT, "META-INF/services/com.flagzen.spi.DefaultVariantContribution")
                 .contentsAsUtf8String()
-                .contains("com.example.impl.FirstDefault_CheckoutFlow_FlagZenDefaultContribution");
+                .contains("com.example.impl.FirstDefault_com_example_api_CheckoutFlow_FlagZenDefaultContribution");
         assertThat(compilation)
                 .generatedFile(StandardLocation.CLASS_OUTPUT, "META-INF/services/com.flagzen.spi.DefaultVariantContribution")
                 .contentsAsUtf8String()
-                .contains("com.example.impl.SecondDefault_CheckoutFlow_FlagZenDefaultContribution");
+                .contains("com.example.impl.SecondDefault_com_example_api_CheckoutFlow_FlagZenDefaultContribution");
     }
 
     @Test

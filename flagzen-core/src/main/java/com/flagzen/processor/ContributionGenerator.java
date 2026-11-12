@@ -80,9 +80,13 @@ final class ContributionGenerator {
                             || variant.order() != Integer.MAX_VALUE);
         }
 
-        /** Returns the name of the generated contribution class. */
+        /**
+         * Returns the name of the generated contribution class: the contributing class's
+         * name in its package, then the feature's QUALIFIED name, so one class contributing
+         * to {@code a.Flags} and {@code b.Flags} generates two classes.
+         */
         String contributionClassName() {
-            return flat(variantSimpleName) + "_" + flat(featureSimpleName) + "_FlagZenContribution";
+            return flat(variantSimpleName) + "_" + flat(featureQualifiedName()) + "_FlagZenContribution";
         }
 
         /** Returns the fully qualified name of the target feature interface. */
@@ -121,9 +125,12 @@ final class ContributionGenerator {
                                     String defaultSimpleName, String featurePackageName,
                                     String featureSimpleName) {
 
-        /** Returns the name of the generated default contribution class. */
+        /**
+         * Returns the name of the generated default contribution class, built from the
+         * feature's qualified name for the same reason as the variant contribution's.
+         */
         String contributionClassName() {
-            return flat(defaultSimpleName) + "_" + flat(featureSimpleName) + "_FlagZenDefaultContribution";
+            return flat(defaultSimpleName) + "_" + flat(featureQualifiedName()) + "_FlagZenDefaultContribution";
         }
 
         /** Returns the fully qualified name of the target feature interface. */

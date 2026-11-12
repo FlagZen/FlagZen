@@ -369,8 +369,10 @@ public class FlagZenProcessor extends AbstractProcessor {
                         + generatedName + ". "
                         + "WHY: one generated class can announce only one (class, feature) pair, so "
                         + "the second would be merged into the first and dispatch to the wrong class. "
-                        + "HOW: rename one of the classes; a name segment that begins or ends with '_' "
-                        + "is what lets two different names meet.",
+                        + "HOW: rename one of the classes or packages involved. The generated name joins the"
+                        + " class name and the feature's qualified name with '_', so only a name segment that"
+                        + " begins or ends with '_', or a package spelled like an enclosing class, can make two"
+                        + " different pairs meet.",
                 element);
         return true;
     }

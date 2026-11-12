@@ -46,6 +46,6 @@ class LargeVariantMapTest {
                 .isEqualTo("A");
         assertThat(GeneratedFeatures.call(generated.proxy("p.F_FlagZenMetadata", "l"), "go", new Class<?>[0]))
                 .isEqualTo("B");
-        assertThat(compilation.generatedSourceFile("p.A_F_FlagZenContribution")).isPresent();
+        assertThat(compilation.generatedSourceFile("p.A_p_F_FlagZenContribution")).isPresent();
     }
 }

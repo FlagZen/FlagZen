@@ -25,7 +25,7 @@ class VariantAccessibilityTest {
         assertThat(compilation).succeeded();
         assertThat(metadata(compilation)).doesNotContain("HiddenCheckout");
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.HiddenCheckout_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.HiddenCheckout_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("HiddenCheckout::new");
     }
@@ -81,11 +81,11 @@ class VariantAccessibilityTest {
 
         assertThat(compilation).succeeded();
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.Open_Inner_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.Open_Inner_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("Open.Inner::new");
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.Other_Inner_CheckoutFlow_FlagZenContribution")
+                .generatedSourceFile("com.example.impl.Other_Inner_com_example_api_CheckoutFlow_FlagZenContribution")
                 .contentsAsUtf8String()
                 .contains("Other.Inner::new");
     }
@@ -107,7 +107,7 @@ class VariantAccessibilityTest {
 
         assertThat(compilation).succeeded();
         assertThat(compilation)
-                .generatedSourceFile("com.example.impl.Defaults_Fallback_CheckoutFlow_FlagZenDefaultContribution")
+                .generatedSourceFile("com.example.impl.Defaults_Fallback_com_example_api_CheckoutFlow_FlagZenDefaultContribution")
                 .contentsAsUtf8String()
                 .contains("Defaults.Fallback::new");
     }
