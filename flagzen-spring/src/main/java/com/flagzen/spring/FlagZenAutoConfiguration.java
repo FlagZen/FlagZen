@@ -1,9 +1,11 @@
 package com.flagzen.spring;
 
+import com.flagzen.EvaluationContext;
 import com.flagzen.FeatureDispatcher;
 import com.flagzen.internal.DefaultFeatureDispatcher;
 import com.flagzen.internal.FeatureCatalog;
 import com.flagzen.internal.LoggingHookFailureHandler;
+import com.flagzen.spi.ContextAccessor;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.FlagProvider;
 import com.flagzen.spi.HookFailureHandler;
@@ -42,10 +44,28 @@ public class FlagZenAutoConfiguration {
      * default logging failure sink. Without hook beans the dispatcher behaves exactly
      * as in v1.1.x. Backs off if the user defines their own {@code FeatureDispatcher} bean.
      *
+     * <p><strong>Evaluation context.</strong> Every {@link ContextAccessor} bean is
+     * registered on the dispatcher; the dispatcher consults them on each feature call by
+     * ascending {@link ContextAccessor#priority()}, so bean order does not matter. An
+     * {@link EvaluationContext} bean becomes the dispatcher's default context, the last
+     * resort after a bound context, the accessors and the scoped context. The rule for
+     * that bean is Spring's own for a single injection point:
+     * <ul>
+     *   <li>no {@code EvaluationContext} bean: no default context;</li>
+     *   <li>exactly one: it is the default context;</li>
+     *   <li>several: the one marked {@code @Primary} is the default context; without a
+     *       primary, startup fails with a {@code NoUniqueBeanDefinitionException} naming
+     *       the candidates.</li>
+     * </ul>
+     * Any {@code EvaluationContext} bean is picked up, so do not expose one as a bean for
+     * other purposes unless it is meant as FlagZen's default context.
+     *
      * @param flagProvider the flag provider, or empty if none defined
      * @param dispatchHooks the dispatch hook beans, ordered by Spring {@code @Order}
      * @param hookFailureHandler the optional hook-failure handler bean
      * @param featureCatalog the feature catalog the proxy registrar built for this context
+     * @param contextAccessors the context accessor beans
+     * @param defaultContext the optional default evaluation context bean
      * @return the auto-configured feature dispatcher
      */
     @Bean
@@ -55,7 +75,9 @@ public class FlagZenAutoConfiguration {
             ObjectProvider<FlagProvider> flagProvider,
             ObjectProvider<DispatchHook> dispatchHooks,
             ObjectProvider<HookFailureHandler> hookFailureHandler,
-            ObjectProvider<FeatureCatalog> featureCatalog) {
+            ObjectProvider<FeatureCatalog> featureCatalog,
+            ObjectProvider<ContextAccessor> contextAccessors,
+            ObjectProvider<EvaluationContext> defaultContext) {
         FlagProvider provider = flagProvider.getIfAvailable(() -> {
             log.warn("No FlagProvider bean found; activating InMemoryFlagProvider fallback (dev/test only)");
             return new InMemoryFlagProvider();
@@ -64,6 +86,10 @@ public class FlagZenAutoConfiguration {
         HookFailureHandler failureHandler = hookFailureHandler.getIfAvailable(() -> LoggingHookFailureHandler.INSTANCE);
         // The registrar's catalog: building a second one would repeat every startup report.
         FeatureCatalog catalog = featureCatalog.getIfAvailable(FeatureCatalog::load);
-        return new DefaultFeatureDispatcher(provider, null, List.of(), hooks, failureHandler, catalog);
+        List<ContextAccessor> accessors = contextAccessors.orderedStream().toList();
+        // Single bean or @Primary; several without a primary fail startup with
+        // NoUniqueBeanDefinitionException naming the candidates.
+        EvaluationContext fallbackContext = defaultContext.getIfAvailable();
+        return new DefaultFeatureDispatcher(provider, fallbackContext, accessors, hooks, failureHandler, catalog);
     }
 }

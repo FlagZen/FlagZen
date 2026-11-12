@@ -7,6 +7,7 @@ import com.flagzen.acceptance.fixtures.CheckoutFlowMetadata;
 import com.flagzen.acceptance.fixtures.DefaultCheckout;
 import com.flagzen.acceptance.fixtures.ShippingMethod;
 import com.flagzen.acceptance.fixtures.ShippingMethodMetadata;
+import com.flagzen.spi.ContextAccessor;
 import com.flagzen.spi.DispatchEvent;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.DispatchOutcome;
@@ -466,8 +467,117 @@ class SpringAutoConfigurationTest {
     }
 
     // ==================================================================================
+    // evaluation context beans: ContextAccessor beans + optional EvaluationContext bean
+    // ==================================================================================
+
+    @Nested
+    @DisplayName("Evaluation Context Beans")
+    class EvaluationContextBeans {
+
+        @Test
+        @DisplayName("A ContextAccessor bean supplies the context of every feature call")
+        void contextAccessorBeanSuppliesTheContext() {
+            contextRunner
+                    .withUserConfiguration(TargetingFlagProviderConfig.class, RequestAccessorConfig.class)
+                    .run(context -> {
+                        CheckoutFlow checkoutFlow = context.getBean(CheckoutFlow.class);
+                        RequestAccessorConfig.CURRENT_USER.set("beta-user");
+                        try {
+                            assertThat(checkoutFlow.execute()).isEqualTo("ExpressCheckout");
+                        } finally {
+                            RequestAccessorConfig.CURRENT_USER.remove();
+                        }
+                    });
+        }
+
+        @Test
+        @DisplayName("An EvaluationContext bean is the default when no accessor supplies one")
+        void evaluationContextBeanIsTheDefault() {
+            contextRunner
+                    .withUserConfiguration(TargetingFlagProviderConfig.class, RequestAccessorConfig.class,
+                            BetaDefaultContextConfig.class)
+                    .run(context -> {
+                        CheckoutFlow checkoutFlow = context.getBean(CheckoutFlow.class);
+                        assertThat(checkoutFlow.execute()).isEqualTo("ExpressCheckout");
+
+                        RequestAccessorConfig.CURRENT_USER.set("regular-user");
+                        try {
+                            assertThat(checkoutFlow.execute()).isEqualTo("ClassicCheckout");
+                        } finally {
+                            RequestAccessorConfig.CURRENT_USER.remove();
+                        }
+                    });
+        }
+
+        @Test
+        @DisplayName("Several EvaluationContext beans without a primary fail with a clear error")
+        void severalEvaluationContextBeansFailStartup() {
+            contextRunner
+                    .withUserConfiguration(TargetingFlagProviderConfig.class, BetaDefaultContextConfig.class,
+                            SecondDefaultContextConfig.class)
+                    .run(context -> assertThat(context).hasFailed().getFailure()
+                            .hasRootCauseInstanceOf(NoUniqueBeanDefinitionException.class));
+        }
+    }
+
+    // ==================================================================================
     // Configuration classes
     // ==================================================================================
+
+    @Configuration
+    static class TargetingFlagProviderConfig {
+        @Bean
+        FlagProvider flagProvider() {
+            return new FlagProvider() {
+                @Override
+                public Optional<String> getString(String key) {
+                    return Optional.of("CLASSIC");
+                }
+
+                @Override
+                public Optional<String> getString(String key, EvaluationContext context) {
+                    return Optional.of("beta-user".equals(context.targetingKey()) ? "EXPRESS" : "CLASSIC");
+                }
+            };
+        }
+    }
+
+    @Configuration
+    static class RequestAccessorConfig {
+        static final ThreadLocal<String> CURRENT_USER = new ThreadLocal<>();
+
+        @Bean
+        ContextAccessor requestAccessor() {
+            return new ContextAccessor() {
+                @Override
+                public Optional<EvaluationContext> getContext() {
+                    return Optional.ofNullable(CURRENT_USER.get())
+                            .map(user -> EvaluationContext.builder().targetingKey(user).build());
+                }
+
+                @Override
+                public int priority() {
+                    return 0;
+                }
+            };
+        }
+    }
+
+    @Configuration
+    static class BetaDefaultContextConfig {
+        @Bean
+        EvaluationContext betaDefaultContext() {
+            return EvaluationContext.builder().targetingKey("beta-user").build();
+        }
+    }
+
+    @Configuration
+    static class SecondDefaultContextConfig {
+        @Bean
+        EvaluationContext secondDefaultContext() {
+            return EvaluationContext.builder().targetingKey("someone-else").build();
+        }
+    }
 
     @Configuration
     static class ClassicFlagProviderConfig {

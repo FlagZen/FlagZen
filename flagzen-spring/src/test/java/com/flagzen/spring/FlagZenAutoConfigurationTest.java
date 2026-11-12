@@ -2,6 +2,7 @@ package com.flagzen.spring;
 
 import com.flagzen.EvaluationContext;
 import com.flagzen.FeatureDispatcher;
+import com.flagzen.spi.ContextAccessor;
 import com.flagzen.spi.DispatchEvent;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.FlagProvider;
@@ -9,10 +10,12 @@ import com.flagzen.spi.HookFailureHandler;
 import com.flagzen.spring.fixtures.CountingMetadata;
 import com.flagzen.spring.fixtures.Greeting;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.NoUniqueBeanDefinitionException;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.annotation.Order;
 
 import java.util.List;
@@ -70,6 +73,130 @@ class FlagZenAutoConfigurationTest {
             assertThat(context).hasNotFailed();
             assertThat(CountingMetadata.instances() - before).isEqualTo(1);
         });
+    }
+
+    @Test
+    void contextAccessorBeansAreConsultedByPriorityBeforeTheDefaultContextBean() {
+        runner.withUserConfiguration(RecordingProviderConfig.class, AccessorsConfig.class, DefaultContextConfig.class)
+                .run(context -> {
+                    context.getBean(Greeting.class).text();
+
+                    assertThat(context.getBean(RecordingProviderConfig.class).seen).containsExactly("high-priority");
+                });
+    }
+
+    @Test
+    void aSingleEvaluationContextBeanBecomesTheDefaultContext() {
+        runner.withUserConfiguration(RecordingProviderConfig.class, DefaultContextConfig.class).run(context -> {
+            context.getBean(Greeting.class).text();
+
+            assertThat(context.getBean(RecordingProviderConfig.class).seen).containsExactly("service-default");
+        });
+    }
+
+    @Test
+    void thePrimaryEvaluationContextBeanWinsAmongSeveral() {
+        runner.withUserConfiguration(RecordingProviderConfig.class, DefaultContextConfig.class, PrimaryContextConfig.class)
+                .run(context -> {
+                    context.getBean(Greeting.class).text();
+
+                    assertThat(context.getBean(RecordingProviderConfig.class).seen).containsExactly("primary-default");
+                });
+    }
+
+    @Test
+    void severalEvaluationContextBeansWithoutAPrimaryFailStartup() {
+        runner.withUserConfiguration(RecordingProviderConfig.class, DefaultContextConfig.class, SecondContextConfig.class)
+                .run(context -> assertThat(context).hasFailed().getFailure()
+                        .hasRootCauseInstanceOf(NoUniqueBeanDefinitionException.class)
+                        .rootCause().hasMessageContaining("serviceDefault").hasMessageContaining("secondDefault"));
+    }
+
+    @Test
+    void withoutContextBeansTheLookupStaysContextless() {
+        runner.withUserConfiguration(RecordingProviderConfig.class).run(context -> {
+            context.getBean(Greeting.class).text();
+
+            assertThat(context.getBean(RecordingProviderConfig.class).seen).containsExactly("<none>");
+        });
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class RecordingProviderConfig {
+        final List<String> seen = new CopyOnWriteArrayList<>();
+
+        @Bean
+        FlagProvider flagProvider() {
+            return new FlagProvider() {
+                @Override
+                public Optional<String> getString(String key) {
+                    seen.add("<none>");
+                    return Optional.of("HELLO");
+                }
+
+                @Override
+                public Optional<String> getString(String key, EvaluationContext context) {
+                    seen.add(context.targetingKey());
+                    return Optional.of("HELLO");
+                }
+            };
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class AccessorsConfig {
+        @Bean
+        ContextAccessor lowPriorityAccessor() {
+            return accessor("low-priority", 10);
+        }
+
+        @Bean
+        ContextAccessor highPriorityAccessor() {
+            return accessor("high-priority", 1);
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class DefaultContextConfig {
+        @Bean
+        EvaluationContext serviceDefault() {
+            return ctx("service-default");
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class PrimaryContextConfig {
+        @Bean
+        @Primary
+        EvaluationContext primaryDefault() {
+            return ctx("primary-default");
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class SecondContextConfig {
+        @Bean
+        EvaluationContext secondDefault() {
+            return ctx("second-default");
+        }
+    }
+
+    private static EvaluationContext ctx(String targetingKey) {
+        return EvaluationContext.builder().targetingKey(targetingKey).build();
+    }
+
+    private static ContextAccessor accessor(String targetingKey, int priority) {
+        return new ContextAccessor() {
+            @Override
+            public Optional<EvaluationContext> getContext() {
+                return Optional.of(ctx(targetingKey));
+            }
+
+            @Override
+            public int priority() {
+                return priority;
+            }
+        };
     }
 
     @Configuration(proxyBeanMethods = false)
