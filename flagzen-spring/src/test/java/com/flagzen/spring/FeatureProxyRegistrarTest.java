@@ -110,6 +110,8 @@ class FeatureProxyRegistrarTest {
     void registersTheCatalogItBuiltForTheDispatcherToShare() {
         register();
 
+        assertThat(registry.getBeanDefinition(FeatureProxyRegistrar.CATALOG_BEAN_NAME).getRole())
+                .isEqualTo(BeanDefinition.ROLE_INFRASTRUCTURE);
         Object catalog = registry.getBean(FeatureProxyRegistrar.CATALOG_BEAN_NAME);
         assertThat(catalog).isInstanceOf(FeatureCatalog.class);
         assertThat(((FeatureCatalog) catalog).featureTypes()).contains(Greeting.class);
@@ -124,6 +126,20 @@ class FeatureProxyRegistrarTest {
         register();
 
         assertThat(registry.getBeanDefinition(FeatureProxyRegistrar.CATALOG_BEAN_NAME)).isSameAs(existing);
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void aProxyReplacedByAUserBeanIsNotListedAsRegistered(CapturedOutput output) {
+        GenericBeanDefinition userBean = new GenericBeanDefinition();
+        userBean.setBeanClass(String.class);
+        registry.registerBeanDefinition(SHORT_NAME, userBean);
+
+        register();
+
+        assertThat(output.getOut()).contains("feature proxy bean(s): [")
+                .doesNotContain(Greeting.class.getName() + ",")
+                .doesNotContain(Greeting.class.getName() + "]");
     }
 
     private void register() {
