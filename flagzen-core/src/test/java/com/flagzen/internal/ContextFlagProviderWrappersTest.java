@@ -3,6 +3,7 @@ package com.flagzen.internal;
 import com.flagzen.EvaluationContext;
 import com.flagzen.spi.ContextAccessor;
 import com.flagzen.spi.FlagProvider;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -24,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * method with a distinct answer, so a wrapper that fell back to a {@link FlagProvider}
  * default method (and so bypassed a provider's override) is caught.
  *
- * <p>Test Budget: 4 behaviors x 10 provider methods (parametrized).
+ * <p>Test Budget: 4 behaviors x 10 provider methods (parametrized), plus accessor
+ * priority ordering.
  */
 class ContextFlagProviderWrappersTest {
 
@@ -106,6 +108,28 @@ class ContextFlagProviderWrappersTest {
         assertThat(result).isEqualTo(delegate.answerFor(expected));
     }
 
+    @Test
+    void resolvingWrapperConsultsAccessorsByAscendingPriorityNotRegistrationOrder() {
+        RecordingProvider delegate = new RecordingProvider();
+        FlagProvider resolving = new ContextResolvingFlagProvider(delegate,
+                List.of(accessor("low", 10), accessor("high", -5), accessor("middle", 0)), null);
+
+        resolving.getString("k");
+
+        assertThat(delegate.calls).containsExactly("getString(k,high)");
+    }
+
+    @Test
+    void resolvingWrapperKeepsRegistrationOrderBetweenAccessorsOfEqualPriority() {
+        RecordingProvider delegate = new RecordingProvider();
+        FlagProvider resolving = new ContextResolvingFlagProvider(delegate,
+                List.of(accessor("first", 3), accessor("second", 3)), null);
+
+        resolving.getString("k");
+
+        assertThat(delegate.calls).containsExactly("getString(k,first)");
+    }
+
     // --- Helpers ---
 
     private static Arguments call(String name, BiFunction<FlagProvider, EvaluationContext, Object> invoke) {
@@ -121,6 +145,10 @@ class ContextFlagProviderWrappersTest {
     }
 
     private static ContextAccessor accessor(String targetingKey) {
+        return accessor(targetingKey, 0);
+    }
+
+    private static ContextAccessor accessor(String targetingKey, int priority) {
         return new ContextAccessor() {
             @Override
             public Optional<EvaluationContext> getContext() {
@@ -129,7 +157,7 @@ class ContextFlagProviderWrappersTest {
 
             @Override
             public int priority() {
-                return 0;
+                return priority;
             }
         };
     }

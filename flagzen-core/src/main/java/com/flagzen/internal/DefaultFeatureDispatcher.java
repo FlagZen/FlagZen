@@ -10,7 +10,6 @@ import com.flagzen.spi.HookFailureHandler;
 
 import com.flagzen.spi.ContextAccessor;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
@@ -123,10 +122,7 @@ public class DefaultFeatureDispatcher implements FeatureDispatcher {
                                      HookFailureHandler hookFailureHandler) {
         this.flagProvider = flagProvider;
         this.hookNotifier = DispatchHookNotifier.of(hooks, hookFailureHandler);
-        List<ContextAccessor> sortedAccessors = contextAccessors.stream()
-                .sorted(Comparator.comparingInt(ContextAccessor::priority))
-                .toList();
-        this.dispatchProvider = dispatchProvider(flagProvider, sortedAccessors, defaultContext);
+        this.dispatchProvider = dispatchProvider(flagProvider, contextAccessors, defaultContext);
         this.catalog = FeatureCatalog.load();
     }
 

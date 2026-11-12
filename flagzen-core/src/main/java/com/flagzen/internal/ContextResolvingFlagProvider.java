@@ -4,6 +4,7 @@ import com.flagzen.EvaluationContext;
 import com.flagzen.spi.ContextAccessor;
 import com.flagzen.spi.FlagProvider;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -32,13 +33,16 @@ final class ContextResolvingFlagProvider implements FlagProvider {
 
     /**
      * @param delegate the provider that answers lookups
-     * @param accessors the accessors, already sorted by priority
+     * @param accessors the accessors in registration order; they are consulted by ascending
+     *        {@link ContextAccessor#priority()}, equal priorities in registration order
      * @param defaultContext the last-resort context, or {@code null}
      */
     ContextResolvingFlagProvider(FlagProvider delegate, List<ContextAccessor> accessors,
                                  EvaluationContext defaultContext) {
         this.delegate = delegate;
-        this.accessors = List.copyOf(accessors);
+        this.accessors = accessors.stream()
+                .sorted(Comparator.comparingInt(ContextAccessor::priority))
+                .toList();
         this.defaultContext = defaultContext;
     }
 
