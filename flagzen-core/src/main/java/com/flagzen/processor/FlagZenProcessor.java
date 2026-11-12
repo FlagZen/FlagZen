@@ -245,10 +245,25 @@ public class FlagZenProcessor extends AbstractProcessor {
     private TypeElement asFeatureInterface(TypeMirror mirror) {
         Element element = processingEnv.getTypeUtils().asElement(mirror);
         if (!(element instanceof TypeElement typeElement)
-                || typeElement.getAnnotation(Feature.class) == null) {
+                || typeElement.getAnnotation(Feature.class) == null
+                || privateOrInPrivateClass(typeElement)) {
             return null;
         }
         return typeElement;
+    }
+
+    /**
+     * Returns whether the type, or any type enclosing it, is private. No generated class can
+     * name such a type, so the feature pass refuses it as a feature and every contribution
+     * pass skips it as a target rather than emit a reference that cannot compile.
+     */
+    private static boolean privateOrInPrivateClass(TypeElement type) {
+        for (Element current = type; current instanceof TypeElement; current = current.getEnclosingElement()) {
+            if (current.getModifiers().contains(Modifier.PRIVATE)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void collectContribution(Element element, Variant variantAnnotation,
@@ -384,7 +399,8 @@ public class FlagZenProcessor extends AbstractProcessor {
             return null;
         }
         TypeElement featureElement = (TypeElement) processingEnv.getTypeUtils().asElement(targetFeature);
-        if (featureElement == null || featureElement.getAnnotation(Feature.class) == null) {
+        if (featureElement == null || featureElement.getAnnotation(Feature.class) == null
+                || privateOrInPrivateClass(featureElement)) {
             return null;
         }
         if (!implementsInterface(variantElement, featureElement)) {
@@ -541,6 +557,21 @@ public class FlagZenProcessor extends AbstractProcessor {
 
         TypeElement featureElement = (TypeElement) element;
         Feature featureAnnotation = featureElement.getAnnotation(Feature.class);
+
+        // The generated proxy and metadata live in the feature's package and name the
+        // interface there, so a private interface, or one inside a private class, would only
+        // surface as javac errors inside every generated file.
+        if (privateOrInPrivateClass(featureElement)) {
+            processingEnv.getMessager().printMessage(
+                    Diagnostic.Kind.ERROR,
+                    "@Feature " + featureElement.getSimpleName() + " must not be private, nor nested"
+                            + " in a private class: FlagZen generates its proxy and metadata as"
+                            + " separate classes in package " + getPackageName(featureElement)
+                            + ", which must be able to name the interface.",
+                    featureElement
+            );
+            return;
+        }
 
         String packageName = getPackageName(featureElement);
         String interfaceName = featureElement.getSimpleName().toString();
@@ -829,7 +860,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                 }
                 continue;
             }
-            if (!(element instanceof TypeElement defaultElement)) {
+            if (!(element instanceof TypeElement defaultElement) || privateOrInPrivateClass(featureElement)) {
                 continue;
             }
             pairs.add(new DefaultVariantPair(defaultElement, featureElement));

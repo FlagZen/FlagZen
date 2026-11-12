@@ -66,4 +66,44 @@ class NestedFeatureTest {
         assertThat(GeneratedFeatures.call(generated.proxy("p.Y_Flag_FlagZenMetadata", "on"), "go", new Class<?>[0]))
                 .isEqualTo("y-on");
     }
+
+    @Test
+    void aPrivateNestedFeatureIsACompileErrorNamingIt() {
+        Compilation compilation = javac().withProcessors(new FlagZenProcessor()).compile(
+                JavaFileObjects.forSourceString("p.Features", """
+                        package p;
+                        import com.flagzen.*;
+                        public class Features {
+                            @Feature(value = "checkout", fallback = FallbackStrategy.NOOP)
+                            private interface Checkout { String go(); }
+                            @Variant(value = "a", of = Checkout.class)
+                            public static class A implements Checkout { public String go() { return "a"; } }
+                            @DefaultVariant(of = Checkout.class)
+                            public static class D implements Checkout { public String go() { return "d"; } }
+                        }
+                        """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(1);
+        assertThat(compilation).hadErrorContaining("@Feature Checkout must not be private, nor nested in a private class");
+    }
+
+    @Test
+    void aFeatureNestedInAPrivateClassIsACompileErrorNamingIt() {
+        Compilation compilation = javac().withProcessors(new FlagZenProcessor()).compile(
+                JavaFileObjects.forSourceString("p.Features", """
+                        package p;
+                        import com.flagzen.*;
+                        public class Features {
+                            private static class Hidden {
+                                @Feature(value = "checkout", fallback = FallbackStrategy.NOOP)
+                                public interface Checkout { String go(); }
+                            }
+                        }
+                        """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(1);
+        assertThat(compilation).hadErrorContaining("@Feature Checkout must not be private, nor nested in a private class");
+    }
 }
