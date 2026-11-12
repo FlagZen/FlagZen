@@ -33,9 +33,13 @@ class ContextIsolationTest {
     private final List<String> seen = new CopyOnWriteArrayList<>();
     private final FlagProvider provider = recordingProvider(seen);
 
+    /**
+     * Every test scopes context with {@link FlagContext#run}, never the deprecated
+     * {@code set}/{@code clear}, so nothing may be left on the thread to clean up.
+     */
     @AfterEach
-    void tearDown() {
-        FlagContext.clear();
+    void noContextIsLeftOnTheThread() {
+        assertThat(FlagContext.current()).isNull();
     }
 
     @Test
