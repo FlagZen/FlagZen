@@ -618,6 +618,9 @@ public class FlagZenProcessor extends AbstractProcessor {
             return;
         }
         String defaultVariantClassName = findDefaultVariant(roundEnv, featureElement);
+        if (defaultVariantClassName != null && defaultInaccessibleToMetadata(defaultVariantClassName, featureElement)) {
+            return;
+        }
 
         List<String> variantEnumValues = collectVariantEnumValues(featureElement);
         if (!variantEnumValues.isEmpty() && featureType != FeatureType.STRING) {
@@ -1048,6 +1051,32 @@ public class FlagZenProcessor extends AbstractProcessor {
             return defaultElement.getQualifiedName().toString();
         }
         return null;
+    }
+
+    /**
+     * Reports an ERROR when the feature's own package cannot reference its
+     * {@code @DefaultVariant}: the generated metadata constructs the default as
+     * {@code X::new} there, so a package-private default in another package of the module
+     * would otherwise fail as a javac error inside generated code.
+     *
+     * @return true when an error was reported
+     */
+    private boolean defaultInaccessibleToMetadata(String defaultName, TypeElement featureElement) {
+        String featurePackage = getPackageName(featureElement);
+        if (new VariantAccessibility(processingEnv.getElementUtils(), featurePackage)
+                .referenceableFromFeaturePackage(defaultName)) {
+            return false;
+        }
+        processingEnv.getMessager().printMessage(
+                Diagnostic.Kind.ERROR,
+                "Default variant " + defaultName + " of feature \""
+                        + featureElement.getAnnotation(Feature.class).value()
+                        + "\" must be accessible from the feature's package " + featurePackage
+                        + ": the feature's generated metadata constructs it. Make the class, every"
+                        + " class enclosing it and its no-arg constructor public, or move it into"
+                        + " package " + featurePackage + ".",
+                processingEnv.getElementUtils().getTypeElement(defaultName));
+        return true;
     }
 
     private TypeMirror extractDefaultVariantOf(DefaultVariant annotation) {
