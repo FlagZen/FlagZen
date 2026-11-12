@@ -20,6 +20,10 @@ import java.util.OptionalLong;
  * none. This wrapper consults the accessors first, then that scoped context, then the
  * default context. When none provides a context it makes the contextless lookup.
  *
+ * <p>Accessor failures are programmer errors and surface from the feature call: an
+ * exception an accessor throws propagates unchanged, and an accessor returning a null
+ * {@code Optional} fails with a {@link NullPointerException} naming its class.
+ *
  * <p>The dispatcher installs it only when accessors or a default context are configured,
  * so a plain dispatcher's hot path is unchanged. Each method calls the delegate's
  * same-typed method, never a {@link FlagProvider} default, so a provider's own override
@@ -49,11 +53,23 @@ final class ContextResolvingFlagProvider implements FlagProvider {
     private EvaluationContext contextFor(EvaluationContext scoped) {
         for (ContextAccessor accessor : accessors) {
             Optional<EvaluationContext> context = accessor.getContext();
+            if (context == null) {
+                throw nullOptional(accessor);
+            }
             if (context.isPresent()) {
                 return context.get();
             }
         }
         return scoped != null ? scoped : defaultContext;
+    }
+
+    /**
+     * A null {@code Optional} is a programmer error in the accessor: fail fast and name the
+     * accessor's class, rather than masking it with a lower-precedence context.
+     */
+    private static NullPointerException nullOptional(ContextAccessor accessor) {
+        return new NullPointerException("ContextAccessor " + accessor.getClass().getName()
+                + " returned null from getContext(); return Optional.empty() when no context is available");
     }
 
     @Override
