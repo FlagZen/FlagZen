@@ -716,7 +716,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                     processingEnv.getElementUtils(), model.packageName());
             metadataGenerator.generateMetadata(model, accessibility, classNames)
                     .writeTo(processingEnv.getFiler());
-            metadataClassNames.add(model.packageName() + "." + model.metadataClassName());
+            metadataClassNames.add(model.qualifiedMetadataClassName());
         } catch (IOException e) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,

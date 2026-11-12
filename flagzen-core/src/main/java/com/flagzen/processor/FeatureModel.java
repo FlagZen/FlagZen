@@ -77,6 +77,15 @@ record FeatureModel(
     }
 
     /**
+     * The generated metadata's binary name, as the service file lists it. The metadata is a
+     * top-level class, so this is its qualified name -- without a leading dot for a feature
+     * in the default package, which {@code ServiceLoader} would reject.
+     */
+    String qualifiedMetadataClassName() {
+        return packageName.isEmpty() ? metadataClassName() : packageName + "." + metadataClassName();
+    }
+
+    /**
      * A top-level interface keeps its own name verbatim -- {@code Bar_Baz_FlagZenProxy}, as
      * every release has generated it. Only a nested one is flattened, with the
      * underscore-escaping encoding the contributions use, so {@code A_B.C} and
