@@ -3,6 +3,7 @@ package com.flagzen.test;
 import com.flagzen.internal.FeatureCatalog;
 import com.flagzen.internal.InMemoryFlagProvider;
 import org.junit.jupiter.api.extension.AfterEachCallback;
+import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.BeforeEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
@@ -31,13 +32,51 @@ import java.util.concurrent.ConcurrentHashMap;
  *     }
  * }
  * </pre>
+ *
+ * <p>Two scopes carry a {@link TestFlagContext}:</p>
+ * <ul>
+ *   <li><strong>Class scope</strong>, filled in {@code beforeAll} from the class-level
+ *       {@link FlagSource} only. It is what {@code @BeforeAll} methods and test-class
+ *       constructors receive. It is shared by every test of the class, and
+ *       {@code @PinFlag} never touches it. Under {@code @TestInstance(PER_CLASS)} the
+ *       constructor and {@code @BeforeAll} still get this one shared context.</li>
+ *   <li><strong>Test scope</strong>, filled in {@code beforeEach} from the method-level
+ *       {@link FlagSource}, else the class-level one, plus the method's {@link PinFlag}s. It is
+ *       fresh per test, so tests stay isolated.</li>
+ * </ul>
  */
-public class FlagZenExtension implements BeforeEachCallback, AfterEachCallback, ParameterResolver {
+public class FlagZenExtension implements BeforeAllCallback, BeforeEachCallback, AfterEachCallback, ParameterResolver {
 
     private static final ExtensionContext.Namespace NAMESPACE =
             ExtensionContext.Namespace.create(FlagZenExtension.class);
 
     private static final String CONTEXT_KEY = "testFlagContext";
+    private static final String CLASS_CONTEXT_KEY_PREFIX = "classFlagContext:";
+
+    @Override
+    public void beforeAll(ExtensionContext context) {
+        classContext(context);
+    }
+
+    /**
+     * The class-scope context of the test class that {@code extensionContext} belongs to,
+     * created on first use. Under {@code @TestInstance(PER_CLASS)} JUnit builds the test
+     * instance before {@code beforeAll} runs, so the constructor can be the first caller;
+     * the constructor and the {@code @BeforeAll} methods still get the same instance. The key
+     * names the class because a store lookup walks up to the enclosing class's store, and a
+     * {@code @Nested} class must not pick up the enclosing class's context.
+     */
+    private static TestFlagContext classContext(ExtensionContext extensionContext) {
+        ExtensionContext classLevel = extensionContext;
+        while (classLevel.getTestMethod().isPresent()) {
+            classLevel = classLevel.getParent().orElseThrow();
+        }
+        Class<?> testClass = classLevel.getRequiredTestClass();
+        return classLevel.getStore(NAMESPACE).getOrComputeIfAbsent(
+                CLASS_CONTEXT_KEY_PREFIX + testClass.getName(),
+                key -> contextFrom(findClassFlagSource(testClass)),
+                TestFlagContext.class);
+    }
 
     @Override
     public void beforeEach(ExtensionContext context) {
@@ -57,11 +96,23 @@ public class FlagZenExtension implements BeforeEachCallback, AfterEachCallback, 
     private TestFlagContext createContextFromFlagSource(ExtensionContext context) {
         Optional<FlagSource> flagSource = context.getTestMethod()
                 .flatMap(method -> AnnotationSupport.findAnnotation(method, FlagSource.class));
-        for (Class<?> type = context.getRequiredTestClass();
+        if (flagSource.isEmpty()) {
+            flagSource = findClassFlagSource(context.getRequiredTestClass());
+        }
+        return contextFrom(flagSource);
+    }
+
+    private static Optional<FlagSource> findClassFlagSource(Class<?> testClass) {
+        Optional<FlagSource> flagSource = Optional.empty();
+        for (Class<?> type = testClass;
              flagSource.isEmpty() && type != null;
              type = isInnerClass(type) ? type.getEnclosingClass() : null) {
             flagSource = AnnotationSupport.findAnnotation(type, FlagSource.class);
         }
+        return flagSource;
+    }
+
+    private static TestFlagContext contextFrom(Optional<FlagSource> flagSource) {
         return flagSource
                 .map(source -> TestFlagContext.createFromProperties(source.value()))
                 .orElseGet(() -> new TestFlagContext(new InMemoryFlagProvider()));
@@ -107,6 +158,10 @@ public class FlagZenExtension implements BeforeEachCallback, AfterEachCallback, 
     public Object resolveParameter(ParameterContext parameterContext, ExtensionContext extensionContext) {
         Class<?> type = parameterContext.getParameter().getType();
         TestFlagContext context = extensionContext.getStore(NAMESPACE).get(CONTEXT_KEY, TestFlagContext.class);
+        if (context == null) {
+            // No per-test context yet: a @BeforeAll method or a test-class constructor.
+            context = classContext(extensionContext);
+        }
         if (type == TestFlagContext.class) {
             return context;
         }

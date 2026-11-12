@@ -27,7 +27,9 @@ class CheckoutTest {
 }
 ```
 
-Use `@FlagSource("flags.properties")` on a test class or method to load flag values from a classpath properties file. A `@PinFlag` overrides it. See [flagzen-examples](../flagzen-examples) for complete testing examples.
+Use `@FlagSource("flags.properties")` on a test class or method to load flag values from a classpath properties file. A `@PinFlag` overrides it.
+
+`TestFlagContext` and feature parameters also work in `@BeforeAll` methods and test-class constructors. They get a class-scope context, loaded from the class-level `@FlagSource` (including the `@Nested` enclosing walk) and shared by every test of the class. Method-level `@PinFlag` and `@FlagSource` apply to each test's own context only. See [flagzen-examples](../flagzen-examples) for complete testing examples.
 
 ## API Overview
 

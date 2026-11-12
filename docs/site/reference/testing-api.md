@@ -34,18 +34,25 @@ class MyFeatureTest {
 
 ### Lifecycle
 
-1. **Before each test method** (`BeforeEachCallback`):
+1. **Before all tests of a class** (`BeforeAllCallback`):
+   - Create a class-scope `TestFlagContext`, loaded from the class-level `@FlagSource` only (the test class, or the nearest annotated enclosing class of a `@Nested` class)
+   - `@BeforeAll` methods and test-class constructors receive this context, and feature parameters resolved against it
+   - It is shared by every test of the class, and `@PinFlag` never changes it
+
+2. **Before each test method** (`BeforeEachCallback`):
    - Create a new `TestFlagContext` with an empty in-memory provider
    - Load flags from the winning `@FlagSource` (test method, test class, or an enclosing class of a `@Nested` test), if any. See [Resolution Order](#resolution-order)
    - Apply `@PinFlag` annotations from the test method
    - Store context in extension namespace
 
-2. **During test**:
-   - Test can inject `TestFlagContext` or feature types as method parameters
+3. **During test**:
+   - Test methods and `@BeforeEach` methods can inject `TestFlagContext` or feature types as parameters and get the per-test context
    - Extension resolves them via `ParameterResolver`
 
-3. **After each test method** (`AfterEachCallback`):
+4. **After each test method** (`AfterEachCallback`):
    - Clean up the test context (remove from namespace)
+
+A `@FlagSource` or `@PinFlag` on a test method applies to that test's context only. A class-scope context ignores both, so a constructor-injected feature does not see a method-level pin. Under `@TestInstance(PER_CLASS)` the constructor and `@BeforeAll` methods get the same class-scope context.
 
 ### Feature Type Discovery
 
