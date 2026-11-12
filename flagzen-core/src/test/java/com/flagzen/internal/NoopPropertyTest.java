@@ -83,11 +83,11 @@ class NoopPropertyTest {
                 .as("NOOP proxy must never throw UnmatchedVariantException")
                 .doesNotContain("UnmatchedVariantException");
 
-        // Invariant 2: resolveVariant returns null (graceful fallback, not exception)
+        // Invariant 2: $resolveVariant returns null (graceful fallback, not exception)
         assertThat(proxySource).contains("return null");
 
         // Invariant 3: void method has null-guard to prevent NPE
-        assertThat(proxySource).contains("if (delegate != null)");
+        assertThat(proxySource).contains("if ($delegate != null)");
 
         // Invariant 4: safe defaults for each primitive return type
         assertThat(proxySource).contains("return false");    // boolean

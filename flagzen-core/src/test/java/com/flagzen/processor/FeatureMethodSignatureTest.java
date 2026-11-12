@@ -1,8 +1,11 @@
 package com.flagzen.processor;
 
+import com.flagzen.FallbackStrategy;
 import com.google.testing.compile.Compilation;
 import com.google.testing.compile.JavaFileObjects;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import javax.tools.JavaFileObject;
 import java.io.IOException;
@@ -302,5 +305,54 @@ class FeatureMethodSignatureTest {
 
         assertThat(compilation).failed();
         assertThat(compilation).hadErrorContaining("@Feature interfaces cannot declare type parameters");
+    }
+
+    @Test
+    void aNoopParameterNamedLikeTheGeneratedLocalIsDispatched() throws Throwable {
+        Compilation compilation = compile(
+                source("p.D", """
+                        package p;
+                        import com.flagzen.*;
+                        @Feature(value = "d", fallback = FallbackStrategy.NOOP)
+                        public interface D { String echo(String delegate); void run(int delegate); }
+                        """),
+                source("p.DA", """
+                        package p;
+                        import com.flagzen.Variant;
+                        @Variant(value = "a", of = D.class)
+                        public class DA implements D {
+                            public String echo(String delegate) { return "a:" + delegate; }
+                            public void run(int delegate) { }
+                        }
+                        """));
+
+        assertThat(compilation).succeeded();
+        GeneratedFeatures generated = GeneratedFeatures.of(compilation);
+        assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "a"), "echo",
+                new Class<?>[]{String.class}, "x")).isEqualTo("a:x");
+        assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "other"), "echo",
+                new Class<?>[]{String.class}, "x")).isNull();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = FallbackStrategy.class, names = {"NOOP", "EXCEPTION"})
+    void aFeatureMethodNamedLikeTheGeneratedResolverIsDispatched(FallbackStrategy fallback) throws Throwable {
+        Compilation compilation = compile(
+                source("p.R", """
+                        package p;
+                        import com.flagzen.*;
+                        @Feature(value = "r", fallback = FallbackStrategy.%s)
+                        public interface R { String resolveVariant(); }
+                        """.formatted(fallback.name())),
+                source("p.RA", """
+                        package p;
+                        import com.flagzen.Variant;
+                        @Variant(value = "a", of = R.class)
+                        public class RA implements R { public String resolveVariant() { return "a"; } }
+                        """));
+
+        assertThat(compilation).succeeded();
+        Object proxy = GeneratedFeatures.of(compilation).proxy("p.R_FlagZenMetadata", "a");
+        assertThat(GeneratedFeatures.call(proxy, "resolveVariant", new Class<?>[0])).isEqualTo("a");
     }
 }

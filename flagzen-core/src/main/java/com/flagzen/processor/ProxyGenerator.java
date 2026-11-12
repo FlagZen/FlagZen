@@ -35,6 +35,18 @@ import java.util.stream.Collectors;
 final class ProxyGenerator {
 
     /**
+     * The proxy's private resolver. {@code $}-prefixed, which Java reserves by convention for
+     * generated code, so no method a feature interface declares can share its name.
+     */
+    private static final String RESOLVE_METHOD = "$resolveVariant";
+
+    /**
+     * The local a NOOP dispatch method holds the resolved variant in. {@code $}-prefixed
+     * for the same reason, so no parameter the interface declares can shadow it.
+     */
+    private static final String DELEGATE_LOCAL = "$delegate";
+
+    /**
      * Generates the feature's proxy.
      *
      * @param model the feature's compile-time model
@@ -210,7 +222,7 @@ final class ProxyGenerator {
 
     private MethodSpec buildMapBasedIntResolveMethod(FeatureModel model, ClassName interfaceType, ParameterizedTypeName supplierType) {
         ClassName optionalIntType = ClassName.get("java.util", "OptionalInt");
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -234,7 +246,7 @@ final class ProxyGenerator {
 
     private MethodSpec buildOrderedIntResolveMethod(FeatureModel model, ClassName interfaceType) {
         ClassName optionalIntType = ClassName.get("java.util", "OptionalInt");
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -280,7 +292,7 @@ final class ProxyGenerator {
 
     private MethodSpec buildMapBasedLongResolveMethod(FeatureModel model, ClassName interfaceType, ParameterizedTypeName supplierType) {
         ClassName optionalLongType = ClassName.get("java.util", "OptionalLong");
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -304,7 +316,7 @@ final class ProxyGenerator {
 
     private MethodSpec buildOrderedLongResolveMethod(FeatureModel model, ClassName interfaceType) {
         ClassName optionalLongType = ClassName.get("java.util", "OptionalLong");
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -350,7 +362,7 @@ final class ProxyGenerator {
 
     private MethodSpec buildMapBasedDoubleResolveMethod(FeatureModel model, ClassName interfaceType, ParameterizedTypeName supplierType) {
         ClassName optionalDoubleType = ClassName.get("java.util", "OptionalDouble");
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -375,7 +387,7 @@ final class ProxyGenerator {
 
     private MethodSpec buildOrderedDoubleResolveMethod(FeatureModel model, ClassName interfaceType) {
         ClassName optionalDoubleType = ClassName.get("java.util", "OptionalDouble");
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -430,7 +442,7 @@ final class ProxyGenerator {
     }
 
     private MethodSpec buildMapBasedBooleanResolveMethod(FeatureModel model, ClassName interfaceType, ParameterizedTypeName supplierType) {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -453,7 +465,7 @@ final class ProxyGenerator {
     }
 
     private MethodSpec buildOrderedBooleanResolveMethod(FeatureModel model, ClassName interfaceType) {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -505,7 +517,7 @@ final class ProxyGenerator {
     }
 
     private MethodSpec buildMapBasedStringResolveMethod(FeatureModel model, ClassName interfaceType, ParameterizedTypeName supplierType) {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -529,7 +541,7 @@ final class ProxyGenerator {
     }
 
     private MethodSpec buildOrderedStringResolveMethod(FeatureModel model, ClassName interfaceType) {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("resolveVariant")
+        MethodSpec.Builder builder = MethodSpec.methodBuilder(RESOLVE_METHOD)
                 .addModifiers(Modifier.PRIVATE)
                 .returns(interfaceType)
                 .addStatement("$T context = $T.current()", EvaluationContext.class, FlagContext.class)
@@ -586,9 +598,9 @@ final class ProxyGenerator {
         if (fallbackStrategy == FallbackStrategy.NOOP) {
             buildNoopDispatch(builder, method, interfaceType, paramNames);
         } else if (method.isVoid()) {
-            builder.addStatement("resolveVariant().$L($L)", method.name(), paramNames);
+            builder.addStatement("$L().$L($L)", RESOLVE_METHOD, method.name(), paramNames);
         } else {
-            builder.addStatement("return resolveVariant().$L($L)", method.name(), paramNames);
+            builder.addStatement("return $L().$L($L)", RESOLVE_METHOD, method.name(), paramNames);
         }
 
         return builder.build();
@@ -596,15 +608,15 @@ final class ProxyGenerator {
 
     private void buildNoopDispatch(MethodSpec.Builder builder, MethodModel method,
                                     ClassName interfaceType, String paramNames) {
-        builder.addStatement("$T delegate = resolveVariant()", interfaceType);
+        builder.addStatement("$T $L = $L()", interfaceType, DELEGATE_LOCAL, RESOLVE_METHOD);
 
         if (method.isVoid()) {
-            builder.beginControlFlow("if (delegate != null)")
-                    .addStatement("delegate.$L($L)", method.name(), paramNames)
+            builder.beginControlFlow("if ($L != null)", DELEGATE_LOCAL)
+                    .addStatement("$L.$L($L)", DELEGATE_LOCAL, method.name(), paramNames)
                     .endControlFlow();
         } else {
-            builder.beginControlFlow("if (delegate != null)")
-                    .addStatement("return delegate.$L($L)", method.name(), paramNames)
+            builder.beginControlFlow("if ($L != null)", DELEGATE_LOCAL)
+                    .addStatement("return $L.$L($L)", DELEGATE_LOCAL, method.name(), paramNames)
                     .endControlFlow()
                     .addStatement("return $L", defaultValueFor(method.returnType()));
         }
@@ -694,7 +706,7 @@ final class ProxyGenerator {
     }
 
     /**
-     * Appends the shared fallback tail of a generated {@code resolveVariant()} body:
+     * Appends the shared fallback tail of a generated {@code $resolveVariant()} body:
      * default-variant serve, then NOOP null or the FLAG_MISSING/UNMATCHED_VALUE throws,
      * each preceded by its dispatch-event emission (event-then-return, event-then-throw;
      * ADR-026 taxonomy). The tail is identical across all resolve shapes except for the
@@ -725,7 +737,7 @@ final class ProxyGenerator {
 
     /**
      * The shape of the provider-returned flag value inside a generated
-     * {@code resolveVariant()} body, owning the dispatch-event emission for every exit
+     * {@code $resolveVariant()} body, owning the dispatch-event emission for every exit
      * path (ADR-024/ADR-026). Typed shapes read the value from the provider optional and
      * pass the primitive through the notifier overload, which stringifies only when hooks
      * are registered (zero allocation on the hook-free fast path); the string shape holds
