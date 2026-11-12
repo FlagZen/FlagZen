@@ -448,27 +448,27 @@ What it does **not** do:
 
 The annotation processor performs these validations at compile time:
 
-|                                          Check                                           |    Scope    |                                  Failure                                  |
-| ---------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
-| `@Feature` applied only to interfaces                                                    | per feature | Error: cannot apply to class                                              |
-| `@Variant` applied only to classes                                                       | per variant | Error: cannot apply to interface                                          |
-| `@Variant` / `@DefaultVariant` names its feature in `of`                                 | per variant | Error: must name its feature                                              |
-| Variant class is constructible through `X::new`                                          | per variant | Error: abstract, enum/interface, private, inner, or no no-arg constructor |
-| Variant implements feature interface                                                     | per variant | Error: class does not implement feature                                   |
-| All variant values match feature type                                                    | per variant | Error: type mismatch                                                      |
-| No duplicate variant values                                                              | per feature | Error: duplicate value                                                    |
-| Feature has at least one variant or default                                              | per feature | Error: no variants found (unless `@DefaultVariant`)                       |
-| Boolean feature has `@WhenTrue` or `@DefaultVariant`                                     | per feature | Error: boolean feature with no true variant                               |
-| `@WhenTrue` / `@WhenFalse` only on `BOOLEAN` features                                    | per variant | Error: sugar targets a non-boolean feature                                |
-| `CloseTo` only in DOUBLE features                                                        | per variant | Error: type mismatch                                                      |
-| Predicate type matches feature type                                                      | per variant | Error: predicate must implement `IntPredicate` (etc.)                     |
-| Predicate is a static, accessible class with a no-arg constructor                        | per variant | Error: names the predicate class and the rule                             |
-| `matches` and `notMatches` mutually exclusive                                            | per variant | Error: cannot specify both matches and notMatches                         |
-| No duplicate `order` values                                                              | per feature | Error: duplicate order value                                              |
-| Every variant declares `order` when conditions mix with exact matches or with each other | per variant | Error: variant declares no order                                          |
-| REQUIRED + conditions requires `@DefaultVariant`                                         | per feature | Error: `@DefaultVariant` required for condition features                  |
-| REQUIRED covers every `Variant` enum value                                               | per feature | Error; warning if declared cross-module (see above)                       |
-| `Variant` enum only on `STRING` features                                                 | per feature | Error: typed feature declares a `Variant` enum                            |
+|                                          Check                                           |    Scope    |                                                   Failure                                                    |
+| ---------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `@Feature` applied only to interfaces that are not private or nested in a private class  | per feature | Error: cannot apply to class                                                                                 |
+| `@Variant` applied only to classes                                                       | per variant | Error: cannot apply to interface                                                                             |
+| `@Variant` / `@DefaultVariant` names its feature in `of`                                 | per variant | Error: must name its feature                                                                                 |
+| Variant or default class is constructible through `X::new`                               | per variant | Error: abstract, enum/interface, private, inner, no no-arg constructor, or one declaring a checked exception |
+| Variant implements feature interface                                                     | per variant | Error: class does not implement feature                                                                      |
+| All variant values match feature type                                                    | per variant | Error: type mismatch                                                                                         |
+| No duplicate variant values                                                              | per feature | Error: duplicate value                                                                                       |
+| Feature has at least one variant or default                                              | per feature | Error: no variants found (unless `@DefaultVariant`)                                                          |
+| Boolean feature has `@WhenTrue` or `@DefaultVariant`                                     | per feature | Error: boolean feature with no true variant                                                                  |
+| `@WhenTrue` / `@WhenFalse` only on `BOOLEAN` features                                    | per variant | Error: sugar targets a non-boolean feature                                                                   |
+| `CloseTo` only in DOUBLE features                                                        | per variant | Error: type mismatch                                                                                         |
+| Predicate type matches feature type                                                      | per variant | Error: predicate must implement `IntPredicate` (etc.)                                                        |
+| Predicate is a static, accessible class with a no-arg constructor                        | per variant | Error: names the predicate class and the rule                                                                |
+| `matches` and `notMatches` mutually exclusive                                            | per variant | Error: cannot specify both matches and notMatches                                                            |
+| No duplicate `order` values                                                              | per feature | Error: duplicate order value                                                                                 |
+| Every variant declares `order` when conditions mix with exact matches or with each other | per variant | Error: variant declares no order                                                                             |
+| REQUIRED + conditions requires `@DefaultVariant`                                         | per feature | Error: `@DefaultVariant` required for condition features                                                     |
+| REQUIRED covers every `Variant` enum value                                               | per feature | Error; warning if declared cross-module (see above)                                                          |
+| `Variant` enum only on `STRING` features                                                 | per feature | Error: typed feature declares a `Variant` enum                                                               |
 
 ## Generated Code
 
