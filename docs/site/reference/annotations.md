@@ -281,15 +281,16 @@ Convenience annotations for `BOOLEAN`-type features. Equivalent to `@Variant(boo
 
 ### Attributes
 
-| Attribute |    Type    |   Default    |                           Description                            |
-| --------- | ---------- | ------------ | ---------------------------------------------------------------- |
-| `of`      | `Class<?>` | `void.class` | The boolean feature interface this variant belongs to. Required. |
+| Attribute |    Type    |   Default    |                                                         Description                                                         |
+| --------- | ---------- | ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `of`      | `Class<?>` | `void.class` | The boolean feature interface this variant belongs to. Optional when the class implements exactly one `@Feature` interface. |
 
 ### Constraints
 
 - Can only be used on variants of `BOOLEAN`-type features
 - Feature's `type` attribute must be `FeatureType.BOOLEAN`
 - Each boolean feature needs exactly one `@WhenTrue` and optionally one `@WhenFalse`
+- Without `of`, the class must implement exactly one `@Feature` interface; otherwise the processor reports that the annotation must name its feature
 
 ### Example
 

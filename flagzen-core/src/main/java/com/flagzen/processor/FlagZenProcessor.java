@@ -498,6 +498,46 @@ public class FlagZenProcessor extends AbstractProcessor {
                 reportMissingFeatureTarget(element, "@DefaultVariant");
             }
         }
+        reportUninferableSugarTargets(roundEnv);
+    }
+
+    /**
+     * Reports an ERROR on every {@code @WhenTrue} and {@code @WhenFalse} that names no
+     * feature and whose class does not implement exactly one {@code @Feature} interface,
+     * so its target cannot be inferred. Both passes would otherwise ignore it in silence.
+     */
+    private void reportUninferableSugarTargets(RoundEnvironment roundEnv) {
+        Map<Element, String> ofLess = new LinkedHashMap<>();
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrue.class)) {
+            if (extractWhenTrueOf(element.getAnnotation(WhenTrue.class)) == null) {
+                ofLess.putIfAbsent(element, "@WhenTrue");
+            }
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrues.class)) {
+            for (WhenTrue annotation : element.getAnnotation(WhenTrues.class).value()) {
+                if (extractWhenTrueOf(annotation) == null) {
+                    ofLess.putIfAbsent(element, "@WhenTrue");
+                }
+            }
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalse.class)) {
+            if (extractWhenFalseOf(element.getAnnotation(WhenFalse.class)) == null) {
+                ofLess.putIfAbsent(element, "@WhenFalse");
+            }
+        }
+        for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalses.class)) {
+            for (WhenFalse annotation : element.getAnnotation(WhenFalses.class).value()) {
+                if (extractWhenFalseOf(annotation) == null) {
+                    ofLess.putIfAbsent(element, "@WhenFalse");
+                }
+            }
+        }
+        ofLess.forEach((element, annotationName) -> {
+            TypeElement candidate = asContributingClass(element);
+            if (candidate != null && resolveSugarTarget(null, candidate) == null) {
+                reportMissingFeatureTarget(element, annotationName);
+            }
+        });
     }
 
     private void reportMissingFeatureTarget(Element element, String annotationName) {
@@ -1120,16 +1160,12 @@ public class FlagZenProcessor extends AbstractProcessor {
     private void collectWhenTrueVariants(RoundEnvironment roundEnv, TypeElement featureElement,
                                           List<VariantModel> variants) {
         for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrue.class)) {
-            TypeMirror target = extractWhenTrueOf(element.getAnnotation(WhenTrue.class));
-            if (target == null) {
-                target = inferFeatureTarget(element, featureElement);
-            }
-            processBooleanVariant(element, target, true, featureElement, variants);
+            processBooleanVariant(element, extractWhenTrueOf(element.getAnnotation(WhenTrue.class)), true,
+                    featureElement, variants);
         }
         for (Element element : roundEnv.getElementsAnnotatedWith(WhenTrues.class)) {
             for (WhenTrue annotation : element.getAnnotation(WhenTrues.class).value()) {
-                TypeMirror target = extractWhenTrueOf(annotation);
-                processBooleanVariant(element, target, true, featureElement, variants);
+                processBooleanVariant(element, extractWhenTrueOf(annotation), true, featureElement, variants);
             }
         }
     }
@@ -1137,41 +1173,28 @@ public class FlagZenProcessor extends AbstractProcessor {
     private void collectWhenFalseVariants(RoundEnvironment roundEnv, TypeElement featureElement,
                                            List<VariantModel> variants) {
         for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalse.class)) {
-            TypeMirror target = extractWhenFalseOf(element.getAnnotation(WhenFalse.class));
-            if (target == null) {
-                target = inferFeatureTarget(element, featureElement);
-            }
-            processBooleanVariant(element, target, false, featureElement, variants);
+            processBooleanVariant(element, extractWhenFalseOf(element.getAnnotation(WhenFalse.class)), false,
+                    featureElement, variants);
         }
         for (Element element : roundEnv.getElementsAnnotatedWith(WhenFalses.class)) {
             for (WhenFalse annotation : element.getAnnotation(WhenFalses.class).value()) {
-                TypeMirror target = extractWhenFalseOf(annotation);
-                processBooleanVariant(element, target, false, featureElement, variants);
+                processBooleanVariant(element, extractWhenFalseOf(annotation), false, featureElement, variants);
             }
         }
     }
 
-    private TypeMirror inferFeatureTarget(Element element, TypeElement featureElement) {
-        if (element.getKind() != ElementKind.CLASS) {
-            return null;
-        }
-        TypeElement classElement = (TypeElement) element;
-        for (TypeMirror iface : classElement.getInterfaces()) {
-            TypeElement ifaceElement = (TypeElement) processingEnv.getTypeUtils().asElement(iface);
-            if (ifaceElement != null && ifaceElement.equals(featureElement)) {
-                return iface;
-            }
-        }
-        return null;
-    }
-
-    private void processBooleanVariant(Element element, TypeMirror targetFeature, boolean booleanValue,
+    /**
+     * Adds one sugar annotation's variant when it targets {@code featureElement}. The target
+     * is resolved by {@link #resolveSugarTarget}, the routine the contribution pass uses as
+     * well, so the two passes cannot infer different targets for one annotation.
+     */
+    private void processBooleanVariant(Element element, TypeMirror declaredTarget, boolean booleanValue,
                                         TypeElement featureElement, List<VariantModel> variants) {
-        if (targetFeature == null || rejectedVariantClasses.contains(element)) {
+        TypeElement candidate = asContributingClass(element);
+        if (candidate == null || rejectedVariantClasses.contains(element)) {
             return;
         }
-        TypeElement targetElement = (TypeElement) processingEnv.getTypeUtils()
-                .asElement(targetFeature);
+        TypeElement targetElement = resolveSugarTarget(declaredTarget, candidate);
         if (targetElement == null || !targetElement.equals(featureElement)) {
             return;
         }

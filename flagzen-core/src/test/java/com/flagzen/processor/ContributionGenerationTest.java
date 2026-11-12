@@ -16,7 +16,6 @@ import java.util.List;
 
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit test: every @Variant class announces itself through one generated
@@ -253,14 +252,15 @@ class ContributionGenerationTest {
     }
 
     @Test
-    void aSugarVariantImplementingTwoFeaturesWithoutNamingOneIsNotAnnounced() {
+    void aSugarVariantImplementingTwoFeaturesWithoutNamingOneIsAnErrorAskingForItsFeature() {
         Compilation compilation = javac()
                 .withProcessors(new FlagZenProcessor())
                 .compile(booleanFeature("Toggle"), booleanFeature("Banner"),
                         sugar("Ambiguous", "@com.flagzen.WhenTrue", "Toggle, Banner"));
 
-        assertTrue(compilation.generatedSourceFiles().stream()
-                .noneMatch(file -> file.getName().contains("Ambiguous_")));
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(1);
+        assertThat(compilation).hadErrorContaining("@WhenTrue on Ambiguous must name its feature");
     }
 
     private static JavaFileObject booleanFeature(String name) {
