@@ -128,21 +128,27 @@ class VariantValidator {
     }
 
     /**
-     * Enforces the documented rule that {@code order} is required when a feature mixes
-     * exact matches and conditions: reports an ERROR on every variant class of such a
-     * feature that declares no order.
+     * Enforces the documented rule that {@code order} is required whenever the evaluation
+     * sequence of a feature's conditions is not otherwise fixed: reports an ERROR on every
+     * variant class that declares no order when the feature mixes exact matches and
+     * conditions, or declares two or more conditions.
      *
-     * <p>Without it, an unordered variant silently sorts last, so which of an exact match
-     * and an overlapping condition answers a value is decided by a default the author
-     * never wrote. A feature of conditions alone, or of exact matches alone, keeps
-     * {@code order} optional.
+     * <p>Without it, which of two overlapping candidates answers a value is decided by a
+     * default the author never wrote: an unordered variant silently sorts last, and
+     * unordered conditions run in source order, which javac does not promise. A feature of
+     * exact matches alone, or with a single condition, keeps {@code order} optional.
      *
      * @return true when an error was reported
      */
     boolean hasUnorderedVariantAmongMixedDispatch(List<VariantModel> variants, String flagKey) {
-        boolean hasCondition = variants.stream().anyMatch(v -> v.condition() != null);
+        long conditions = variants.stream().filter(v -> v.condition() != null).count();
         boolean hasExactMatch = variants.stream().anyMatch(v -> v.condition() == null);
-        if (!hasCondition || !hasExactMatch) {
+        String reason;
+        if (conditions > 0 && hasExactMatch) {
+            reason = "The feature mixes exact matches and conditions";
+        } else if (conditions > 1) {
+            reason = "The feature has several conditions";
+        } else {
             return false;
         }
         Set<String> reported = new LinkedHashSet<>();
@@ -153,7 +159,7 @@ class VariantValidator {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
                     "Variant " + variant.qualifiedClassName() + " of feature \"" + flagKey
-                            + "\" declares no order. The feature mixes exact matches and conditions, "
+                            + "\" declares no order. " + reason + ", "
                             + "so every variant must declare order = <n> to fix which one is evaluated "
                             + "first (ascending, first match wins)." + sugarHint(variant),
                     processingEnv.getElementUtils().getTypeElement(variant.qualifiedClassName()));
@@ -163,10 +169,11 @@ class VariantValidator {
 
     /**
      * {@code @WhenTrue} and {@code @WhenFalse} have no {@code order} attribute, so a BOOLEAN
-     * variant is told which declaration carries one.
+     * exact-match variant is told which declaration carries one. A condition variant is
+     * already a {@code @Variant} and could never have been written as the sugar.
      */
     private static String sugarHint(VariantModel variant) {
-        if (variant.featureType() != FeatureType.BOOLEAN) {
+        if (variant.featureType() != FeatureType.BOOLEAN || variant.condition() != null) {
             return "";
         }
         return " @WhenTrue and @WhenFalse cannot declare an order; write @Variant(booleanValue = "

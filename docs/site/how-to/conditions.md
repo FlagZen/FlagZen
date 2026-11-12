@@ -78,7 +78,11 @@ public class StandardRetry implements RetryStrategy {
 
 ### 4. Understand dispatch order
 
-When `order` is present, variants are evaluated in ascending order. First match wins:
+Variants are evaluated in ascending `order`. First match wins. A feature with a single
+condition may omit `order`. When a feature mixes exact matches and conditions, or declares
+two or more conditions, every variant must declare `order`: the processor reports each
+variant that does not, because which overlapping candidate answers a value must not depend
+on source order. The example above evaluates:
 
 1. Flag value `3` → exact match → `ConservativeRetry` (order 1)
 2. Flag value `10` → `HighRetryRange.test(10)` returns true → `AggressiveRetry` (order 2)

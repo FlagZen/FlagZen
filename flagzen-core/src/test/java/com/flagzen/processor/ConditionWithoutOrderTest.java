@@ -132,6 +132,111 @@ class ConditionWithoutOrderTest {
         assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("A");
     }
 
+    private static final JavaFileObject CONTAINS_Y = source("p.P2", """
+            package p;
+            public class P2 implements java.util.function.Predicate<String> {
+                public boolean test(String s) { return s.contains("y"); }
+            }
+            """);
+
+    @Test
+    void twoConditionVariantsWithoutOrderAreAnErrorNamingEachVariant() {
+        Compilation compilation = compile(NOOP_FEATURE, STARTS_WITH_X, CONTAINS_Y,
+                source("p.A", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(of = F.class, when = @Condition(matches = P1.class))
+                        public class A implements F { public String go() { return "A"; } }
+                        """),
+                source("p.B", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(value = "plain", of = F.class, when = @Condition(matches = P2.class))
+                        public class B implements F { public String go() { return "B"; } }
+                        """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(2);
+        assertThat(compilation).hadErrorContaining("Variant p.A of feature \"f\" declares no order."
+                + " The feature has several conditions");
+        assertThat(compilation).hadErrorContaining("Variant p.B of feature \"f\" declares no order");
+    }
+
+    @Test
+    void aConditionVariantWithoutOrderNextToAnOrderedConditionIsAnError() {
+        Compilation compilation = compile(NOOP_FEATURE, STARTS_WITH_X, CONTAINS_Y,
+                source("p.A", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(of = F.class, when = @Condition(matches = P1.class), order = 1)
+                        public class A implements F { public String go() { return "A"; } }
+                        """),
+                source("p.B", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(of = F.class, when = @Condition(matches = P2.class))
+                        public class B implements F { public String go() { return "B"; } }
+                        """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(1);
+        assertThat(compilation).hadErrorContaining("Variant p.B of feature \"f\" declares no order");
+    }
+
+    @Test
+    void twoConditionVariantsWithOrderDispatchInOrderRegardlessOfSourceOrder() {
+        Compilation compilation = compile(NOOP_FEATURE, STARTS_WITH_X, CONTAINS_Y,
+                source("p.A", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(of = F.class, when = @Condition(matches = P1.class), order = 2)
+                        public class A implements F { public String go() { return "A"; } }
+                        """),
+                source("p.B", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(of = F.class, when = @Condition(matches = P2.class), order = 1)
+                        public class B implements F { public String go() { return "B"; } }
+                        """));
+
+        DispatchHarness harness = DispatchHarness.of(compilation);
+        assertThat(harness.dispatch("p.F", "go", "xy")).isEqualTo("B");
+        assertThat(harness.dispatch("p.F", "go", "x")).isEqualTo("A");
+    }
+
+    @Test
+    void twoBooleanConditionVariantsWithoutOrderGetNoSugarHint() {
+        Compilation compilation = compile(
+                source("p.B", """
+                        package p;
+                        import com.flagzen.*;
+                        @Feature(value = "b", type = FeatureType.BOOLEAN, fallback = FallbackStrategy.NOOP)
+                        public interface B { String go(); }
+                        """),
+                source("p.IsTrue", """
+                        package p;
+                        public class IsTrue implements java.util.function.Predicate<Boolean> {
+                            public boolean test(Boolean b) { return b; }
+                        }
+                        """),
+                source("p.C1", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(of = B.class, when = @Condition(matches = IsTrue.class))
+                        public class C1 implements B { public String go() { return "1"; } }
+                        """),
+                source("p.C2", """
+                        package p;
+                        import com.flagzen.*;
+                        @Variant(of = B.class, when = @Condition(notMatches = IsTrue.class))
+                        public class C2 implements B { public String go() { return "2"; } }
+                        """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorCount(2);
+        assertThat(compilation.errors()).noneMatch(error -> error.getMessage(null).contains("@WhenTrue"));
+    }
+
     @Test
     void aWhenTrueVariantAmongConditionsIsToldHowToDeclareItsOrder() {
         Compilation compilation = compile(
