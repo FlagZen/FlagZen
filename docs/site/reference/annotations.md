@@ -327,7 +327,7 @@ Specifies a double variant value with approximate matching. Used within `@Varian
 
 - Can only be used in `@Variant(doubleValue = {...})`
 - Feature type must be `FeatureType.DOUBLE`
-- `delta` must be positive
+- `delta` must not be negative -- a compile error, because no distance is below a negative delta
 - Neither `value` nor `delta` may be `NaN` -- a compile error, because `NaN` matches no flag value consistently
 
 ### Example
