@@ -200,12 +200,19 @@ The predicate class must implement the JDK functional interface matching the fea
 | `INT` | `java.util.function.IntPredicate` |
 | `LONG` | `java.util.function.LongPredicate` |
 | `DOUBLE` | `java.util.function.DoublePredicate` |
+| `BOOLEAN` | `java.util.function.Predicate<Boolean>` |
+
+The class may implement the interface directly or inherit it from a superclass. A
+`Predicate` with another type argument, such as `Predicate<Integer>` on a `STRING`
+feature, is a compile error.
 
 ### Constraints
 
 - `matches` and `notMatches` are mutually exclusive -- specifying both is a compile error
-- The predicate class must have a public no-arg constructor
-- The predicate class must not be abstract
+- The predicate class must be assignable to the predicate interface for the feature type, including its type argument
+- The predicate class must be a concrete top-level or static nested class, not private and not nested in a private class
+- The predicate class must have a no-arg constructor that declares no checked exception
+- The predicate class and its no-arg constructor must be accessible from the feature's package: public, or in that same package
 - Used only inside `@Variant(when = ...)` -- not standalone on classes
 - When `FallbackStrategy.REQUIRED` is used with conditions, `@DefaultVariant` is required at compile time (predicate completeness cannot be verified statically)
 - When `FallbackStrategy.REQUIRED` is used and the variants live in other modules, declare the feature cross-module -- see [Cross-module variants](#cross-module-variants) -- otherwise the coverage check cannot pass in the feature's own build
@@ -455,7 +462,7 @@ The annotation processor performs these validations at compile time:
 | `@WhenTrue` / `@WhenFalse` only on `BOOLEAN` features                                    | per variant | Error: sugar targets a non-boolean feature                                |
 | `CloseTo` only in DOUBLE features                                                        | per variant | Error: type mismatch                                                      |
 | Predicate type matches feature type                                                      | per variant | Error: predicate must implement `IntPredicate` (etc.)                     |
-| Predicate has public no-arg constructor                                                  | per variant | Error: predicate class must have no-arg constructor                       |
+| Predicate is a static, accessible class with a no-arg constructor                        | per variant | Error: names the predicate class and the rule                             |
 | `matches` and `notMatches` mutually exclusive                                            | per variant | Error: cannot specify both matches and notMatches                         |
 | No duplicate `order` values                                                              | per feature | Error: duplicate order value                                              |
 | Every variant declares `order` when conditions mix with exact matches or with each other | per variant | Error: variant declares no order                                          |

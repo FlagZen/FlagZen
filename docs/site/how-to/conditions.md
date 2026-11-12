@@ -51,6 +51,7 @@ The predicate type must match the feature type:
 | `INT` | `java.util.function.IntPredicate` |
 | `LONG` | `java.util.function.LongPredicate` |
 | `DOUBLE` | `java.util.function.DoublePredicate` |
+| `BOOLEAN` | `java.util.function.Predicate<Boolean>` |
 
 ### 3. Bind the predicate to a variant
 
@@ -210,8 +211,10 @@ Flag value `"free"` → `FreePlan`. Flag value `"enterprise-gold"` → `Enterpri
 
 ## Predicate requirements
 
-- Must have a public no-arg constructor
-- Must not be abstract
+- Must implement the predicate interface for the feature type, with the exact type argument (directly or through a superclass)
+- Must be a concrete top-level or static nested class, not private
+- Must have a no-arg constructor that declares no checked exception
+- Must be accessible from the feature's package: public, or in that same package
 - Must be thread-safe if used in multi-threaded applications
 - Instantiated once per proxy and reused for every dispatch call. `resolve(type, context)` creates a new proxy, so it creates new predicates too
 
