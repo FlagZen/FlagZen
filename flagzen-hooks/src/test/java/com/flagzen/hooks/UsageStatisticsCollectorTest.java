@@ -131,6 +131,27 @@ class UsageStatisticsCollectorTest {
     class LastDispatched {
 
         @Test
+        @DisplayName("a feature whose first record has not completed is not reported")
+        void featureWithoutCompletedRecordIsSkipped() {
+            UsageStatisticsCollector collector = new UsageStatisticsCollector(InstantSource.fixed(WINDOW_START));
+
+            collector.registerFeature("checkout-flow");
+
+            assertThat(collector.snapshot().features()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a feature recorded at the epoch instant is still reported")
+        void featureRecordedAtEpochIsReported() {
+            UsageStatisticsCollector collector = new UsageStatisticsCollector(InstantSource.fixed(Instant.EPOCH));
+
+            collector.onDispatch(resolved("checkout-flow", "CLASSIC"));
+
+            assertThat(collector.snapshot().features().get("checkout-flow").lastDispatched())
+                    .isEqualTo(Instant.EPOCH);
+        }
+
+        @Test
         @DisplayName("reflects the InstantSource reading at each dispatch")
         void lastDispatchedTracksTheInstantSource() {
             MutableInstantSource clock = new MutableInstantSource(WINDOW_START);

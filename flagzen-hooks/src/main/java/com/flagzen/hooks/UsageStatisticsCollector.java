@@ -70,14 +70,28 @@ public final class UsageStatisticsCollector implements DispatchHook {
     }
 
     /**
+     * Creates the feature's entry without recording a dispatch: exactly the state a concurrent
+     * {@link #snapshot()} can observe between entry creation and the first completed record.
+     * Package-private seam so tests can reach that state deterministically.
+     */
+    void registerFeature(String featureKey) {
+        featureStats(featureKey);
+    }
+
+    /**
      * Materializes an immutable view of everything observed since the window began.
      *
      * @return the current usage snapshot; empty (but carrying the window start) if no
-     *         dispatch has occurred
+     *         dispatch has occurred. A feature whose first dispatch is still being recorded
+     *         is left out until that record completes
      */
     public UsageSnapshot snapshot() {
         Map<String, UsageSnapshot.FeatureUsage> features = new HashMap<>();
-        statsByFeature.forEach((featureKey, stats) -> features.put(featureKey, stats.toUsage()));
+        statsByFeature.forEach((featureKey, stats) -> {
+            if (stats.hasRecorded()) {
+                features.put(featureKey, stats.toUsage());
+            }
+        });
         return new UsageSnapshot(windowStart, features);
     }
 
@@ -99,6 +113,8 @@ public final class UsageStatisticsCollector implements DispatchHook {
         private final ConcurrentHashMap<String, LongAdder> variantCounts = new ConcurrentHashMap<>();
         private final LongAdder[] outcomeCounts;
         private volatile long lastDispatchedMillis;
+        /** Set last in {@link #record}: an entry created but not yet recorded must not be reported. */
+        private volatile boolean recorded;
 
         private FeatureStats() {
             DispatchOutcome[] outcomes = DispatchOutcome.values();
@@ -115,6 +131,11 @@ public final class UsageStatisticsCollector implements DispatchHook {
             }
             outcomeCounts[event.outcome().ordinal()].increment();
             lastDispatchedMillis = dispatchedAtMillis;
+            recorded = true;
+        }
+
+        private boolean hasRecorded() {
+            return recorded;
         }
 
         /** Same hot-path idiom as {@code featureStats}: lock-free hit, computeIfAbsent only on miss. */
