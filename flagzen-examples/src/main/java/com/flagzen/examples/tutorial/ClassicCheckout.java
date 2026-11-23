@@ -12,10 +12,7 @@ public class ClassicCheckout implements CheckoutFlow {
         double tax = cartTotal * taxRate;
         double total = cartTotal + tax;
 
-        return "CLASSIC CHECKOUT: "
-            + "Cart $" + cartTotal
-            + " + tax $" + String.format("%.2f", tax)
-            + " = Total $" + String.format("%.2f", total)
-            + " | Sent confirmation to email";
+        return "CLASSIC CHECKOUT: Cart $%s + tax $%.2f = Total $%.2f | Sent confirmation to email"
+            .formatted(cartTotal, tax, total);
     }
 }

@@ -12,10 +12,7 @@ public class StreamlinedCheckout implements CheckoutFlow {
         double tax = cartTotal * taxRate;
         double total = cartTotal + tax;
 
-        return "STREAMLINED CHECKOUT: "
-            + "Cart $" + cartTotal
-            + " + tax $" + String.format("%.2f", tax)
-            + " = Total $" + String.format("%.2f", total)
-            + " | Using saved address | One-click approval";
+        return "STREAMLINED CHECKOUT: Cart $%s + tax $%.2f = Total $%.2f | Using saved address | One-click approval"
+            .formatted(cartTotal, tax, total);
     }
 }

@@ -44,9 +44,8 @@ public final class DispatchLogHook implements DispatchHook {
 
     @Override
     public void onDispatch(DispatchEvent event) {
-        sink.accept("flagzen dispatch feature=" + event.featureKey()
-                + " outcome=" + event.outcome()
-                + " variant=" + event.variantValue());
+        sink.accept("flagzen dispatch feature=%s outcome=%s variant=%s"
+                .formatted(event.featureKey(), event.outcome(), event.variantValue()));
     }
 }
 ```

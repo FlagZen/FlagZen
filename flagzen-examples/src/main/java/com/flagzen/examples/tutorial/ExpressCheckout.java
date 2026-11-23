@@ -10,9 +10,7 @@ public class ExpressCheckout implements CheckoutFlow {
         // Requires prior checkout attempt
         double total = cartTotal * 1.08; // standard tax
 
-        return "EXPRESS CHECKOUT: "
-            + "Cart $" + cartTotal
-            + " (with tax) = Total $" + String.format("%.2f", total)
-            + " | Instant approval | 30 minute pickup";
+        return "EXPRESS CHECKOUT: Cart $%s (with tax) = Total $%.2f | Instant approval | 30 minute pickup"
+            .formatted(cartTotal, total);
     }
 }

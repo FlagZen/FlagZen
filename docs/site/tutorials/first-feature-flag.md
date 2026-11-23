@@ -102,11 +102,8 @@ public class ClassicCheckout implements CheckoutFlow {
         double tax = cartTotal * taxRate;
         double total = cartTotal + tax;
 
-        return "CLASSIC CHECKOUT: "
-            + "Cart $" + cartTotal
-            + " + tax $" + String.format("%.2f", tax)
-            + " = Total $" + String.format("%.2f", total)
-            + " | Sent confirmation to email";
+        return "CLASSIC CHECKOUT: Cart $%s + tax $%.2f = Total $%.2f | Sent confirmation to email"
+            .formatted(cartTotal, tax, total);
     }
 }
 ```
@@ -130,11 +127,8 @@ public class StreamlinedCheckout implements CheckoutFlow {
         double tax = cartTotal * taxRate;
         double total = cartTotal + tax;
 
-        return "STREAMLINED CHECKOUT: "
-            + "Cart $" + cartTotal
-            + " + tax $" + String.format("%.2f", tax)
-            + " = Total $" + String.format("%.2f", total)
-            + " | Using saved address | One-click approval";
+        return "STREAMLINED CHECKOUT: Cart $%s + tax $%.2f = Total $%.2f | Using saved address | One-click approval"
+            .formatted(cartTotal, tax, total);
     }
 }
 ```
@@ -156,11 +150,8 @@ public class PremiumCheckout implements CheckoutFlow {
         double premiumDiscount = cartTotal * 0.10; // 10% loyalty discount
         double total = cartTotal - premiumDiscount;
 
-        return "PREMIUM CHECKOUT: "
-            + "Cart $" + cartTotal
-            + " - loyalty discount $" + String.format("%.2f", premiumDiscount)
-            + " = Total $" + String.format("%.2f", total)
-            + " | Free shipping | Concierge support available";
+        return "PREMIUM CHECKOUT: Cart $%s - loyalty discount $%.2f = Total $%.2f | Free shipping | Concierge support available"
+            .formatted(cartTotal, premiumDiscount, total);
     }
 }
 ```
@@ -267,10 +258,8 @@ public class ExpressCheckout implements CheckoutFlow {
         // Requires prior checkout attempt
         double total = cartTotal * 1.08; // standard tax
 
-        return "EXPRESS CHECKOUT: "
-            + "Cart $" + cartTotal
-            + " (with tax) = Total $" + String.format("%.2f", total)
-            + " | Instant approval | 30 minute pickup";
+        return "EXPRESS CHECKOUT: Cart $%s (with tax) = Total $%.2f | Instant approval | 30 minute pickup"
+            .formatted(cartTotal, total);
     }
 }
 ```

@@ -10,10 +10,7 @@ public class PremiumCheckout implements CheckoutFlow {
         double premiumDiscount = cartTotal * 0.10; // 10% loyalty discount
         double total = cartTotal - premiumDiscount;
 
-        return "PREMIUM CHECKOUT: "
-            + "Cart $" + cartTotal
-            + " - loyalty discount $" + String.format("%.2f", premiumDiscount)
-            + " = Total $" + String.format("%.2f", total)
-            + " | Free shipping | Concierge support available";
+        return "PREMIUM CHECKOUT: Cart $%s - loyalty discount $%.2f = Total $%.2f | Free shipping | Concierge support available"
+            .formatted(cartTotal, premiumDiscount, total);
     }
 }
