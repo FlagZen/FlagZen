@@ -303,20 +303,11 @@ class VariantValidator {
             return;
         }
         List<String> implemented = variantEnumValues.stream().filter(coveredValues::contains).toList();
+        String implementedList = implemented.isEmpty() ? "(none)" : String.join(", ", implemented);
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.WARNING,
-                "WHAT: feature \"" + flagKey + "\" (" + interfaceName + ") uses REQUIRED fallback "
-                        + "and declares the variant value(s) " + String.join(", ", missing)
-                        + " that this compilation implements nowhere; implemented: "
-                        + (implemented.isEmpty() ? "(none)" : String.join(", ", implemented)) + ". "
-                        + "WHY: the feature declares that its variants arrive from other modules, so "
-                        + "its own compilation can no longer prove the totality REQUIRED promises; "
-                        + "that coverage check is therefore deferred and is made at startup, once the "
-                        + "contributing modules are on the classpath. "
-                        + "HOW: write a @Variant in any module for each value listed above, or give "
-                        + "the feature a @DefaultVariant to answer for them, or remove the value from "
-                        + "the Variant enum when nothing is meant to serve it -- otherwise the "
-                        + "application will be refused when it starts.",
+                "Feature \"%s\" (%s) uses REQUIRED fallback and declares the variant value(s) %s that this compilation implements nowhere; implemented: %s. The feature expects these variants from other modules, so the coverage check is deferred and is made at startup, once those modules are on the classpath. Write a @Variant in any module for each missing value, give the feature a @DefaultVariant, or remove the value from the Variant enum; otherwise the application is refused when it starts."
+                        .formatted(flagKey, interfaceName, String.join(", ", missing), implementedList),
                 featureElement
         );
     }

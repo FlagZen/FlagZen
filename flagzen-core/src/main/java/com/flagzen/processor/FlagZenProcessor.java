@@ -512,14 +512,8 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.ERROR,
-                "WHAT: " + pair + " and " + owner + " map to the same generated contribution class "
-                        + generatedName + ". "
-                        + "WHY: one generated class can announce only one (class, feature) pair, so "
-                        + "the second would be merged into the first and dispatch to the wrong class. "
-                        + "HOW: rename one of the classes or packages involved. The generated name joins the"
-                        + " class name and the feature's qualified name with '_', so only a name segment that"
-                        + " begins or ends with '_', or a package spelled like an enclosing class, can make two"
-                        + " different pairs meet.",
+                "%s and %s map to the same generated contribution class %s. One generated class can announce only one (class, feature) pair, so the second would dispatch to the wrong class. Rename one of the classes or packages involved: the generated name joins the class name and the feature's qualified name with '_', so two pairs meet only when a name segment begins or ends with '_' or a package is spelled like an enclosing class."
+                        .formatted(pair, owner, generatedName),
                 element);
         return true;
     }
@@ -818,13 +812,8 @@ public class FlagZenProcessor extends AbstractProcessor {
             // features by no declared values, could never back it up.
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "WHAT: feature \"" + flagKey + "\" (" + interfaceName + ") is typed " + featureType
-                            + " but declares a nested Variant enum. "
-                            + "WHY: a Variant enum names STRING variant values, while a " + featureType
-                            + " feature's variants are keyed by their typed value, so no enum constant can"
-                            + " ever match one. "
-                            + "HOW: remove the Variant enum, or make the feature STRING-typed if its"
-                            + " variants are named values.",
+                    "Feature \"%s\" (%s) is typed %s but declares a nested Variant enum. A Variant enum names STRING variant values, and a %s feature's variants are keyed by their typed value, so no enum constant can match one. Remove the Variant enum, or make the feature STRING-typed if its variants are named values."
+                            .formatted(flagKey, interfaceName, featureType, featureType),
                     featureElement
             );
             return;
@@ -947,11 +936,8 @@ public class FlagZenProcessor extends AbstractProcessor {
         both.sort(null);
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.ERROR,
-                "WHAT: features " + both.get(0) + " and " + both.get(1) + " both map to the generated"
-                        + " class " + proxyName + ". "
-                        + "WHY: a top-level interface keeps its name and a nested one is joined to its"
-                        + " enclosing types with '_', so the two names meet and only one proxy can exist. "
-                        + "HOW: rename one of the two interfaces.",
+                "Features %s and %s both map to the generated class %s, so only one proxy can exist. A top-level interface keeps its name, and a nested one is joined to its enclosing types with '_'. Rename one of the two interfaces."
+                        .formatted(both.get(0), both.get(1), proxyName),
                 featureElement);
         return true;
     }
