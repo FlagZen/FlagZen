@@ -67,15 +67,15 @@ class DefaultFeatureDispatcherTest {
         provider.set("checkout-flow", "CLASSIC");
         FeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider);
 
-        // When: resolve proxy once
+        // When: resolve proxy once, call it, change the flag value, call it again
         CheckoutFlow proxy = dispatcher.resolve(CheckoutFlow.class);
-        assertThat(proxy.execute()).isEqualTo("ClassicCheckout");
-
-        // And: change flag value
+        String beforeChange = proxy.execute();
         provider.set("checkout-flow", "STREAMLINED");
+        String afterChange = proxy.execute();
 
-        // Then: same proxy now delegates to different variant
-        assertThat(proxy.execute()).isEqualTo("StreamlinedCheckout");
+        // Then: the same proxy delegated to a different variant the second time
+        assertThat(beforeChange).isEqualTo("ClassicCheckout");
+        assertThat(afterChange).isEqualTo("StreamlinedCheckout");
     }
 
     /**
@@ -152,6 +152,12 @@ class DefaultFeatureDispatcherTest {
         assertThatThrownBy(() -> new DefaultFeatureDispatcher(provider, (ContextAccessor[]) null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessage("contextAccessors must not be null");
+    }
+
+    @Test
+    void nullAccessorArrayWithDefaultContextIsRejectedWithAMessageNamingIt() {
+        InMemoryFlagProvider provider = new InMemoryFlagProvider();
+
         assertThatThrownBy(() -> new DefaultFeatureDispatcher(provider, (EvaluationContext) null,
                 (ContextAccessor[]) null))
                 .isInstanceOf(NullPointerException.class)
@@ -182,17 +188,28 @@ class DefaultFeatureDispatcherTest {
     }
 
     @Test
-    void oneCatalogCanBeSharedByTwoDispatchers() {
+    void aSharedCatalogServesTheFirstDispatcher() {
         InMemoryFlagProvider provider = new InMemoryFlagProvider();
         provider.set("checkout-flow", "STREAMLINED");
         FeatureCatalog shared = FeatureCatalog.load();
-
         FeatureDispatcher first = new DefaultFeatureDispatcher(provider, shared);
+
+        String result = first.resolve(CheckoutFlow.class).execute();
+
+        assertThat(result).isEqualTo("StreamlinedCheckout");
+    }
+
+    @Test
+    void aSharedCatalogServesTheSecondDispatcher() {
+        InMemoryFlagProvider provider = new InMemoryFlagProvider();
+        provider.set("checkout-flow", "STREAMLINED");
+        FeatureCatalog shared = FeatureCatalog.load();
         FeatureDispatcher second = new DefaultFeatureDispatcher(provider, null,
                 java.util.List.of(), java.util.List.of(), LoggingHookFailureHandler.INSTANCE, shared);
 
-        assertThat(first.resolve(CheckoutFlow.class).execute()).isEqualTo("StreamlinedCheckout");
-        assertThat(second.resolve(CheckoutFlow.class).execute()).isEqualTo("StreamlinedCheckout");
+        String result = second.resolve(CheckoutFlow.class).execute();
+
+        assertThat(result).isEqualTo("StreamlinedCheckout");
     }
 
     @Test

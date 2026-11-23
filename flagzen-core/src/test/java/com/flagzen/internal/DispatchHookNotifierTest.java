@@ -4,12 +4,19 @@ import com.flagzen.spi.DispatchEvent;
 import com.flagzen.spi.DispatchHook;
 import com.flagzen.spi.DispatchOutcome;
 import com.flagzen.spi.HookFailureHandler;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 /**
@@ -176,55 +183,97 @@ class DispatchHookNotifierTest {
     }
 
     @Test
-    void longDoubleAndBooleanOverloadsStringifyTheirValues() {
+    void longOverloadStringifiesItsValue() {
+        DispatchEvent event = singleEventFrom(notifier ->
+                notifier.dispatched("rate-limit", DispatchOutcome.RESOLVED, 50000L));
+
+        assertThat(event.variantValue()).isEqualTo("50000");
+    }
+
+    @Test
+    void doubleOverloadStringifiesItsValue() {
+        DispatchEvent event = singleEventFrom(notifier ->
+                notifier.dispatched("sample-rate", DispatchOutcome.RESOLVED, 0.25));
+
+        assertThat(event.variantValue()).isEqualTo("0.25");
+    }
+
+    @Test
+    void booleanOverloadStringifiesItsValue() {
+        DispatchEvent event = singleEventFrom(notifier ->
+                notifier.dispatched("dark-mode", DispatchOutcome.RESOLVED, true));
+
+        assertThat(event.variantValue()).isEqualTo("true");
+    }
+
+    @Test
+    void resolvedIntOverloadCarriesTheGivenVariantValueAndTheStringifiedRawValue() {
+        DispatchEvent event = singleEventFrom(notifier -> notifier.resolved("max-retries", "100", 4711));
+
+        assertResolved(event, "max-retries", "100", "4711");
+    }
+
+    @Test
+    void resolvedLongOverloadCarriesTheGivenVariantValueAndTheStringifiedRawValue() {
+        DispatchEvent event = singleEventFrom(notifier ->
+                notifier.resolved("rate-limit", "com.example.Unlimited", 50000L));
+
+        assertResolved(event, "rate-limit", "com.example.Unlimited", "50000");
+    }
+
+    @Test
+    void resolvedDoubleOverloadCarriesTheGivenVariantValueAndTheStringifiedRawValue() {
+        DispatchEvent event = singleEventFrom(notifier -> notifier.resolved("sample-rate", "0.25", 0.2501));
+
+        assertResolved(event, "sample-rate", "0.25", "0.2501");
+    }
+
+    @Test
+    void resolvedBooleanOverloadCarriesTheGivenVariantValueAndTheStringifiedRawValue() {
+        DispatchEvent event = singleEventFrom(notifier ->
+                notifier.resolved("dark-mode", "com.example.Off", false));
+
+        assertResolved(event, "dark-mode", "com.example.Off", "false");
+    }
+
+    static Stream<Arguments> noopNotifierCalls() {
+        return Stream.of(
+                noopCall("resolved(int)", notifier -> notifier.resolved("max-retries", "100", 4711)),
+                noopCall("resolved(long)", notifier -> notifier.resolved("rate-limit", "1", 1L)),
+                noopCall("resolved(double)", notifier -> notifier.resolved("sample-rate", "0.5", 0.5)),
+                noopCall("resolved(boolean)", notifier -> notifier.resolved("dark-mode", "false", false)),
+                noopCall("dispatched(int)",
+                        notifier -> notifier.dispatched("max-retries", DispatchOutcome.RESOLVED, 10)),
+                noopCall("dispatched(long)",
+                        notifier -> notifier.dispatched("rate-limit", DispatchOutcome.FLAG_MISSING, 1L)),
+                noopCall("dispatched(double)",
+                        notifier -> notifier.dispatched("sample-rate", DispatchOutcome.NOOP_FALLBACK, 0.5)),
+                noopCall("dispatched(boolean)",
+                        notifier -> notifier.dispatched("dark-mode", DispatchOutcome.UNMATCHED_VALUE, false)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("noopNotifierCalls")
+    void noopNotifierOverloadsDeliverNothingAndNeverFail(Consumer<DispatchHookNotifier> call) {
+        assertThatCode(() -> call.accept(DispatchHookNotifier.NOOP)).doesNotThrowAnyException();
+    }
+
+    private static Arguments noopCall(String name, Consumer<DispatchHookNotifier> call) {
+        return Arguments.of(Named.of(name, call));
+    }
+
+    private static DispatchEvent singleEventFrom(Consumer<DispatchHookNotifier> dispatch) {
         List<DispatchEvent> received = new ArrayList<>();
-        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(received::add));
-
-        notifier.dispatched("rate-limit", DispatchOutcome.RESOLVED, 50000L);
-        notifier.dispatched("sample-rate", DispatchOutcome.RESOLVED, 0.25);
-        notifier.dispatched("dark-mode", DispatchOutcome.RESOLVED, true);
-
-        assertThat(received).hasSize(3);
-        assertThat(received.get(0).variantValue()).isEqualTo("50000");
-        assertThat(received.get(1).variantValue()).isEqualTo("0.25");
-        assertThat(received.get(2).variantValue()).isEqualTo("true");
+        dispatch.accept(DispatchHookNotifier.of(List.of(received::add)));
+        assertThat(received).hasSize(1);
+        return received.get(0);
     }
 
-    @Test
-    void resolvedOverloadsCarryTheGivenVariantValueAndTheStringifiedRawValue() {
-        List<DispatchEvent> received = new ArrayList<>();
-        DispatchHookNotifier notifier = DispatchHookNotifier.of(List.of(received::add));
-
-        notifier.resolved("max-retries", "100", 4711);
-        notifier.resolved("rate-limit", "com.example.Unlimited", 50000L);
-        notifier.resolved("sample-rate", "0.25", 0.2501);
-        notifier.resolved("dark-mode", "com.example.Off", false);
-
-        assertThat(received).extracting(DispatchEvent::outcome).containsOnly(DispatchOutcome.RESOLVED);
-        assertThat(received).extracting(DispatchEvent::featureKey)
-                .containsExactly("max-retries", "rate-limit", "sample-rate", "dark-mode");
-        assertThat(received).extracting(DispatchEvent::variantValue)
-                .containsExactly("100", "com.example.Unlimited", "0.25", "com.example.Off");
-        assertThat(received).extracting(DispatchEvent::rawFlagValue)
-                .containsExactly("4711", "50000", "0.2501", "false");
-    }
-
-    @Test
-    void noopNotifierResolvedOverloadsDeliverNothingAndNeverFail() {
-        DispatchHookNotifier.NOOP.resolved("max-retries", "100", 4711);
-        DispatchHookNotifier.NOOP.resolved("rate-limit", "1", 1L);
-        DispatchHookNotifier.NOOP.resolved("sample-rate", "0.5", 0.5);
-        DispatchHookNotifier.NOOP.resolved("dark-mode", "false", false);
-        // reaching this point without an exception is the contract
-    }
-
-    @Test
-    void noopNotifierPrimitiveOverloadsDeliverNothingAndNeverFail() {
-        DispatchHookNotifier.NOOP.dispatched("max-retries", DispatchOutcome.RESOLVED, 10);
-        DispatchHookNotifier.NOOP.dispatched("rate-limit", DispatchOutcome.FLAG_MISSING, 1L);
-        DispatchHookNotifier.NOOP.dispatched("sample-rate", DispatchOutcome.NOOP_FALLBACK, 0.5);
-        DispatchHookNotifier.NOOP.dispatched("dark-mode", DispatchOutcome.UNMATCHED_VALUE, false);
-        // reaching this point without an exception is the contract
+    private static void assertResolved(DispatchEvent event, String featureKey, String variantValue, String rawFlagValue) {
+        assertThat(event.outcome()).isEqualTo(DispatchOutcome.RESOLVED);
+        assertThat(event.featureKey()).isEqualTo(featureKey);
+        assertThat(event.variantValue()).isEqualTo(variantValue);
+        assertThat(event.rawFlagValue()).isEqualTo(rawFlagValue);
     }
 
     // --- ADR-027 failure isolation ---

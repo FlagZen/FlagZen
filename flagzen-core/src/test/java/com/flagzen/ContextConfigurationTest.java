@@ -53,10 +53,16 @@ class ContextConfigurationTest {
     }
 
     @Test
-    void contextRegistrationReturnsTheConfigurationForChaining() {
+    void contextAccessorRegistrationReturnsTheConfigurationForChaining() {
         FlagZenConfiguration config = new FlagZenConfiguration();
 
         assertThat(config.contextAccessor(accessor("a", 0))).isSameAs(config);
+    }
+
+    @Test
+    void defaultContextRegistrationReturnsTheConfigurationForChaining() {
+        FlagZenConfiguration config = new FlagZenConfiguration();
+
         assertThat(config.defaultContext(ctx("d"))).isSameAs(config);
     }
 

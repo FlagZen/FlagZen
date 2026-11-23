@@ -27,17 +27,26 @@ class DefaultVariantPriorityTest {
     @Test
     void defaultVariantHandlesUnmatchedValueInsteadOfThrowingException() {
         // Given: default variant registered and unmatched flag value
+        CheckoutFlow proxy = proxyForUnmatchedFlagValue();
+        // When: call method
+        String result = proxy.execute();
+        // Then: default variant handles the call
+        assertThat(result).isEqualTo("DefaultCheckout");
+    }
+
+    @Test
+    void unmatchedValueWithDefaultVariantThrowsNoException() {
+        // Given: default variant registered and unmatched flag value
+        CheckoutFlow proxy = proxyForUnmatchedFlagValue();
+        // When / Then: calling the method throws nothing
+        assertThatCode(proxy::execute).doesNotThrowAnyException();
+    }
+
+    private static CheckoutFlow proxyForUnmatchedFlagValue() {
         CheckoutFlowMetadata.setDefaultVariant(DefaultCheckout::new);
         InMemoryFlagProvider provider = new InMemoryFlagProvider();
         provider.set("checkout-flow", "BETA");
         FeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider);
-
-        // When: resolve and call method
-        CheckoutFlow proxy = dispatcher.resolve(CheckoutFlow.class);
-        String result = proxy.execute();
-
-        // Then: default variant handles the call, no exception thrown
-        assertThat(result).isEqualTo("DefaultCheckout");
-        assertThatCode(proxy::execute).doesNotThrowAnyException();
+        return dispatcher.resolve(CheckoutFlow.class);
     }
 }

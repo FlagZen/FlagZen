@@ -56,17 +56,29 @@ class ContextIsolationTest {
     }
 
     @Test
-    void resolveNeverWritesTheThreadContext() {
-        ContextAccessor accessor = fixedAccessor("accessor-user");
-        FeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider, ctx("default-user"), accessor);
+    void resolveWithExplicitContextNeverWritesTheThreadContext() {
+        FeatureDispatcher dispatcher = dispatcherWithAccessorAndDefaultContext();
 
         dispatcher.resolve(CheckoutFlow.class, ctx("alice"));
+
         assertThat(FlagContext.current()).isNull();
+    }
+
+    @Test
+    void resolveWithoutContextNeverWritesTheThreadContext() {
+        FeatureDispatcher dispatcher = dispatcherWithAccessorAndDefaultContext();
 
         dispatcher.resolve(CheckoutFlow.class);
+
         assertThat(FlagContext.current()).isNull();
+    }
+
+    @Test
+    void resolveWithNullContextNeverWritesTheThreadContext() {
+        FeatureDispatcher dispatcher = dispatcherWithAccessorAndDefaultContext();
 
         dispatcher.resolve(CheckoutFlow.class, null);
+
         assertThat(FlagContext.current()).isNull();
     }
 
@@ -159,18 +171,30 @@ class ContextIsolationTest {
     }
 
     @Test
-    void nullExplicitContextBehavesLikeResolveWithoutContext() {
+    void nullExplicitContextDispatchesLikeResolveWithoutContext() {
         FeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider, ctx("default-user"));
 
         CheckoutFlow viaNull = dispatcher.resolve(CheckoutFlow.class, null);
         viaNull.execute();
         FlagContext.run(ctx("scoped-user"), viaNull::execute);
 
-        assertThat(viaNull).isSameAs(dispatcher.resolve(CheckoutFlow.class));
         assertThat(seen).containsExactly("default-user", "scoped-user");
     }
 
+    @Test
+    void nullExplicitContextResolvesTheSameProxyAsResolveWithoutContext() {
+        FeatureDispatcher dispatcher = new DefaultFeatureDispatcher(provider, ctx("default-user"));
+
+        CheckoutFlow viaNull = dispatcher.resolve(CheckoutFlow.class, null);
+
+        assertThat(viaNull).isSameAs(dispatcher.resolve(CheckoutFlow.class));
+    }
+
     // --- Helpers ---
+
+    private FeatureDispatcher dispatcherWithAccessorAndDefaultContext() {
+        return new DefaultFeatureDispatcher(provider, ctx("default-user"), fixedAccessor("accessor-user"));
+    }
 
     private static void runOnOtherThread(Runnable task) throws InterruptedException {
         Thread thread = new Thread(task);

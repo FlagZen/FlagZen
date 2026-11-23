@@ -41,15 +41,24 @@ class FlagContextTest {
      * Behavior 2: Context is cleared after run() completes (both Runnable and Supplier).
      */
     @Test
-    void contextClearedAfterBlockCompletes() {
+    void contextClearedAfterRunnableBlockCompletes() {
         EvaluationContext context = EvaluationContext.builder()
                 .targetingKey("user-42")
                 .build();
 
         FlagContext.run(context, () -> { /* no-op */ });
+
         assertThat(FlagContext.current()).isNull();
+    }
+
+    @Test
+    void contextClearedAfterSupplierBlockCompletes() {
+        EvaluationContext context = EvaluationContext.builder()
+                .targetingKey("user-42")
+                .build();
 
         String result = FlagContext.run(context, () -> "done");
+
         assertThat(result).isEqualTo("done");
         assertThat(FlagContext.current()).isNull();
     }

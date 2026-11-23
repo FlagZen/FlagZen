@@ -30,7 +30,7 @@ class ContextPrecedenceAcceptanceTest {
     }
 
     @Test
-    void explicitContextTakesPrecedenceOverAllOtherContextSources() {
+    void accessorContextIsUsedWhenNoExplicitContextIsProvided() {
         // Given: a flag provider that resolves variant based on targeting key
         TargetingKeyFlagProvider flagProvider = new TargetingKeyFlagProvider();
 
@@ -47,20 +47,39 @@ class ContextPrecedenceAcceptanceTest {
                 .targetingKey("scoped-user")
                 .build());
 
-        // Precondition: verify accessor IS wired by resolving WITHOUT explicit context
+        // When: the developer resolves WITHOUT explicit context
         // The accessor should be consulted and its context used (accessor > scoped in priority)
-        CheckoutFlow proxyWithoutExplicit = dispatcher.resolve(CheckoutFlow.class);
-        proxyWithoutExplicit.execute();
+        CheckoutFlow proxy = dispatcher.resolve(CheckoutFlow.class);
+        proxy.execute();
+
+        // Then: the accessor was consulted, which proves it is wired
         assertThat(accessor.wasConsulted())
                 .as("Accessor must be consulted when no explicit context is provided")
                 .isTrue();
+
+        // And: the accessor context was used
         assertThat(flagProvider.lastReceivedTargetingKey())
                 .as("Accessor context should be used when no explicit context is provided")
                 .isEqualTo("accessor-user");
+    }
 
-        // Reset spy state for the main assertion
-        accessor.reset();
-        flagProvider.reset();
+    @Test
+    void explicitContextTakesPrecedenceOverAllOtherContextSources() {
+        // Given: a flag provider that resolves variant based on targeting key
+        TargetingKeyFlagProvider flagProvider = new TargetingKeyFlagProvider();
+
+        // And: a context accessor that would return "accessor-user" context
+        SpyContextAccessor accessor = new SpyContextAccessor(
+                EvaluationContext.builder().targetingKey("accessor-user").build()
+        );
+
+        // And: the dispatcher is configured with the flag provider and context accessor
+        FeatureDispatcher dispatcher = new DefaultFeatureDispatcher(flagProvider, accessor);
+
+        // And: a scoped context for "scoped-user" is active
+        FlagContext.set(EvaluationContext.builder()
+                .targetingKey("scoped-user")
+                .build());
 
         // And: an explicit context for "explicit-user"
         EvaluationContext explicitContext = EvaluationContext.builder()
@@ -108,10 +127,6 @@ class ContextPrecedenceAcceptanceTest {
         String lastReceivedTargetingKey() {
             return lastTargetingKey;
         }
-
-        void reset() {
-            lastTargetingKey = null;
-        }
     }
 
     /**
@@ -139,10 +154,6 @@ class ContextPrecedenceAcceptanceTest {
 
         boolean wasConsulted() {
             return consulted;
-        }
-
-        void reset() {
-            this.consulted = false;
         }
     }
 }

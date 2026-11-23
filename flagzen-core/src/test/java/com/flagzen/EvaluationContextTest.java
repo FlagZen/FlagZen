@@ -67,12 +67,18 @@ class EvaluationContextTest {
     }
 
     @Test
-    void equalsHandlesNullTargetingKey() {
+    void equalsReturnsTrueForTwoContextsWithoutTargetingKey() {
         EvaluationContext a = EvaluationContext.builder().attribute("plan", "free").build();
         EvaluationContext b = EvaluationContext.builder().attribute("plan", "free").build();
-        EvaluationContext c = EvaluationContext.builder().targetingKey("user-1").attribute("plan", "free").build();
 
         assertThat(a).isEqualTo(b);
+    }
+
+    @Test
+    void equalsReturnsFalseForContextWithoutTargetingKeyAgainstOneWithIt() {
+        EvaluationContext a = EvaluationContext.builder().attribute("plan", "free").build();
+        EvaluationContext c = EvaluationContext.builder().targetingKey("user-1").attribute("plan", "free").build();
+
         assertThat(a).isNotEqualTo(c);
     }
 

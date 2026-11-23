@@ -105,7 +105,7 @@ class FeatureCatalogTest {
     }
 
     @Test
-    void competingClaimsAreRefusedNamingBothSortedWhateverTheDiscoveryOrder() {
+    void competingClaimsAreRefusedNamingBothSorted() {
         assertThatThrownBy(() -> FeatureCatalog.of(
                 List.of(metadata(Map.of("CLASSIC", CLASSIC), Map.of("CLASSIC", "b.Classic"))),
                 List.of(contribution("a.Classic", Map.of("CLASSIC", RIVAL)))))
@@ -113,7 +113,10 @@ class FeatureCatalogTest {
                 .hasMessageContaining("'CLASSIC'")
                 .hasMessageContaining("a.Classic, b.Classic")
                 .hasMessageContaining("remove one of the contributions");
+    }
 
+    @Test
+    void theRefusalOfCompetingClaimsIsTheSameWhateverTheDiscoveryOrder() {
         String declaredOrder = refusalOf(List.of(contribution("b.Classic", Map.of("CLASSIC", CLASSIC)),
                 contribution("a.Classic", Map.of("CLASSIC", RIVAL))));
         String reversedOrder = refusalOf(List.of(contribution("a.Classic", Map.of("CLASSIC", RIVAL)),
@@ -141,10 +144,16 @@ class FeatureCatalogTest {
         // rule, which runs the enum check only for an enum with constants.
         var unreported = FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())),
                 List.of(contribution("impl.Legacy", Map.of("LEGACY", RIVAL))));
+
+        assertThat(unreported.variantSuppliersFor(Checkout.class)).containsOnlyKeys("LEGACY");
+    }
+
+    @Test
+    void metadataThatDeclaresAnEmptyVariantEnumConstrainsNothing() {
+        // See the note above: an empty Variant enum admits any contributed value too.
         var declaresNone = FeatureCatalog.of(List.of(declaringMetadata(List.of())),
                 List.of(contribution("impl.Legacy", Map.of("LEGACY", RIVAL))));
 
-        assertThat(unreported.variantSuppliersFor(Checkout.class)).containsOnlyKeys("LEGACY");
         assertThat(declaresNone.variantSuppliersFor(Checkout.class)).containsOnlyKeys("LEGACY");
     }
 
@@ -231,6 +240,12 @@ class FeatureCatalogTest {
     @Test
     void metadataReportingNoDeclaredValuesIsNotReported() {
         FeatureCatalog.of(List.of(metadata(Map.of(), Map.of())), List.of());
+
+        assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    void metadataDeclaringAnEmptyVariantEnumIsNotReported() {
         FeatureCatalog.of(List.of(declaringMetadata(List.of())), List.of());
 
         assertThat(warnings).isEmpty();
@@ -620,6 +635,15 @@ class FeatureCatalogTest {
                 .isInstanceOf(FlagZenException.class)
                 .hasMessageContaining(Checkout.class.getName())
                 .hasMessageContaining(sortedNames[0] + ", " + sortedNames[1]);
+    }
+
+    @Test
+    void twoMetadataClassesForOneFeatureAreRefusedNamingBothSortedWhateverTheDiscoveryOrder() {
+        FeatureMetadata<Checkout> first = metadata(Map.of("CLASSIC", CLASSIC), Map.of());
+        FeatureMetadata<Checkout> second = new RivalCheckoutMetadata(metadata(Map.of(), Map.of()));
+        String[] sortedNames = Stream.of(first, second)
+                .map(m -> m.getClass().getName()).sorted().toArray(String[]::new);
+
         assertThatThrownBy(() -> FeatureCatalog.of(List.of(second, first), List.of()))
                 .hasMessageContaining(sortedNames[0] + ", " + sortedNames[1]);
     }
