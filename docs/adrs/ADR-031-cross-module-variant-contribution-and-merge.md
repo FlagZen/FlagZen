@@ -273,7 +273,8 @@ the feature's compilation can never enumerate them.
     no shape ever carries a both-or-neither flag.
 
 26. **The (default class, target feature) pair is the generation unit**, emitted as
-    `{Default}_{Feature}_FlagZenDefaultContribution` in the DEFAULT CLASS's own package,
+    `{Default}_{Feature}_FlagZenDefaultContribution` in the DEFAULT CLASS's own package
+    (`{Feature}` is the flattened qualified name since the 2026-11-23 amendment),
     for the same reason decision 2 emits a variant contribution there: a compiled
     `X::new` supplier then reaches a package-private default class by one mechanism, with
     no generation-time branching.
@@ -574,6 +575,21 @@ a feature type no hand-written metadata serves, and no `annotationProcessor` on
 `flagzen-acceptance-tests`. The independent acceptance review asked for this amendment;
 DES could not record it, because a bound design is replaced only from its full manifest.
 
+### Amendment: contribution class names carry the feature's qualified name (2026-11-23)
+
+Decisions 2 and 26 named the generated classes `{Variant}_{Feature}_FlagZenContribution`
+and `{Default}_{Feature}_FlagZenDefaultContribution`, with the feature's simple name. One
+class that serves `a.Flags` and `b.Flags` then generated two classes with the same name in
+its own package, and the processor refused the second one. The `{Feature}` part is now the
+feature's qualified name, flattened: each `_` doubles and each `.` becomes `_`. For
+example, `FastCheckout` serving `com.example.api.CheckoutFlow` generates
+`FastCheckout_com_example_api_CheckoutFlow_FlagZenContribution`. Two different pairs can
+still meet only through a name segment that begins or ends with `_`, or a package spelled
+like an enclosing class; the processor refuses that case
+with a compile error naming both pairs (`ContributionNameCollisionTest`). The generation
+unit, the package and the service registration are unchanged. Made on 2026-11-12 during
+the deferred-findings fixes, confirmed by Attila on 2026-11-23 (CRA-108).
+
 ## Verification
 
 - Merge and admission rules (union, same-class dedupe, order-independent competing-claim
@@ -605,7 +621,7 @@ DES could not record it, because a bound design is replaced only from its full m
   `tests/acceptance/flagzen-cross-module/cross-module-default-variant.feature`.
 - Decision 32, that a condition-ordered feature's own default contribution is admitted
   rather than refused: measured against the `flagzen-examples` clean build, which
-  generates `StandardRetry_RetryStrategy_FlagZenDefaultContribution` for the
+  generates `StandardRetry_com_flagzen_examples_conditions_RetryStrategy_FlagZenDefaultContribution` for the
   condition-ordered `RetryStrategy` and starts without a refusal.
 - Same-module dispatch with the contribution present and deduplicated, producing no
   warning: measured against the `flagzen-examples` output.
