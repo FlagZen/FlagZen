@@ -14,6 +14,7 @@ import java.util.List;
 import static com.google.testing.compile.CompilationSubject.assertThat;
 import static com.google.testing.compile.Compiler.javac;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
@@ -346,7 +347,7 @@ class FeatureMethodSignatureTest {
     void aNoopFallbackRunsAVoidMethodWithoutThrowing() throws Throwable {
         Object proxy = anUnmatchedNoopProxy();
 
-        GeneratedFeatures.call(proxy, "run", new Class<?>[0]);
+        assertThatCode(() -> GeneratedFeatures.call(proxy, "run", new Class<?>[0])).doesNotThrowAnyException();
     }
 
     @Test
