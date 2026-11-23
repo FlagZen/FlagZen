@@ -33,22 +33,32 @@ class TypedDispatchHowToTest {
     }
 
     @Test
-    void doubleVariantWithoutOrderMatchesExactly() {
+    void doubleVariantWithoutOrderMatchesTheExactValue() {
         flags.put("howto-typed-discount-rate", "0.15");
         Discount discount = dispatcher.resolve(Discount.class);
-        assertThat(discount.rate()).isEqualTo(0.15);
 
+        assertThat(discount.rate()).isEqualTo(0.15);
+    }
+
+    @Test
+    void doubleVariantWithoutOrderRejectsANearbyValue() {
         flags.put("howto-typed-discount-rate", "0.14");
+
         assertThatThrownBy(() -> dispatcher.resolve(Discount.class).rate())
                 .isInstanceOf(UnmatchedVariantException.class);
     }
 
     @Test
-    void zeroAndNegativeZeroAreDifferentKeys() {
+    void zeroMatchesThePositiveZeroVariant() {
         flags.put("howto-typed-surcharge", "0.0");
-        assertThat(dispatcher.resolve(Surcharge.class).rate()).isEqualTo(0.0);
 
+        assertThat(dispatcher.resolve(Surcharge.class).rate()).isEqualTo(0.0);
+    }
+
+    @Test
+    void negativeZeroIsADifferentKeyThanZero() {
         flags.put("howto-typed-surcharge", "-0.0");
+
         assertThatThrownBy(() -> dispatcher.resolve(Surcharge.class).rate())
                 .isInstanceOf(UnmatchedVariantException.class);
     }

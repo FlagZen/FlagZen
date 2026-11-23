@@ -9,26 +9,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Mirrors the samples in docs/site/tutorials/first-feature-flag.md. */
 class FirstFeatureFlagTutorialTest {
 
-    @Test
-    void step6and8_eachVariantProducesTheDocumentedOutput() {
+    private static String checkoutWith(String variant) {
         InMemoryFlagProvider provider = new InMemoryFlagProvider();
+        provider.set("checkout-flow", variant);
         FeatureDispatcher dispatcher = FlagZen.dispatcher(config -> config.provider(provider));
         CheckoutFlow checkout = dispatcher.resolve(CheckoutFlow.class);
-        double cartTotal = 100.00;
 
-        provider.set("checkout-flow", "CLASSIC");
-        assertThat(checkout.processCheckout(cartTotal)).isEqualTo(
+        return checkout.processCheckout(100.00);
+    }
+
+    @Test
+    void step6and8_classicProducesTheDocumentedOutput() {
+        assertThat(checkoutWith("CLASSIC")).isEqualTo(
             "CLASSIC CHECKOUT: Cart $100.0 + tax $8.00 = Total $108.00 | Sent confirmation to email");
+    }
 
-        provider.set("checkout-flow", "STREAMLINED");
-        assertThat(checkout.processCheckout(cartTotal)).isEqualTo(
+    @Test
+    void step6and8_streamlinedProducesTheDocumentedOutput() {
+        assertThat(checkoutWith("STREAMLINED")).isEqualTo(
             "STREAMLINED CHECKOUT: Cart $100.0 + tax $8.00 = Total $108.00 | Using saved address | One-click approval");
+    }
 
-        provider.set("checkout-flow", "PREMIUM");
-        assertThat(checkout.processCheckout(cartTotal)).isEqualTo(
+    @Test
+    void step6and8_premiumProducesTheDocumentedOutput() {
+        assertThat(checkoutWith("PREMIUM")).isEqualTo(
             "PREMIUM CHECKOUT: Cart $100.0 - loyalty discount $10.00 = Total $90.00 | Free shipping | Concierge support available");
+    }
 
-        provider.set("checkout-flow", "EXPRESS");
-        assertThat(checkout.processCheckout(cartTotal)).startsWith("EXPRESS CHECKOUT: Cart $100.0");
+    @Test
+    void step6and8_expressProducesTheDocumentedOutput() {
+        assertThat(checkoutWith("EXPRESS")).startsWith("EXPRESS CHECKOUT: Cart $100.0");
     }
 }

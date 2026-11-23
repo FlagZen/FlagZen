@@ -51,13 +51,12 @@ class CheckoutComprehensiveTest {
     void multipleVariantsInOneTest(TestFlagContext context, CheckoutFlow checkout) {
         context.pin("checkout-flow", "CLASSIC");
         String classic = checkout.processCheckout(50.0);
-        assertThat(classic).contains("CLASSIC");
-
         context.pin("checkout-flow", "PREMIUM");
         String premium = checkout.processCheckout(50.0);
-        assertThat(premium).contains("PREMIUM");
 
         // Changing the flag changed the behavior
+        assertThat(classic).contains("CLASSIC");
+        assertThat(premium).contains("PREMIUM");
         assertThat(classic).doesNotContain("loyalty discount");
         assertThat(premium).contains("loyalty discount");
     }

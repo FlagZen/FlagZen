@@ -31,14 +31,36 @@ class EnvironmentHowToTest {
         CheckoutFlow flow = dispatcher.resolve(CheckoutFlow.class);
 
         assertThat(flow.execute()).isEqualTo("streamlined");
+    }
+
+    private static FlagProvider providerWithMaxRetriesTen() {
+        return EnvironmentVariableFlagProvider.builder()
+                .environmentSource(() -> Map.of("FLAGZEN_MAX_RETRIES", "10"))
+                .build();
+    }
+
+    @Test
+    void step2And3DefaultProviderServesTheStringForm() {
+        FlagProvider provider = providerWithMaxRetriesTen();
+
         assertThat(provider.getString("max-retries")).contains("10");
+    }
+
+    @Test
+    void step2And3DefaultProviderParsesTheIntForm() {
+        FlagProvider provider = providerWithMaxRetriesTen();
+
         assertThat(provider.getInt("max-retries")).hasValue(10);
     }
 
     @Test
-    void step2NoArgConstructorAndCreateReadTheRealEnvironment() {
+    void step2NoArgConstructorReadsTheRealEnvironment() {
         // Same defaults, real System.getenv(): nothing FLAGZEN_ is set here.
         assertThat(new EnvironmentVariableFlagProvider().getString("checkout-flow")).isEmpty();
+    }
+
+    @Test
+    void step2CreateReadsTheRealEnvironment() {
         assertThat(EnvironmentVariableFlagProvider.create().getString("checkout-flow")).isEmpty();
     }
 
@@ -64,11 +86,16 @@ class EnvironmentHowToTest {
         assertThat(provider.getString("checkout.flow")).contains("STREAMLINED");
     }
 
-    @Test
-    void step6ConflictsWarnByDefaultAndFailWithError() {
+    private static Map<String, String> conflictingEnvironment() {
         Map<String, String> env = new LinkedHashMap<>();
         env.put("FLAGZEN_CHECKOUT_FLOW", "A");
         env.put("MYAPP_CHECKOUT_FLOW", "B");
+        return env;
+    }
+
+    @Test
+    void step6ConflictsWarnByDefault() {
+        Map<String, String> env = conflictingEnvironment();
         List<String> warnings = new ArrayList<>();
 
         EnvironmentVariableFlagProvider.builder()
@@ -77,7 +104,14 @@ class EnvironmentHowToTest {
             .parser(FlagKeyParsers.screamingSnakeCase("MYAPP_"))
             .warningConsumer(warnings::add)
             .build();
+
         assertThat(warnings).hasSize(1);
+    }
+
+    @Test
+    void step6ConflictsFailWithError() {
+        Map<String, String> env = conflictingEnvironment();
+        List<String> warnings = new ArrayList<>();
 
         assertThatThrownBy(() -> EnvironmentVariableFlagProvider.builder()
             .environmentSource(() -> env)

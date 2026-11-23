@@ -383,15 +383,25 @@ class LaunchDarklyFlagProviderTest {
 
     // -- Default-value (no variation) detection --
 
-    @Test
-    void treatsJsonNullServedForStringAsAbsent() {
+    private static FlagProvider providerServingJsonNullString() {
         LDClientInterface client = mock(LDClientInterface.class);
         // The real SDK returns a null value with a real variation index when a flag serves JSON null.
         EvaluationDetail<String> jsonNull = EvaluationDetail.fromValue(null, 0, EvaluationReason.fallthrough());
         when(client.stringVariationDetail(anyString(), any(LDContext.class), anyString())).thenReturn(jsonNull);
-        FlagProvider provider = LaunchDarklyFlagProvider.create(client);
+        return LaunchDarklyFlagProvider.create(client);
+    }
+
+    @Test
+    void treatsJsonNullServedForStringAsAbsent() {
+        FlagProvider provider = providerServingJsonNullString();
 
         assertThat(provider.getString("flag")).isEmpty();
+    }
+
+    @Test
+    void treatsJsonNullServedForStringAsAbsentWithContext() {
+        FlagProvider provider = providerServingJsonNullString();
+
         assertThat(provider.getString("flag", EvaluationContext.builder().targetingKey("u").build())).isEmpty();
     }
 
@@ -413,8 +423,7 @@ class LaunchDarklyFlagProviderTest {
         assertThat(LaunchDarklyFlagProvider.create(client).getBoolean("flag")).isEmpty();
     }
 
-    @Test
-    void treatsOffFlagWithoutOffVariationAsAbsentForNumbers() {
+    private static FlagProvider providerForOffNumbersWithoutOffVariation() {
         LDClientInterface client = mock(LDClientInterface.class);
         when(client.intVariationDetail(anyString(), any(LDContext.class), anyInt()))
                 .thenReturn(EvaluationDetail.fromValue(0, EvaluationDetail.NO_VARIATION, EvaluationReason.off()));
@@ -424,24 +433,52 @@ class LaunchDarklyFlagProviderTest {
                 .thenReturn(EvaluationDetail.fromValue(LDValue.of(0), EvaluationDetail.NO_VARIATION,
                         EvaluationReason.off()));
 
-        FlagProvider provider = LaunchDarklyFlagProvider.create(client);
+        return LaunchDarklyFlagProvider.create(client);
+    }
+
+    @Test
+    void treatsOffFlagWithoutOffVariationAsAbsentForInt() {
+        FlagProvider provider = providerForOffNumbersWithoutOffVariation();
 
         assertThat(provider.getInt("flag")).isEmpty();
+    }
+
+    @Test
+    void treatsOffFlagWithoutOffVariationAsAbsentForDouble() {
+        FlagProvider provider = providerForOffNumbersWithoutOffVariation();
+
         assertThat(provider.getDouble("flag")).isEmpty();
+    }
+
+    @Test
+    void treatsOffFlagWithoutOffVariationAsAbsentForLong() {
+        FlagProvider provider = providerForOffNumbersWithoutOffVariation();
+
         assertThat(provider.getLong("flag")).isEmpty();
     }
 
     // -- Non-integral numbers are absent for int/long (core parses with parseInt/parseLong -> empty) --
 
-    @Test
-    void treatsNonIntegralNumberAsAbsentForLong() {
+    private static FlagProvider providerServingNonIntegralNumber() {
         LDClientInterface client = mock(LDClientInterface.class);
         when(client.jsonValueVariationDetail(anyString(), any(LDContext.class), any(LDValue.class)))
                 .thenReturn(EvaluationDetail.fromValue(LDValue.of(3.7), 0, EvaluationReason.fallthrough()));
+        when(client.intVariationDetail(anyString(), any(LDContext.class), anyInt()))
+                .thenReturn(EvaluationDetail.fromValue(3, 0, EvaluationReason.fallthrough()));
+        return LaunchDarklyFlagProvider.create(client);
+    }
 
-        FlagProvider provider = LaunchDarklyFlagProvider.create(client);
+    @Test
+    void treatsNonIntegralNumberAsAbsentForLong() {
+        FlagProvider provider = providerServingNonIntegralNumber();
 
         assertThat(provider.getLong("flag")).isEmpty();
+    }
+
+    @Test
+    void treatsNonIntegralNumberAsAbsentForLongWithContext() {
+        FlagProvider provider = providerServingNonIntegralNumber();
+
         assertThat(provider.getLong("flag", EvaluationContext.builder().targetingKey("u").build())).isEmpty();
     }
 
@@ -459,15 +496,15 @@ class LaunchDarklyFlagProviderTest {
 
     @Test
     void treatsNonIntegralNumberAsAbsentForInt() {
-        LDClientInterface client = mock(LDClientInterface.class);
-        when(client.jsonValueVariationDetail(anyString(), any(LDContext.class), any(LDValue.class)))
-                .thenReturn(EvaluationDetail.fromValue(LDValue.of(3.7), 0, EvaluationReason.fallthrough()));
-        when(client.intVariationDetail(anyString(), any(LDContext.class), anyInt()))
-                .thenReturn(EvaluationDetail.fromValue(3, 0, EvaluationReason.fallthrough()));
-
-        FlagProvider provider = LaunchDarklyFlagProvider.create(client);
+        FlagProvider provider = providerServingNonIntegralNumber();
 
         assertThat(provider.getInt("flag")).isEmpty();
+    }
+
+    @Test
+    void treatsNonIntegralNumberAsAbsentForIntWithContext() {
+        FlagProvider provider = providerServingNonIntegralNumber();
+
         assertThat(provider.getInt("flag", EvaluationContext.builder().targetingKey("u").build())).isEmpty();
     }
 

@@ -15,13 +15,12 @@ class DynamicPinTest {
         // Pin the flag programmatically on the injected context.
         context.pin("checkout-flow", "CLASSIC");
         String classic = checkout.processCheckout(100.0);
-        assertThat(classic).contains("CLASSIC");
-
         context.pin("checkout-flow", "PREMIUM");
         String premium = checkout.processCheckout(100.0);
-        assertThat(premium).contains("PREMIUM");
 
         // The same checkout proxy routed to two implementations
         // because the pinned value changed between the calls.
+        assertThat(classic).contains("CLASSIC");
+        assertThat(premium).contains("PREMIUM");
     }
 }

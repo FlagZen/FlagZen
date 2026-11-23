@@ -47,9 +47,17 @@ class CustomProviderHowToTest {
     }
 
     @Test
-    void absentValuesAreEmpty() {
+    void absentStringIsEmpty() {
         assertThat(custom.getString("missing")).isEmpty();
+    }
+
+    @Test
+    void absentIntIsEmpty() {
         assertThat(custom.getInt("missing")).isEmpty();
+    }
+
+    @Test
+    void absentBooleanIsEmpty() {
         assertThat(custom.getBoolean("missing")).isEmpty();
     }
 }

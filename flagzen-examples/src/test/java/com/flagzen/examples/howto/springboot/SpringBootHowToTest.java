@@ -54,10 +54,14 @@ class SpringBootHowToTest {
 
     @Test
     void step3FeatureProxiesAreInjectedAndShareTheDispatcher() {
-        runner.withUserConfiguration(StreamlinedFlags.class, OrderService.class).run(context -> {
-            assertThat(context.getBean(OrderService.class).process()).isEqualTo("streamlined");
-            assertThat(context.getBeansOfType(FeatureDispatcher.class)).hasSize(1);
-        });
+        runner.withUserConfiguration(StreamlinedFlags.class, OrderService.class).run(context ->
+                assertThat(context.getBean(OrderService.class).process()).isEqualTo("streamlined"));
+    }
+
+    @Test
+    void step3FeatureProxiesShareOneDispatcher() {
+        runner.withUserConfiguration(StreamlinedFlags.class, OrderService.class).run(context ->
+                assertThat(context.getBeansOfType(FeatureDispatcher.class)).hasSize(1));
     }
 
     @Test
@@ -101,10 +105,14 @@ class SpringBootHowToTest {
     }
 
     @Test
-    void step5ProfileSelectsTheProvider() {
+    void step5TestProfileSelectsTheTestProvider() {
         runner.withUserConfiguration(ProdFlagsConfig.class, TestFlagsConfig.class, OrderService.class)
                 .withInitializer(ctx -> ctx.getEnvironment().setActiveProfiles("test"))
                 .run(context -> assertThat(context.getBean(OrderService.class).process()).isEqualTo("streamlined"));
+    }
+
+    @Test
+    void step5ProductionProfileSelectsTheEnvironmentProvider() {
         runner.withUserConfiguration(ProdFlagsConfig.class, TestFlagsConfig.class)
                 .withInitializer(ctx -> ctx.getEnvironment().setActiveProfiles("production"))
                 .run(context -> assertThat(context.getBean(FlagProvider.class))

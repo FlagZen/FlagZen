@@ -4,6 +4,8 @@ import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZen;
 import com.flagzen.spi.FlagProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Map;
 import java.util.Optional;
@@ -18,16 +20,18 @@ class ConditionsHowToTest {
     private final FlagProvider provider = key -> Optional.ofNullable(flags.get(key));
     private final FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 
-    @Test
-    void dispatchOrderMatchesTheDocumentedWalkthrough() {
-        flags.put("howto-cond-max-retries", "3");
-        assertThat(dispatcher.resolve(RetryStrategy.class).execute()).isEqualTo("retry up to 3 times");
+    @ParameterizedTest
+    @CsvSource({
+            "3, retry up to 3 times",
+            "10, retry aggressively",
+            "5, standard retry logic"
+    })
+    void dispatchOrderMatchesTheDocumentedWalkthrough(String maxRetries, String expected) {
+        flags.put("howto-cond-max-retries", maxRetries);
 
-        flags.put("howto-cond-max-retries", "10");
-        assertThat(dispatcher.resolve(RetryStrategy.class).execute()).isEqualTo("retry aggressively");
+        String executed = dispatcher.resolve(RetryStrategy.class).execute();
 
-        flags.put("howto-cond-max-retries", "5");
-        assertThat(dispatcher.resolve(RetryStrategy.class).execute()).isEqualTo("standard retry logic");
+        assertThat(executed).isEqualTo(expected);
     }
 
     @Test
@@ -39,36 +43,44 @@ class ConditionsHowToTest {
         assertThat(strategy.execute()).isEqualTo("retry aggressively");
     }
 
-    @Test
-    void notMatchesActivatesWhenThePredicateIsFalse() {
-        flags.put("howto-cond-batch-size", "10");
-        assertThat(dispatcher.resolve(BatchSize.class).mode()).isEqualTo("large batch");
+    @ParameterizedTest
+    @CsvSource({
+            "10, large batch",
+            "9, small batch"
+    })
+    void notMatchesActivatesWhenThePredicateIsFalse(String batchSize, String expected) {
+        flags.put("howto-cond-batch-size", batchSize);
 
-        flags.put("howto-cond-batch-size", "9");
-        assertThat(dispatcher.resolve(BatchSize.class).mode()).isEqualTo("small batch");
+        String mode = dispatcher.resolve(BatchSize.class).mode();
+
+        assertThat(mode).isEqualTo(expected);
     }
 
-    @Test
-    void exactMatchAndConditionCoexist() {
-        flags.put("howto-cond-pricing-tier", "0");
-        assertThat(dispatcher.resolve(PricingStrategy.class).calculate()).isEqualTo("free");
+    @ParameterizedTest
+    @CsvSource({
+            "0, free",
+            "1000, enterprise",
+            "5, standard"
+    })
+    void exactMatchAndConditionCoexist(String tier, String expected) {
+        flags.put("howto-cond-pricing-tier", tier);
 
-        flags.put("howto-cond-pricing-tier", "1000");
-        assertThat(dispatcher.resolve(PricingStrategy.class).calculate()).isEqualTo("enterprise");
+        String price = dispatcher.resolve(PricingStrategy.class).calculate();
 
-        flags.put("howto-cond-pricing-tier", "5");
-        assertThat(dispatcher.resolve(PricingStrategy.class).calculate()).isEqualTo("standard");
+        assertThat(price).isEqualTo(expected);
     }
 
-    @Test
-    void stringPredicateDispatch() {
-        flags.put("howto-cond-plan-id", "free");
-        assertThat(dispatcher.resolve(PlanFeature.class).dashboard()).isEqualTo("free dashboard");
+    @ParameterizedTest
+    @CsvSource({
+            "free, free dashboard",
+            "enterprise-gold, enterprise dashboard",
+            "basic, standard dashboard"
+    })
+    void stringPredicateDispatch(String planId, String expected) {
+        flags.put("howto-cond-plan-id", planId);
 
-        flags.put("howto-cond-plan-id", "enterprise-gold");
-        assertThat(dispatcher.resolve(PlanFeature.class).dashboard()).isEqualTo("enterprise dashboard");
+        String dashboard = dispatcher.resolve(PlanFeature.class).dashboard();
 
-        flags.put("howto-cond-plan-id", "basic");
-        assertThat(dispatcher.resolve(PlanFeature.class).dashboard()).isEqualTo("standard dashboard");
+        assertThat(dashboard).isEqualTo(expected);
     }
 }

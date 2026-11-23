@@ -25,9 +25,11 @@ class BasicDispatchExampleTest {
         var dispatcher = new DefaultFeatureDispatcher(provider);
         PaymentMethod payment = dispatcher.resolve(PaymentMethod.class);
 
-        assertThat(payment.process(50.0)).contains("credit card");
-
+        String before = payment.process(50.0);
         provider.set("payment-method", "PAYPAL");
-        assertThat(payment.process(50.0)).contains("PayPal");
+        String after = payment.process(50.0);
+
+        assertThat(before).contains("credit card");
+        assertThat(after).contains("PayPal");
     }
 }

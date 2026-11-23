@@ -182,18 +182,34 @@ class TogglzFlagProviderTest {
         assertThat(provider.getString("DARK_MODE")).isEqualTo(Optional.ofNullable(expected));
     }
 
-    @Test
-    void disabledFeatureServesNoNumericValue() {
+    private static FlagProvider providerWithDisabledFeatureCarryingNumericParameter() {
         FeatureManager featureManager = mock(FeatureManager.class);
         when(featureManager.getFeatures()).thenReturn(Set.of(TestFeature.values()));
         when(featureManager.getFeatureState(TestFeature.DARK_MODE))
                 .thenReturn(featureWithParameter(TestFeature.DARK_MODE, false, "42"));
         when(featureManager.isActive(TestFeature.DARK_MODE)).thenReturn(false);
 
-        FlagProvider provider = TogglzFlagProvider.create(featureManager);
+        return TogglzFlagProvider.create(featureManager);
+    }
+
+    @Test
+    void disabledFeatureServesNoIntValue() {
+        FlagProvider provider = providerWithDisabledFeatureCarryingNumericParameter();
 
         assertThat(provider.getInt("DARK_MODE")).isEmpty();
+    }
+
+    @Test
+    void disabledFeatureServesNoLongValue() {
+        FlagProvider provider = providerWithDisabledFeatureCarryingNumericParameter();
+
         assertThat(provider.getLong("DARK_MODE")).isEmpty();
+    }
+
+    @Test
+    void disabledFeatureServesNoDoubleValue() {
+        FlagProvider provider = providerWithDisabledFeatureCarryingNumericParameter();
+
         assertThat(provider.getDouble("DARK_MODE")).isEmpty();
     }
 

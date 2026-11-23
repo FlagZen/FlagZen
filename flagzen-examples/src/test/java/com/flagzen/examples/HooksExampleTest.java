@@ -87,12 +87,12 @@ class HooksExampleTest {
         assertThat(failures).containsExactly("search-ranking: metrics backend down");
     }
 
-    @Test
-    void collectorReportsUsageHotspotsAndDeadFlags() {
+    private static final Instant WINDOW_START = Instant.parse("2026-10-27T08:00:00Z");
+
+    private static UsageSnapshot snapshotAfterThreeDispatches() {
         var provider = new InMemoryFlagProvider();
         provider.set("search-ranking", "BM25");
-        Instant windowStart = Instant.parse("2026-10-27T08:00:00Z");
-        var collector = new UsageStatisticsCollector(Clock.fixed(windowStart, ZoneOffset.UTC));
+        var collector = new UsageStatisticsCollector(Clock.fixed(WINDOW_START, ZoneOffset.UTC));
         var dispatcher = FlagZen.dispatcher(c -> c.provider(provider).hook(collector));
         SearchRanking ranking = dispatcher.resolve(SearchRanking.class);
 
@@ -101,19 +101,37 @@ class HooksExampleTest {
         provider.set("search-ranking", "SEMANTIC");
         ranking.rank("c");
 
-        UsageSnapshot snapshot = collector.snapshot();
+        return collector.snapshot();
+    }
+
+    @Test
+    void collectorReportsUsageOfTheDispatchedVariants() {
+        UsageSnapshot snapshot = snapshotAfterThreeDispatches();
+
         UsageSnapshot.FeatureUsage usage = snapshot.features().get("search-ranking");
-        assertThat(snapshot.windowStart()).isEqualTo(windowStart);
+        assertThat(snapshot.windowStart()).isEqualTo(WINDOW_START);
         assertThat(usage.totalCount()).isEqualTo(3);
         assertThat(usage.variantCounts()).containsEntry("BM25", 2L).containsEntry("SEMANTIC", 1L);
         assertThat(usage.outcomeCounts()).containsEntry(DispatchOutcome.RESOLVED, 3L);
+    }
+
+    @Test
+    void hotspotRankingListsTheDispatchedFeature() {
+        UsageSnapshot snapshot = snapshotAfterThreeDispatches();
 
         HotspotRanking hotspots = HotspotRanking.from(snapshot);
+
         assertThat(hotspots.entries()).extracting(HotspotRanking.Entry::featureKey)
                 .containsExactly("search-ranking");
+    }
+
+    @Test
+    void deadFlagReportNamesTheFeatureThatWasNeverDispatched() {
+        UsageSnapshot snapshot = snapshotAfterThreeDispatches();
 
         DeadFlagReport report = DeadFlagReport.from(snapshot, hooksExampleInventory());
-        assertThat(report.windowStart()).isEqualTo(windowStart);
+
+        assertThat(report.windowStart()).isEqualTo(WINDOW_START);
         assertThat(report.removalCandidates()).containsExactly("legacy-export");
     }
 

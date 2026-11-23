@@ -89,24 +89,37 @@ class HooksHowToTest {
     }
 
     @Test
-    void eventIsEmittedOnTheProxyCallNotOnResolve() {
+    void noEventIsEmittedOnResolve() {
         flags.put("howto-hooks-notifier", "EMAIL");
 
-        Notifier notifier = dispatcher.resolve(Notifier.class);
+        dispatcher.resolve(Notifier.class);
+
         assertThat(events).isEmpty();
+    }
+
+    @Test
+    void eventIsEmittedOnTheProxyCall() {
+        flags.put("howto-hooks-notifier", "EMAIL");
+        Notifier notifier = dispatcher.resolve(Notifier.class);
 
         notifier.send("a");
+
         assertThat(events).hasSize(1);
     }
 
     @Test
-    void lambdaHookAndNullHook() {
+    void lambdaHookIsInvokedOncePerDispatch() {
         int[] counter = {0};
         FeatureDispatcher d = FlagZen.dispatcher(c -> c.provider(provider).hook(event -> counter[0]++));
         flags.put("howto-hooks-notifier", "EMAIL");
-        d.resolve(Notifier.class).send("a");
-        assertThat(counter[0]).isEqualTo(1);
 
+        d.resolve(Notifier.class).send("a");
+
+        assertThat(counter[0]).isEqualTo(1);
+    }
+
+    @Test
+    void nullHookIsRejected() {
         assertThatThrownBy(() -> FlagZen.dispatcher(c -> c.provider(provider).hook(null)))
                 .isInstanceOf(NullPointerException.class);
     }

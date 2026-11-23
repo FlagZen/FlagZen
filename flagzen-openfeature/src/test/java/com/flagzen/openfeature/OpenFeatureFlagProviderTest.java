@@ -13,9 +13,18 @@ import dev.openfeature.sdk.Value;
 import dev.openfeature.sdk.providers.memory.Flag;
 import dev.openfeature.sdk.providers.memory.InMemoryProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -99,92 +108,138 @@ class OpenFeatureFlagProviderTest {
         return OpenFeatureFlagProvider.create(clientFor(new InMemoryProvider(flags)));
     }
 
-    // -- missing flag: absent --
+    /** One typed accessor of {@link FlagProvider}, so each test performs one read per invocation. */
+    private enum ValueType {
+        STRING {
+            @Override Object read(FlagProvider provider, String key) { return provider.getString(key); }
+            @Override Object read(FlagProvider provider, String key, EvaluationContext context) { return provider.getString(key, context); }
+            @Override Object absent() { return Optional.empty(); }
+        },
+        BOOLEAN {
+            @Override Object read(FlagProvider provider, String key) { return provider.getBoolean(key); }
+            @Override Object read(FlagProvider provider, String key, EvaluationContext context) { return provider.getBoolean(key, context); }
+            @Override Object absent() { return Optional.empty(); }
+        },
+        INT {
+            @Override Object read(FlagProvider provider, String key) { return provider.getInt(key); }
+            @Override Object read(FlagProvider provider, String key, EvaluationContext context) { return provider.getInt(key, context); }
+            @Override Object absent() { return OptionalInt.empty(); }
+        },
+        LONG {
+            @Override Object read(FlagProvider provider, String key) { return provider.getLong(key); }
+            @Override Object read(FlagProvider provider, String key, EvaluationContext context) { return provider.getLong(key, context); }
+            @Override Object absent() { return OptionalLong.empty(); }
+        },
+        DOUBLE {
+            @Override Object read(FlagProvider provider, String key) { return provider.getDouble(key); }
+            @Override Object read(FlagProvider provider, String key, EvaluationContext context) { return provider.getDouble(key, context); }
+            @Override Object absent() { return OptionalDouble.empty(); }
+        };
 
-    @Test
-    void missingFlagIsAbsentForEveryType() {
-        FlagProvider provider = inMemory();
+        abstract Object read(FlagProvider provider, String key);
 
-        assertThat(provider.getString("missing")).isEmpty();
-        assertThat(provider.getBoolean("missing")).isEmpty();
-        assertThat(provider.getInt("missing")).isEmpty();
-        assertThat(provider.getLong("missing")).isEmpty();
-        assertThat(provider.getDouble("missing")).isEmpty();
+        abstract Object read(FlagProvider provider, String key, EvaluationContext context);
+
+        abstract Object absent();
     }
 
-    @Test
-    void missingFlagIsAbsentWithContext() {
+    static Stream<Arguments> configuredFlags() {
+        return Stream.of(
+                Arguments.of(ValueType.STRING, "text", Optional.of("hello")),
+                Arguments.of(ValueType.BOOLEAN, "enabled", Optional.of(true)),
+                Arguments.of(ValueType.INT, "count", OptionalInt.of(3)),
+                Arguments.of(ValueType.LONG, "count", OptionalLong.of(3L)),
+                Arguments.of(ValueType.DOUBLE, "ratio", OptionalDouble.of(0.25)));
+    }
+
+    static Stream<Arguments> servedFlags() {
+        return Stream.of(
+                Arguments.of(ValueType.STRING, Optional.of("served")),
+                Arguments.of(ValueType.BOOLEAN, Optional.of(true)),
+                Arguments.of(ValueType.INT, OptionalInt.of(7)),
+                Arguments.of(ValueType.LONG, OptionalLong.of(7L)),
+                Arguments.of(ValueType.DOUBLE, OptionalDouble.of(7.5)));
+    }
+
+    // -- missing flag: absent --
+
+    @ParameterizedTest
+    @EnumSource(ValueType.class)
+    void missingFlagIsAbsentForEveryType(ValueType type) {
+        FlagProvider provider = inMemory();
+
+        Object result = type.read(provider, "missing");
+
+        assertThat(result).isEqualTo(type.absent());
+    }
+
+    @ParameterizedTest
+    @EnumSource(ValueType.class)
+    void missingFlagIsAbsentWithContext(ValueType type) {
         FlagProvider provider = inMemory();
         EvaluationContext context = EvaluationContext.builder().targetingKey("u1").build();
 
-        assertThat(provider.getString("missing", context)).isEmpty();
-        assertThat(provider.getBoolean("missing", context)).isEmpty();
-        assertThat(provider.getInt("missing", context)).isEmpty();
-        assertThat(provider.getLong("missing", context)).isEmpty();
-        assertThat(provider.getDouble("missing", context)).isEmpty();
+        Object result = type.read(provider, "missing", context);
+
+        assertThat(result).isEqualTo(type.absent());
     }
 
     // -- served flags: present --
 
-    @Test
-    void configuredFlagsResolveToTheirValues() {
+    @ParameterizedTest
+    @MethodSource("configuredFlags")
+    void configuredFlagsResolveToTheirValues(ValueType type, String key, Object expected) {
         FlagProvider provider = inMemory();
 
-        assertThat(provider.getString("text")).contains("hello");
-        assertThat(provider.getBoolean("enabled")).contains(true);
-        assertThat(provider.getInt("count")).hasValue(3);
-        assertThat(provider.getLong("count")).hasValue(3L);
-        assertThat(provider.getDouble("ratio")).hasValue(0.25);
+        Object result = type.read(provider, key);
+
+        assertThat(result).isEqualTo(expected);
     }
 
-    @Test
-    void configuredFlagsResolveWithContext() {
+    @ParameterizedTest
+    @MethodSource("configuredFlags")
+    void configuredFlagsResolveWithContext(ValueType type, String key, Object expected) {
         FlagProvider provider = inMemory();
         EvaluationContext context = EvaluationContext.builder().targetingKey("u1").attribute("plan", "pro").build();
 
-        assertThat(provider.getString("text", context)).contains("hello");
-        assertThat(provider.getBoolean("enabled", context)).contains(true);
-        assertThat(provider.getInt("count", context)).hasValue(3);
-        assertThat(provider.getLong("count", context)).hasValue(3L);
-        assertThat(provider.getDouble("ratio", context)).hasValue(0.25);
+        Object result = type.read(provider, key, context);
+
+        assertThat(result).isEqualTo(expected);
     }
 
     // -- DEFAULT reason: present (the provider decides) --
 
-    @Test
-    void defaultReasonIsPresentForEveryType() {
+    @ParameterizedTest
+    @MethodSource("servedFlags")
+    void defaultReasonIsPresentForEveryType(ValueType type, Object expected) {
         FlagProvider provider = providerServing(Reason.DEFAULT, null);
 
-        assertThat(provider.getString("f")).contains("served");
-        assertThat(provider.getBoolean("f")).contains(true);
-        assertThat(provider.getInt("f")).hasValue(7);
-        assertThat(provider.getLong("f")).hasValue(7L);
-        assertThat(provider.getDouble("f")).hasValue(7.5);
+        Object result = type.read(provider, "f");
+
+        assertThat(result).isEqualTo(expected);
     }
 
-    @Test
-    void defaultReasonIsPresentWithContext() {
+    @ParameterizedTest
+    @MethodSource("servedFlags")
+    void defaultReasonIsPresentWithContext(ValueType type, Object expected) {
         FlagProvider provider = providerServing(Reason.DEFAULT, null);
         EvaluationContext context = EvaluationContext.builder().targetingKey("u1").build();
 
-        assertThat(provider.getString("f", context)).contains("served");
-        assertThat(provider.getBoolean("f", context)).contains(true);
-        assertThat(provider.getInt("f", context)).hasValue(7);
-        assertThat(provider.getLong("f", context)).hasValue(7L);
-        assertThat(provider.getDouble("f", context)).hasValue(7.5);
+        Object result = type.read(provider, "f", context);
+
+        assertThat(result).isEqualTo(expected);
     }
 
     // -- error codes: absent --
 
-    @Test
-    void errorCodeIsAbsentEvenWhenTheProviderReportsAValue() {
+    @ParameterizedTest
+    @EnumSource(ValueType.class)
+    void errorCodeIsAbsentEvenWhenTheProviderReportsAValue(ValueType type) {
         FlagProvider provider = providerServing(Reason.ERROR, ErrorCode.GENERAL);
 
-        assertThat(provider.getString("f")).isEmpty();
-        assertThat(provider.getBoolean("f")).isEmpty();
-        assertThat(provider.getInt("f")).isEmpty();
-        assertThat(provider.getLong("f")).isEmpty();
-        assertThat(provider.getDouble("f")).isEmpty();
+        Object result = type.read(provider, "f");
+
+        assertThat(result).isEqualTo(type.absent());
     }
 
     @Test

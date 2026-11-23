@@ -152,18 +152,29 @@ class UsageStatisticsCollectorTest {
         }
 
         @Test
-        @DisplayName("reflects the InstantSource reading at each dispatch")
-        void lastDispatchedTracksTheInstantSource() {
+        @DisplayName("reflects the InstantSource reading at the dispatch")
+        void lastDispatchedReflectsTheInstantSourceReading() {
             MutableInstantSource clock = new MutableInstantSource(WINDOW_START);
             UsageStatisticsCollector collector = new UsageStatisticsCollector(clock);
-
             clock.current = WINDOW_START.plusSeconds(60);
+
             collector.onDispatch(resolved("checkout-flow", "STREAMLINED"));
+
             assertThat(collector.snapshot().features().get("checkout-flow").lastDispatched())
                     .isEqualTo(WINDOW_START.plusSeconds(60));
+        }
 
+        @Test
+        @DisplayName("a later dispatch advances the last-dispatched timestamp")
+        void laterDispatchAdvancesLastDispatched() {
+            MutableInstantSource clock = new MutableInstantSource(WINDOW_START);
+            UsageStatisticsCollector collector = new UsageStatisticsCollector(clock);
+            clock.current = WINDOW_START.plusSeconds(60);
+            collector.onDispatch(resolved("checkout-flow", "STREAMLINED"));
             clock.current = WINDOW_START.plusSeconds(3600);
+
             collector.onDispatch(resolved("checkout-flow", "CLASSIC"));
+
             assertThat(collector.snapshot().features().get("checkout-flow").lastDispatched())
                     .isEqualTo(WINDOW_START.plusSeconds(3600));
         }
@@ -188,8 +199,17 @@ class UsageStatisticsCollectorTest {
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("mutationAttempts")
-        void snapshotIsImmutableAndIsolatedFromLaterTraffic(
-                String caseName, Consumer<UsageSnapshot> mutationAttempt) {
+        void snapshotIsImmutable(String caseName, Consumer<UsageSnapshot> mutationAttempt) {
+            UsageStatisticsCollector collector = new UsageStatisticsCollector(InstantSource.fixed(WINDOW_START));
+            collector.onDispatch(resolved("checkout-flow", "STREAMLINED"));
+            UsageSnapshot earlier = collector.snapshot();
+
+            assertThatThrownBy(() -> mutationAttempt.accept(earlier))
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        void snapshotIsIsolatedFromLaterTraffic() {
             UsageStatisticsCollector collector = new UsageStatisticsCollector(InstantSource.fixed(WINDOW_START));
             collector.onDispatch(resolved("checkout-flow", "STREAMLINED"));
             UsageSnapshot earlier = collector.snapshot();
@@ -202,8 +222,6 @@ class UsageStatisticsCollectorTest {
             assertThat(earlier.features()).doesNotContainKey("payment-retry");
             assertThat(collector.snapshot().features().get("checkout-flow").variantCounts())
                     .containsExactlyEntriesOf(Map.of("STREAMLINED", 2L));
-            assertThatThrownBy(() -> mutationAttempt.accept(earlier))
-                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 

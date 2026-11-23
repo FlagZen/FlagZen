@@ -39,9 +39,13 @@ class ClassScopeInjectionTest {
     }
 
     @Test
-    void beforeAllMethodReceivesClassLevelContextAndFeature() {
-        assertThat(beforeAllContext).isNotNull();
+    void beforeAllMethodReceivesClassLevelFeature() {
         assertThat(beforeAllFlow.execute()).isEqualTo("ClassicCheckout");
+    }
+
+    @Test
+    void beforeAllMethodReceivesClassLevelContext() {
+        assertThat(beforeAllContext).isNotNull();
         assertThat(beforeAllContext.resolve(CheckoutFlow.class).execute()).isEqualTo("ClassicCheckout");
     }
 
@@ -53,16 +57,31 @@ class ClassScopeInjectionTest {
 
     @Test
     @PinFlag(feature = "checkout-flow", variant = "PREMIUM")
-    void methodLevelPinAppliesToTheTestParameterOnly(CheckoutFlow flow) {
+    void methodLevelPinAppliesToTheTestParameter(CheckoutFlow flow) {
         assertThat(flow.execute()).isEqualTo("PremiumCheckout");
+    }
+
+    @Test
+    @PinFlag(feature = "checkout-flow", variant = "PREMIUM")
+    void methodLevelPinLeavesTheConstructorFeatureUntouched(CheckoutFlow flow) {
         assertThat(constructorFlow.execute()).isEqualTo("ClassicCheckout");
+    }
+
+    @Test
+    @PinFlag(feature = "checkout-flow", variant = "PREMIUM")
+    void methodLevelPinLeavesTheBeforeAllFeatureUntouched(CheckoutFlow flow) {
         assertThat(beforeAllFlow.execute()).isEqualTo("ClassicCheckout");
     }
 
     @Test
     @FlagSource("flags-premium.properties")
-    void methodLevelSourceAppliesToTheTestParameterOnly(CheckoutFlow flow) {
+    void methodLevelSourceAppliesToTheTestParameter(CheckoutFlow flow) {
         assertThat(flow.execute()).isEqualTo("PremiumCheckout");
+    }
+
+    @Test
+    @FlagSource("flags-premium.properties")
+    void methodLevelSourceLeavesTheConstructorFeatureUntouched(CheckoutFlow flow) {
         assertThat(constructorFlow.execute()).isEqualTo("ClassicCheckout");
     }
 
@@ -88,8 +107,12 @@ class ClassScopeInjectionTest {
         }
 
         @Test
-        void inheritsEnclosingClassSourceAtClassScope() {
+        void inheritsEnclosingClassSourceAtClassScopeInBeforeAll() {
             assertThat(nestedBeforeAll.resolve(CheckoutFlow.class).execute()).isEqualTo("ClassicCheckout");
+        }
+
+        @Test
+        void inheritsEnclosingClassSourceAtClassScopeInTheConstructor() {
             assertThat(nestedConstructorFlow.execute()).isEqualTo("ClassicCheckout");
         }
     }
@@ -112,8 +135,12 @@ class ClassScopeInjectionTest {
         }
 
         @Test
-        void ownSourceWinsAtClassScope() {
+        void ownSourceWinsAtClassScopeInBeforeAll() {
             assertThat(nestedBeforeAll.resolve(CheckoutFlow.class).execute()).isEqualTo("PremiumCheckout");
+        }
+
+        @Test
+        void ownSourceWinsAtClassScopeInTheConstructor() {
             assertThat(nestedConstructorFlow.execute()).isEqualTo("PremiumCheckout");
         }
     }
@@ -152,15 +179,24 @@ class ClassScopeInjectionTest {
         }
 
         @Test
-        void firstTestSeesTheClassSource() {
+        void firstTestSeesTheClassSourceInBeforeAll() {
             assertThat(beforeAllContext.resolve(CheckoutFlow.class).execute()).isEqualTo("PremiumCheckout");
+        }
+
+        @Test
+        void firstTestSeesTheClassSourceInTheConstructor() {
             assertThat(constructorContext.resolve(CheckoutFlow.class).execute()).isEqualTo("PremiumCheckout");
         }
 
         @Test
         @PinFlag(feature = "checkout-flow", variant = "CLASSIC")
-        void pinInOneTestDoesNotChangeTheClassContext(CheckoutFlow pinned) {
+        void pinInOneTestAppliesToThePinnedParameter(CheckoutFlow pinned) {
             assertThat(pinned.execute()).isEqualTo("ClassicCheckout");
+        }
+
+        @Test
+        @PinFlag(feature = "checkout-flow", variant = "CLASSIC")
+        void pinInOneTestDoesNotChangeTheClassContext(CheckoutFlow pinned) {
             assertThat(beforeAllContext.resolve(CheckoutFlow.class).execute()).isEqualTo("PremiumCheckout");
         }
     }

@@ -3,23 +3,23 @@ package com.flagzen.examples;
 import com.flagzen.examples.multivalue.Greeting;
 import com.flagzen.internal.DefaultFeatureDispatcher;
 import com.flagzen.internal.InMemoryFlagProvider;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MultiValueExampleTest {
-    @Test
-    void anyMappedValueResolvesToSameVariant() {
+    @ParameterizedTest
+    @CsvSource({
+            "FORMAL, Alice, Dear Alice",
+            "BUSINESS, Alice, Dear Alice",
+            "CASUAL, Bob, Hey Bob!"
+    })
+    void anyMappedValueResolvesToItsVariant(String flagValue, String name, String expected) {
         var provider = new InMemoryFlagProvider();
         var dispatcher = new DefaultFeatureDispatcher(provider);
         Greeting greeting = dispatcher.resolve(Greeting.class);
+        provider.set("greeting-style", flagValue);
 
-        provider.set("greeting-style", "FORMAL");
-        assertThat(greeting.greet("Alice")).isEqualTo("Dear Alice");
-
-        provider.set("greeting-style", "BUSINESS");
-        assertThat(greeting.greet("Alice")).isEqualTo("Dear Alice");
-
-        provider.set("greeting-style", "CASUAL");
-        assertThat(greeting.greet("Bob")).isEqualTo("Hey Bob!");
+        assertThat(greeting.greet(name)).isEqualTo(expected);
     }
 }

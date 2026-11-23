@@ -6,6 +6,8 @@ import com.flagzen.FlagContext;
 import com.flagzen.FlagZen;
 import com.flagzen.spi.FlagProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Optional;
 
@@ -46,13 +48,32 @@ class EvaluationContextHowToTest {
         });
     }
 
-    @Test
-    void step3FlagContextRunScopesTheContextToTheBlock() {
+    @ParameterizedTest
+    @CsvSource({
+            "user-1, enterprise, premium",
+            "user-2, free, standard"
+    })
+    void step3FlagContextRunScopesTheContextToTheBlock(String userId, String plan, String expected) {
         CheckoutFlow checkoutFlow = dispatcher.resolve(CheckoutFlow.class);
 
-        assertThat(checkout(checkoutFlow, "user-1", "enterprise")).isEqualTo("premium");
-        assertThat(checkout(checkoutFlow, "user-2", "free")).isEqualTo("standard");
+        String result = checkout(checkoutFlow, userId, plan);
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    @Test
+    void step3NoContextRemainsAfterTheBlock() {
+        CheckoutFlow checkoutFlow = dispatcher.resolve(CheckoutFlow.class);
+        checkout(checkoutFlow, "user-1", "enterprise");
+
         assertThat(FlagContext.current()).isNull();
+    }
+
+    @Test
+    void step3DispatchOutsideTheBlockSeesNoContext() {
+        CheckoutFlow checkoutFlow = dispatcher.resolve(CheckoutFlow.class);
+        checkout(checkoutFlow, "user-1", "enterprise");
+
         assertThat(checkoutFlow.execute()).isEqualTo("standard");
     }
 

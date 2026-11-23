@@ -83,18 +83,30 @@ class FeatureProxyRegistrarTest {
         assertThat(definition.isLazyInit()).isFalse();
     }
 
-    @Test
-    void theProxyFindsTheDispatcherByTypeWhateverItsBeanName() {
+    private static <T> T resolveFromContextWithOddlyNamedDispatcher(java.util.function.Function<GenericApplicationContext, T> read) {
         FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(key -> Optional.of("HELLO")));
         try (GenericApplicationContext context = new GenericApplicationContext()) {
             context.registerBean("someOddlyNamedDispatcher", FeatureDispatcher.class, () -> dispatcher);
             new FeatureProxyRegistrar().registerBeanDefinitions(AnnotationMetadata.introspect(Object.class), context);
             context.refresh();
 
-            assertThat(context.getBean(Greeting.class).text()).isEqualTo("hello");
-            assertThat(context.getBean(com.flagzen.spring.fixtures.other.Greeting.class).text())
-                    .isEqualTo("other hello");
+            return read.apply(context);
         }
+    }
+
+    @Test
+    void theProxyFindsTheDispatcherByTypeWhateverItsBeanName() {
+        String text = resolveFromContextWithOddlyNamedDispatcher(context -> context.getBean(Greeting.class).text());
+
+        assertThat(text).isEqualTo("hello");
+    }
+
+    @Test
+    void theProxyOfAnotherPackageFindsTheDispatcherByTypeWhateverItsBeanName() {
+        String text = resolveFromContextWithOddlyNamedDispatcher(
+                context -> context.getBean(com.flagzen.spring.fixtures.other.Greeting.class).text());
+
+        assertThat(text).isEqualTo("other hello");
     }
 
     @Test

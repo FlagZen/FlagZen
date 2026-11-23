@@ -10,8 +10,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EvalContextExampleTest {
-    @Test
-    void contextDrivenDispatch() {
+    private static PricingTier pricingBackedByAContextAwareProvider() {
         // Provider that returns different values based on context
         FlagProvider provider = new FlagProvider() {
             @Override
@@ -28,12 +27,19 @@ class EvalContextExampleTest {
         };
 
         var dispatcher = new DefaultFeatureDispatcher(provider);
-        PricingTier pricing = dispatcher.resolve(PricingTier.class);
+        return dispatcher.resolve(PricingTier.class);
+    }
 
-        // Without context: standard pricing
+    @Test
+    void withoutContextDispatchesStandardPricing() {
+        PricingTier pricing = pricingBackedByAContextAwareProvider();
+
         assertThat(pricing.discount()).isEqualTo(0.0);
+    }
 
-        // With context: premium pricing
+    @Test
+    void withEnterpriseContextDispatchesPremiumPricing() {
+        PricingTier pricing = pricingBackedByAContextAwareProvider();
         EvaluationContext ctx = EvaluationContext.builder()
                 .attribute("plan", "enterprise")
                 .build();

@@ -21,11 +21,18 @@ class MultiplePinTest {
     @Test
     @PinFlag(feature = "checkout-flow", variant = "PREMIUM")
     @PinFlag(feature = "payment-method", variant = "CREDIT_CARD")
-    void resolvesEachFeatureToItsPinnedVariant(TestFlagContext flags) {
+    void resolvesTheFirstFeatureToItsPinnedVariant(TestFlagContext flags) {
         CheckoutFlow checkoutFlow = flags.resolve(CheckoutFlow.class);
-        PaymentMethod paymentMethod = flags.resolve(PaymentMethod.class);
 
         assertThat(checkoutFlow.execute()).isEqualTo("PremiumCheckout");
+    }
+
+    @Test
+    @PinFlag(feature = "checkout-flow", variant = "PREMIUM")
+    @PinFlag(feature = "payment-method", variant = "CREDIT_CARD")
+    void resolvesTheSecondFeatureToItsPinnedVariant(TestFlagContext flags) {
+        PaymentMethod paymentMethod = flags.resolve(PaymentMethod.class);
+
         assertThat(paymentMethod.execute()).isEqualTo("CreditCardPayment");
     }
 }

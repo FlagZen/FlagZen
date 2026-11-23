@@ -101,20 +101,28 @@ class LaunchDarklyHowToTest {
     }
 
     @Test
-    void absenceDetectionTable() {
+    void absenceDetectionErrorForAFlagThatIsNotFound() {
         FlagProvider provider = LaunchDarklyFlagProvider.create(ldClient);
-        // ERROR (flag not found)
-        assertThat(provider.getString("no-such-flag")).isEmpty();
 
-        // OFF returns the configured off-variation
+        assertThat(provider.getString("no-such-flag")).isEmpty();
+    }
+
+    @Test
+    void absenceDetectionOffReturnsTheConfiguredOffVariation() {
+        FlagProvider provider = LaunchDarklyFlagProvider.create(ldClient);
         td.update(td.flag("switched-off")
                 .variations(LDValue.of("ON"), LDValue.of("OFF-VALUE"))
                 .on(false)
                 .offVariation(1));
-        assertThat(provider.getString("switched-off")).contains("OFF-VALUE");
 
-        // FALLTHROUGH returns the value
+        assertThat(provider.getString("switched-off")).contains("OFF-VALUE");
+    }
+
+    @Test
+    void absenceDetectionFallthroughReturnsTheValue() {
+        FlagProvider provider = LaunchDarklyFlagProvider.create(ldClient);
         td.update(td.flag("fallthrough").valueForAll(LDValue.of("X")));
+
         assertThat(provider.getString("fallthrough")).contains("X");
     }
 }

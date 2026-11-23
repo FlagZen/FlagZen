@@ -4,6 +4,9 @@ import com.flagzen.FeatureDispatcher;
 import com.flagzen.FlagZen;
 import com.flagzen.spi.FlagProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Map;
 import java.util.Optional;
@@ -18,24 +21,28 @@ class MultiValueHowToTest {
     private final FlagProvider provider = key -> Optional.ofNullable(flags.get(key));
     private final FeatureDispatcher dispatcher = FlagZen.dispatcher(c -> c.provider(provider));
 
-    @Test
-    void arrayValuesShareOneVariant() {
-        flags.put("howto-mv-checkout-flow", "CLASSIC");
-        assertThat(dispatcher.resolve(CheckoutFlow.class).execute()).isEqualTo("classic");
+    @ParameterizedTest
+    @CsvSource({
+            "CLASSIC, classic",
+            "LEGACY, classic",
+            "STREAMLINED, streamlined"
+    })
+    void arrayValuesShareOneVariant(String flagValue, String expected) {
+        flags.put("howto-mv-checkout-flow", flagValue);
 
-        flags.put("howto-mv-checkout-flow", "LEGACY");
-        assertThat(dispatcher.resolve(CheckoutFlow.class).execute()).isEqualTo("classic");
+        String executed = dispatcher.resolve(CheckoutFlow.class).execute();
 
-        flags.put("howto-mv-checkout-flow", "STREAMLINED");
-        assertThat(dispatcher.resolve(CheckoutFlow.class).execute()).isEqualTo("streamlined");
+        assertThat(executed).isEqualTo(expected);
     }
 
-    @Test
-    void intArrayValuesShareOneVariant() {
-        for (String value : new String[] {"3", "5", "7"}) {
-            flags.put("howto-mv-retry-level", value);
-            assertThat(dispatcher.resolve(RetryStrategy.class).getMaxRetries()).isEqualTo(3);
-        }
+    @ParameterizedTest
+    @ValueSource(strings = {"3", "5", "7"})
+    void intArrayValuesShareOneVariant(String value) {
+        flags.put("howto-mv-retry-level", value);
+
+        int maxRetries = dispatcher.resolve(RetryStrategy.class).getMaxRetries();
+
+        assertThat(maxRetries).isEqualTo(3);
     }
 
     @Test

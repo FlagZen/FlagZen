@@ -36,13 +36,22 @@ class CompositionExampleTest {
     }
 
     @Test
-    void outerAndInnerFlagsSwitchIndependently() {
+    void outerClassicVariantUsesNoInnerFeature() {
         assertThat(checkout.pay(100)).isEqualTo("classic: invoice for 100");
+    }
 
+    @Test
+    void switchingOnlyTheOuterFlagToExpressChargesTheCard() {
         flags.put("checkout", "EXPRESS");
-        assertThat(checkout.pay(100)).isEqualTo("express: card charged 100");
 
+        assertThat(checkout.pay(100)).isEqualTo("express: card charged 100");
+    }
+
+    @Test
+    void switchingTheInnerFlagToWalletChargesTheWallet() {
+        flags.put("checkout", "EXPRESS");
         flags.put("payment-gateway", "WALLET");
+
         assertThat(checkout.pay(100)).isEqualTo("express: wallet charged 100");
     }
 

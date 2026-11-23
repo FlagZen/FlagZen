@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -62,21 +63,45 @@ class FlagKeyParsersEdgeCaseTest {
         assertThat(parser.parse("FLAGZEN_FOO")).isEmpty();
     }
 
-    @Test
-    void parsersLowerCaseWithRootLocaleUnderTurkishDefault() {
+    private static List<String> parsedUnderTurkishDefault(Supplier<List<String>> parse) {
         Locale original = Locale.getDefault();
         Locale.setDefault(new Locale("tr", "TR"));
         try {
-            assertThat(FlagKeyParsers.screamingSnakeCase().parse("PRICING_INFO").orElseThrow())
-                    .containsExactly("pricing", "info");
-            assertThat(FlagKeyParsers.screamingSnakeCase("FLAGZEN_").parse("FLAGZEN_PRICING").orElseThrow())
-                    .containsExactly("pricing");
-            assertThat(FlagKeyParsers.camelCase().parse("pricingInfo").orElseThrow())
-                    .containsExactly("pricing", "info");
-            assertThat(FlagKeyParsers.camelCase("my").parse("myPricingInfo").orElseThrow())
-                    .containsExactly("pricing", "info");
+            return parse.get();
         } finally {
             Locale.setDefault(original);
         }
+    }
+
+    @Test
+    void screamingSnakeCaseLowerCasesWithRootLocaleUnderTurkishDefault() {
+        List<String> words = parsedUnderTurkishDefault(
+                () -> FlagKeyParsers.screamingSnakeCase().parse("PRICING_INFO").orElseThrow());
+
+        assertThat(words).containsExactly("pricing", "info");
+    }
+
+    @Test
+    void prefixedScreamingSnakeCaseLowerCasesWithRootLocaleUnderTurkishDefault() {
+        List<String> words = parsedUnderTurkishDefault(
+                () -> FlagKeyParsers.screamingSnakeCase("FLAGZEN_").parse("FLAGZEN_PRICING").orElseThrow());
+
+        assertThat(words).containsExactly("pricing");
+    }
+
+    @Test
+    void camelCaseLowerCasesWithRootLocaleUnderTurkishDefault() {
+        List<String> words = parsedUnderTurkishDefault(
+                () -> FlagKeyParsers.camelCase().parse("pricingInfo").orElseThrow());
+
+        assertThat(words).containsExactly("pricing", "info");
+    }
+
+    @Test
+    void prefixedCamelCaseLowerCasesWithRootLocaleUnderTurkishDefault() {
+        List<String> words = parsedUnderTurkishDefault(
+                () -> FlagKeyParsers.camelCase("my").parse("myPricingInfo").orElseThrow());
+
+        assertThat(words).containsExactly("pricing", "info");
     }
 }

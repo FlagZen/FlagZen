@@ -14,18 +14,27 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class PinIsolationTest {
 
-    @Test
-    void pinnedValuesAreIsolatedBetweenTestContexts() {
-        TestFlagContext contextA = TestFlagContext.create();
-        TestFlagContext contextB = TestFlagContext.create();
+    private final TestFlagContext contextA = TestFlagContext.create();
+    private final TestFlagContext contextB = TestFlagContext.create();
 
+    private void pinContextsToDifferentVariants() {
         contextA.pin("checkout-flow", "PREMIUM");
         contextB.pin("checkout-flow", "CLASSIC");
+    }
 
+    @Test
+    void firstContextKeepsItsPinWhileAnotherContextPinsDifferently() {
+        pinContextsToDifferentVariants();
         CheckoutFlow proxyA = contextA.resolve(CheckoutFlow.class);
-        CheckoutFlow proxyB = contextB.resolve(CheckoutFlow.class);
 
         assertThat(proxyA.execute()).isEqualTo("PremiumCheckout");
+    }
+
+    @Test
+    void secondContextKeepsItsPinWhileAnotherContextPinsDifferently() {
+        pinContextsToDifferentVariants();
+        CheckoutFlow proxyB = contextB.resolve(CheckoutFlow.class);
+
         assertThat(proxyB.execute()).isEqualTo("ClassicCheckout");
     }
 }
