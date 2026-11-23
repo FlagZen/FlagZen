@@ -87,8 +87,7 @@ class PredicateValidationTest {
 
         assertThat(compilation).failed();
         assertThat(compilation).hadErrorCount(1);
-        assertThat(compilation).hadErrorContaining("Predicate class p.Wrong must implement " + expected
-                + " for feature type " + type);
+        assertThat(compilation).hadErrorContaining("Predicate class p.Wrong must implement " + expected + " for feature type " + type);
     }
 
     @Test

@@ -38,29 +38,15 @@ class VariantClassShapeTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', value = {
-            "abstract class   | p.Abs    | @Variant(value = \"x\", of = F.class) public abstract class Abs implements F { }"
-                    + "| must not be abstract",
-            "enum             | p.E      | @Variant(value = \"x\", of = F.class) public enum E implements F { X;"
-                    + " public String go() { return \"e\"; } }"
-                    + "| must be a class or record",
-            "interface        | p.I      | @Variant(value = \"x\", of = F.class) public interface I extends F { }"
-                    + "| must be a class or record",
-            "no no-arg ctor   | p.NoCtor | @Variant(value = \"x\", of = F.class) public class NoCtor implements F {"
-                    + " public NoCtor(int x) { } public String go() { return \"n\"; } }"
-                    + "| must have a non-private no-arg constructor",
-            "private ctor     | p.Priv   | @Variant(value = \"x\", of = F.class) public class Priv implements F {"
-                    + " private Priv() { } public String go() { return \"n\"; } }"
-                    + "| must have a non-private no-arg constructor",
-            "checked ctor     | p.Thr    | @Variant(value = \"x\", of = F.class) public class Thr implements F {"
-                    + " public Thr() throws Exception { } public String go() { return \"t\"; } }"
-                    + "| must not declare the checked exception java.lang.Exception on its no-arg constructor",
-            "checked default  | p.Thr    | @DefaultVariant(of = F.class) public class Thr implements F {"
-                    + " public Thr() throws java.io.IOException { } public String go() { return \"t\"; } }"
-                    + "| must not declare the checked exception java.io.IOException on its no-arg constructor",
-            "default variant  | p.Abs   | @DefaultVariant(of = F.class) public abstract class Abs implements F { }"
-                    + "| must not be abstract",
-            "boolean sugar    | p.Abs    | @WhenTrue(of = B.class) public abstract class Abs implements B { }"
-                    + "| must not be abstract"
+            "abstract class   | p.Abs    | @Variant(value = \"x\", of = F.class) public abstract class Abs implements F { }| must not be abstract",
+            "enum             | p.E      | @Variant(value = \"x\", of = F.class) public enum E implements F { X; public String go() { return \"e\"; } }| must be a class or record",
+            "interface        | p.I      | @Variant(value = \"x\", of = F.class) public interface I extends F { }| must be a class or record",
+            "no no-arg ctor   | p.NoCtor | @Variant(value = \"x\", of = F.class) public class NoCtor implements F { public NoCtor(int x) { } public String go() { return \"n\"; } }| must have a non-private no-arg constructor",
+            "private ctor     | p.Priv   | @Variant(value = \"x\", of = F.class) public class Priv implements F { private Priv() { } public String go() { return \"n\"; } }| must have a non-private no-arg constructor",
+            "checked ctor     | p.Thr    | @Variant(value = \"x\", of = F.class) public class Thr implements F { public Thr() throws Exception { } public String go() { return \"t\"; } }| must not declare the checked exception java.lang.Exception on its no-arg constructor",
+            "checked default  | p.Thr    | @DefaultVariant(of = F.class) public class Thr implements F { public Thr() throws java.io.IOException { } public String go() { return \"t\"; } }| must not declare the checked exception java.io.IOException on its no-arg constructor",
+            "default variant  | p.Abs   | @DefaultVariant(of = F.class) public abstract class Abs implements F { }| must not be abstract",
+            "boolean sugar    | p.Abs    | @WhenTrue(of = B.class) public abstract class Abs implements B { }| must not be abstract"
     })
     void aTopLevelClassThatCannotBeConstructedIsOneErrorOnTheClass(String label, String name, String body,
                                                                   String expected) {

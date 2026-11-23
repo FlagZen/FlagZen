@@ -157,8 +157,7 @@ class ConditionWithoutOrderTest {
 
         assertThat(compilation).failed();
         assertThat(compilation).hadErrorCount(2);
-        assertThat(compilation).hadErrorContaining("Variant p.A of feature \"f\" declares no order."
-                + " The feature has several conditions");
+        assertThat(compilation).hadErrorContaining("Variant p.A of feature \"f\" declares no order. The feature has several conditions");
         assertThat(compilation).hadErrorContaining("Variant p.B of feature \"f\" declares no order");
     }
 

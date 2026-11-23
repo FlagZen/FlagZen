@@ -41,8 +41,7 @@ class DefaultVariantAccessibilityTest {
 
         assertThat(compilation).failed();
         assertThat(compilation).hadErrorCount(1);
-        assertThat(compilation).hadErrorContaining("Default variant q.D of feature \"f\" must be accessible"
-                + " from the feature's package p");
+        assertThat(compilation).hadErrorContaining("Default variant q.D of feature \"f\" must be accessible from the feature's package p");
     }
 
     @Test

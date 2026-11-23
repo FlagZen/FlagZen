@@ -131,8 +131,7 @@ class LaterRoundVariantTest {
 
         assertThat(compilation).failed();
         assertThat(compilation).hadErrorCount(1);
-        assertThat(compilation).hadErrorContaining("Feature \"f\" (F) gained a variant with order or a condition"
-                + " in a later annotation-processing round");
+        assertThat(compilation).hadErrorContaining("Feature \"f\" (F) gained a variant with order or a condition in a later annotation-processing round");
     }
 
     @Test

@@ -56,8 +56,7 @@ class BooleanSugarTargetTypeTest {
         assertThat(compilation).failed();
         assertThat(compilation).hadErrorCount(1);
         assertThat(compilation).hadErrorContaining(
-                name + " on A targets feature \"f\", which is " + type + "; " + name
-                        + " applies only to a BOOLEAN feature");
+                name + " on A targets feature \"f\", which is " + type + "; " + name + " applies only to a BOOLEAN feature");
     }
 
     @Test

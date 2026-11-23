@@ -74,8 +74,7 @@ class ResolvedVariantValueTest {
     @Test
     void anIntConditionMatchedByManyDistinctValuesReportsOnlyTheDeclaredValue() {
         Compilation compilation = compile(feature("INT"), intAtLeast100(),
-                variant("Big", "@Variant(intValue = 100, of = F.class, "
-                        + "when = @Condition(matches = AtLeast100.class), order = 1)"));
+                variant("Big", "@Variant(intValue = 100, of = F.class, when = @Condition(matches = AtLeast100.class), order = 1)"));
 
         List<DispatchEvent> events = dispatchEach(compilation, range(100, 1100));
 
@@ -147,8 +146,7 @@ class ResolvedVariantValueTest {
                         }
                         """),
                 variant("Zero", "@Variant(longValue = 0L, of = F.class, order = 1)"),
-                variant("Up", "@Variant(longValue = 9000000000L, of = F.class, "
-                        + "when = @Condition(matches = Positive.class), order = 2)"));
+                variant("Up", "@Variant(longValue = 9000000000L, of = F.class, when = @Condition(matches = Positive.class), order = 2)"));
 
         assertThat(dispatchEach(compilation, "0", "1", "42", "9000000001"))
                 .extracting(DispatchEvent::variantValue).containsExactly("0", "9000000000", "9000000000", "9000000000");
@@ -212,8 +210,7 @@ class ResolvedVariantValueTest {
                         }
                         """),
                 variant("Free", "@Variant(value = \"free\", of = F.class, order = 1)"),
-                variant("Enterprise", "@Variant(value = \"enterprise\", of = F.class, "
-                        + "when = @Condition(matches = Ent.class), order = 2)"),
+                variant("Enterprise", "@Variant(value = \"enterprise\", of = F.class, when = @Condition(matches = Ent.class), order = 2)"),
                 variant("Tester", "@Variant(of = F.class, when = @Condition(matches = Beta.class), order = 3)"));
 
         List<DispatchEvent> events = dispatchEach(compilation, "free", "ent-acme", "ent-globex", "beta-user-17");

@@ -22,8 +22,7 @@ import static com.google.testing.compile.Compiler.javac;
 class UnusedVariantWarningTest {
 
     private static final String EXPECTED_WARNING =
-            "[flagzen] CheckoutFlow.Variant.PREMIUM has no @Variant implementation "
-                    + "(implemented: CLASSIC, STREAMLINED)";
+            "[flagzen] CheckoutFlow.Variant.PREMIUM has no @Variant implementation (implemented: CLASSIC, STREAMLINED)";
     private static final String FLAGZEN_MARKER = "[flagzen]";
 
     @ParameterizedTest
