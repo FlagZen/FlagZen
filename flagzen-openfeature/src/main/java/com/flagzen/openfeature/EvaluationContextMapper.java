@@ -55,8 +55,7 @@ final class EvaluationContextMapper {
         } else if (value instanceof Double doubleValue) {
             context.add(key, doubleValue);
         } else {
-            LOGGER.warning("Unsupported attribute type for key '" + key
-                    + "': " + value.getClass().getName() + ". Attribute skipped.");
+            LOGGER.warning("Unsupported attribute type for key '%s': %s. Attribute skipped.".formatted(key, value.getClass().getName()));
         }
     }
 

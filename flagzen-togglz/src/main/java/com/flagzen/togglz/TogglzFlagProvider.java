@@ -101,8 +101,7 @@ public final class TogglzFlagProvider implements FlagProvider {
 
     private void logContextWarning() {
         if (contextWarningLogged.compareAndSet(false, true)) {
-            LOGGER.info("TogglzFlagProvider does not support explicit EvaluationContext. "
-                    + "Configure a Togglz UserProvider for user targeting.");
+            LOGGER.info("TogglzFlagProvider does not support explicit EvaluationContext. Configure a Togglz UserProvider for user targeting.");
         }
     }
 }

@@ -59,9 +59,7 @@ final class EvaluationContextMapper {
 
     private static void addAttribute(ContextBuilder builder, String key, Object value) {
         if (RESERVED_ATTRIBUTES.contains(key)) {
-            throw new IllegalArgumentException("Attribute name '" + key
-                    + "' is reserved by LaunchDarkly (it is a built-in context field);"
-                    + " choose another name. Reserved names: key, kind, anonymous, _meta.");
+            throw new IllegalArgumentException("Attribute name '%s' is reserved by LaunchDarkly (it is a built-in context field); choose another name. Reserved names: key, kind, anonymous, _meta.".formatted(key));
         }
         if (value == null) {
             return;
@@ -77,8 +75,7 @@ final class EvaluationContextMapper {
         } else if (value instanceof Double doubleValue) {
             builder.set(key, LDValue.of(doubleValue));
         } else {
-            LOGGER.warning("Unsupported attribute type for key '" + key
-                    + "': " + value.getClass().getName() + ". Attribute skipped.");
+            LOGGER.warning("Unsupported attribute type for key '%s': %s. Attribute skipped.".formatted(key, value.getClass().getName()));
         }
     }
 }

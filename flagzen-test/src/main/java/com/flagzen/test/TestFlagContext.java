@@ -64,8 +64,7 @@ public class TestFlagContext {
                 .getResourceAsStream(classpathResource);
         if (stream == null) {
             throw new FlagZenException(
-                    "Flag source file not found: " + classpathResource
-                            + ". Searched in: classpath");
+                    "Flag source file not found: %s. Searched in: classpath".formatted(classpathResource));
         }
         try (stream) {
             properties.load(stream);

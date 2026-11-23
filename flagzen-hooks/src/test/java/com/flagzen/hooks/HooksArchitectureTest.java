@@ -25,15 +25,13 @@ class HooksArchitectureTest {
     static final ArchRule dependsOnlyOnCoreAndJdk =
             classes().that().resideInAPackage("com.flagzen.hooks..")
                     .should().onlyDependOnClassesThat().resideInAnyPackage("com.flagzen..", "java..")
-                    .because("extension modules depend inward on flagzen-core and the JDK only"
-                            + " (ADR-005 module structure, ADR-028 zero new runtime deps)");
+                    .because("extension modules depend inward on flagzen-core and the JDK only (ADR-005 module structure, ADR-028 zero new runtime deps)");
 
     @ArchTest
     static final ArchRule doesNotReferenceCoreInternals =
             noClasses().that().resideInAPackage("com.flagzen.hooks..")
                     .should().dependOnClassesThat().resideInAPackage("com.flagzen.internal..")
-                    .because("the DispatchHookNotifier composite stays core-internal; hooks consume"
-                            + " only the com.flagzen.spi surface");
+                    .because("the DispatchHookNotifier composite stays core-internal; hooks consume only the com.flagzen.spi surface");
 
     @ArchTest
     static final ArchRule noReflection =
