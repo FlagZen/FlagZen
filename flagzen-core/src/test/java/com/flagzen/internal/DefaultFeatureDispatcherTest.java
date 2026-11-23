@@ -188,7 +188,7 @@ class DefaultFeatureDispatcherTest {
     }
 
     @Test
-    void aSharedCatalogServesTheFirstDispatcher() {
+    void theProviderAndCatalogConstructorDispatchesThroughTheGivenCatalog() {
         InMemoryFlagProvider provider = new InMemoryFlagProvider();
         provider.set("checkout-flow", "STREAMLINED");
         FeatureCatalog shared = FeatureCatalog.load();
@@ -200,7 +200,7 @@ class DefaultFeatureDispatcherTest {
     }
 
     @Test
-    void aSharedCatalogServesTheSecondDispatcher() {
+    void theCanonicalConstructorDispatchesThroughTheGivenCatalog() {
         InMemoryFlagProvider provider = new InMemoryFlagProvider();
         provider.set("checkout-flow", "STREAMLINED");
         FeatureCatalog shared = FeatureCatalog.load();
