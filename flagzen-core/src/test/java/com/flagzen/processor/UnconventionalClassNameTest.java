@@ -79,8 +79,7 @@ class UnconventionalClassNameTest {
         assertThat(GeneratedFeatures.call(proxy, "go", new Class<?>[0])).isEqualTo("a");
     }
 
-    @Test
-    void lowercaseOrderedVariantPredicateAndDefaultDispatch() throws Throwable {
+    private static GeneratedFeatures lowercaseOrderedVariantPredicateAndDefault() throws Throwable {
         Compilation compilation = compile(FEATURE,
                 JavaFileObjects.forSourceString("p.lower", """
                         package p;
@@ -109,11 +108,29 @@ class UnconventionalClassNameTest {
                         """));
 
         assertThat(compilation).succeeded();
-        GeneratedFeatures generated = GeneratedFeatures.of(compilation);
+        return GeneratedFeatures.of(compilation);
+    }
+
+    @Test
+    void aLowercaseOrderedVariantDispatchesItsValue() throws Throwable {
+        GeneratedFeatures generated = lowercaseOrderedVariantPredicateAndDefault();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.F_FlagZenMetadata", "l"), "go", new Class<?>[0]))
                 .isEqualTo("lower");
+    }
+
+    @Test
+    void aLowercasePredicateDispatchesItsConditionalVariant() throws Throwable {
+        GeneratedFeatures generated = lowercaseOrderedVariantPredicateAndDefault();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.F_FlagZenMetadata", "xyz"), "go", new Class<?>[0]))
                 .isEqualTo("conditional");
+    }
+
+    @Test
+    void aLowercaseDefaultDispatchesWhenNothingElseMatches() throws Throwable {
+        GeneratedFeatures generated = lowercaseOrderedVariantPredicateAndDefault();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.F_FlagZenMetadata", "other"), "go", new Class<?>[0]))
                 .isEqualTo("fallback");
     }

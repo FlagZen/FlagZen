@@ -109,8 +109,7 @@ class FeatureMethodSignatureTest {
                 .hasMessage("boom");
     }
 
-    @Test
-    void methodsInheritedFromASuperInterfaceAreDispatched() throws Throwable {
+    private static Object aSubInterfaceWithAnInheritedMethod() throws Throwable {
         Compilation compilation = compile(
                 source("p.Sup", """
                         package p;
@@ -133,8 +132,20 @@ class FeatureMethodSignatureTest {
                         """));
 
         assertThat(compilation).succeeded();
-        Object proxy = GeneratedFeatures.of(compilation).proxy("p.Sub_FlagZenMetadata", "a");
+        return GeneratedFeatures.of(compilation).proxy("p.Sub_FlagZenMetadata", "a");
+    }
+
+    @Test
+    void aMethodInheritedFromASuperInterfaceIsDispatched() throws Throwable {
+        Object proxy = aSubInterfaceWithAnInheritedMethod();
+
         assertThat(GeneratedFeatures.call(proxy, "inherited", new Class<?>[0])).isEqualTo("inherited-a");
+    }
+
+    @Test
+    void aMethodDeclaredOnTheSubInterfaceIsDispatched() throws Throwable {
+        Object proxy = aSubInterfaceWithAnInheritedMethod();
+
         assertThat(GeneratedFeatures.call(proxy, "own", new Class<?>[0])).isEqualTo("own-a");
     }
 
@@ -169,8 +180,7 @@ class FeatureMethodSignatureTest {
         assertThat(GeneratedFeatures.call(proxy, "name", new Class<?>[0])).isEqualTo("a");
     }
 
-    @Test
-    void overloadedMethodsAreEachDispatched() throws Throwable {
+    private static Object anOverloadedMethod() throws Throwable {
         Compilation compilation = compile(
                 source("p.O", """
                         package p;
@@ -189,13 +199,24 @@ class FeatureMethodSignatureTest {
                         """));
 
         assertThat(compilation).succeeded();
-        Object proxy = GeneratedFeatures.of(compilation).proxy("p.O_FlagZenMetadata", "a");
-        assertThat(GeneratedFeatures.call(proxy, "go", new Class<?>[0])).isEqualTo("a");
-        assertThat(GeneratedFeatures.call(proxy, "go", new Class<?>[]{String.class}, "x")).isEqualTo("a:x");
+        return GeneratedFeatures.of(compilation).proxy("p.O_FlagZenMetadata", "a");
     }
 
     @Test
-    void staticInterfaceMethodsAreNotProxiedAndDefaultMethodsAreDispatched() throws Throwable {
+    void theNoArgOverloadIsDispatched() throws Throwable {
+        Object proxy = anOverloadedMethod();
+
+        assertThat(GeneratedFeatures.call(proxy, "go", new Class<?>[0])).isEqualTo("a");
+    }
+
+    @Test
+    void theStringOverloadIsDispatched() throws Throwable {
+        Object proxy = anOverloadedMethod();
+
+        assertThat(GeneratedFeatures.call(proxy, "go", new Class<?>[]{String.class}, "x")).isEqualTo("a:x");
+    }
+
+    private static Object anInterfaceWithStaticAndDefaultMethods() throws Throwable {
         Compilation compilation = compile(
                 source("p.St", """
                         package p;
@@ -218,8 +239,20 @@ class FeatureMethodSignatureTest {
                         """));
 
         assertThat(compilation).succeeded();
-        Object proxy = GeneratedFeatures.of(compilation).proxy("p.St_FlagZenMetadata", "a");
+        return GeneratedFeatures.of(compilation).proxy("p.St_FlagZenMetadata", "a");
+    }
+
+    @Test
+    void anAbstractMethodIsDispatchedBesideAStaticInterfaceMethod() throws Throwable {
+        Object proxy = anInterfaceWithStaticAndDefaultMethods();
+
         assertThat(GeneratedFeatures.call(proxy, "a", new Class<?>[0])).isEqualTo("a");
+    }
+
+    @Test
+    void aDefaultMethodIsDispatchedToTheVariantOverride() throws Throwable {
+        Object proxy = anInterfaceWithStaticAndDefaultMethods();
+
         assertThat(GeneratedFeatures.call(proxy, "b", new Class<?>[0])).isEqualTo("variant-b");
     }
 
@@ -247,8 +280,7 @@ class FeatureMethodSignatureTest {
                 .isEqualTo(7);
     }
 
-    @Test
-    void noopFallbackReturnsTheDefaultValueForEachReturnType() throws Throwable {
+    private static Object anUnmatchedNoopProxy() throws Throwable {
         Compilation compilation = compile(
                 source("p.N", """
                         package p;
@@ -279,11 +311,41 @@ class FeatureMethodSignatureTest {
                         """));
 
         assertThat(compilation).succeeded();
-        Object proxy = GeneratedFeatures.of(compilation).proxy("p.N_FlagZenMetadata", "unmatched");
+        return GeneratedFeatures.of(compilation).proxy("p.N_FlagZenMetadata", "unmatched");
+    }
+
+    @Test
+    void aNoopFallbackReturnsZeroForAnIntReturnType() throws Throwable {
+        Object proxy = anUnmatchedNoopProxy();
+
         assertThat(GeneratedFeatures.call(proxy, "count", new Class<?>[0])).isEqualTo(0);
+    }
+
+    @Test
+    void aNoopFallbackReturnsTheNulCharForACharReturnType() throws Throwable {
+        Object proxy = anUnmatchedNoopProxy();
+
         assertThat(GeneratedFeatures.call(proxy, "initial", new Class<?>[0])).isEqualTo('\0');
+    }
+
+    @Test
+    void aNoopFallbackReturnsNullForAListReturnType() throws Throwable {
+        Object proxy = anUnmatchedNoopProxy();
+
         assertThat(GeneratedFeatures.call(proxy, "names", new Class<?>[0])).isNull();
+    }
+
+    @Test
+    void aNoopFallbackReturnsNullForAGenericReturnType() throws Throwable {
+        Object proxy = anUnmatchedNoopProxy();
+
         assertThat(GeneratedFeatures.call(proxy, "pick", new Class<?>[]{Object.class}, "x")).isNull();
+    }
+
+    @Test
+    void aNoopFallbackRunsAVoidMethodWithoutThrowing() throws Throwable {
+        Object proxy = anUnmatchedNoopProxy();
+
         GeneratedFeatures.call(proxy, "run", new Class<?>[0]);
     }
 
@@ -307,8 +369,7 @@ class FeatureMethodSignatureTest {
         assertThat(compilation).hadErrorContaining("@Feature interfaces cannot declare type parameters");
     }
 
-    @Test
-    void aNoopParameterNamedLikeTheGeneratedLocalIsDispatched() throws Throwable {
+    private static GeneratedFeatures aNoopFeatureWithAParameterNamedLikeTheGeneratedLocal() throws Throwable {
         Compilation compilation = compile(
                 source("p.D", """
                         package p;
@@ -327,9 +388,21 @@ class FeatureMethodSignatureTest {
                         """));
 
         assertThat(compilation).succeeded();
-        GeneratedFeatures generated = GeneratedFeatures.of(compilation);
+        return GeneratedFeatures.of(compilation);
+    }
+
+    @Test
+    void aNoopParameterNamedLikeTheGeneratedLocalIsDispatchedForAMatchingValue() throws Throwable {
+        GeneratedFeatures generated = aNoopFeatureWithAParameterNamedLikeTheGeneratedLocal();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "a"), "echo",
                 new Class<?>[]{String.class}, "x")).isEqualTo("a:x");
+    }
+
+    @Test
+    void aNoopParameterNamedLikeTheGeneratedLocalReturnsNullForAnUnmatchedValue() throws Throwable {
+        GeneratedFeatures generated = aNoopFeatureWithAParameterNamedLikeTheGeneratedLocal();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "other"), "echo",
                 new Class<?>[]{String.class}, "x")).isNull();
     }

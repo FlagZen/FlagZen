@@ -54,16 +54,28 @@ class ResolvedAfterConstructionTest {
             "int ordered    | INT    | intValue = 1, order = 1"
     })
     void aThrowingVariantConstructorPropagatesAndEmitsNoEvent(String label, String type, String attributes) {
-        Compilation compilation = compile(type, attributes);
-        DispatchHarness harness = DispatchHarness.of(compilation);
+        DispatchHarness harness = DispatchHarness.of(compile(type, attributes));
         List<DispatchEvent> events = new ArrayList<>();
 
         assertThatThrownBy(() -> harness.dispatchEach("p.F", "go", events::add, "1"))
                 .hasRootCauseInstanceOf(IllegalStateException.class)
                 .hasRootCauseMessage("boom");
         assertThat(events).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "string map     | STRING | value = \"1\"",
+            "string ordered | STRING | value = \"1\", order = 1",
+            "int map        | INT    | intValue = 1",
+            "int ordered    | INT    | intValue = 1, order = 1"
+    })
+    void aVariantBesideOneWithAThrowingConstructorStillResolvesAndEmitsItsEvent(String label, String type, String attributes) {
+        DispatchHarness harness = DispatchHarness.of(compile(type, attributes));
+        List<DispatchEvent> events = new ArrayList<>();
 
         harness.dispatchEach("p.F", "go", events::add, "2");
+
         assertThat(events).extracting(DispatchEvent::outcome).containsExactly(DispatchOutcome.RESOLVED);
     }
 

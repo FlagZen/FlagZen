@@ -47,8 +47,7 @@ class ContributionNameCollisionTest {
                         """));
     }
 
-    @Test
-    void nestedNamesThatFlattenAlikeEachDispatchTheirOwnValue() {
+    private static DispatchHarness nestedNamesThatFlattenAlike() {
         Compilation compilation = compile(FEATURE_F,
                 source("p.A_B", """
                         package p;
@@ -67,13 +66,24 @@ class ContributionNameCollisionTest {
                         }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
-        assertThat(harness.dispatch("p.F", "go", "x")).isEqualTo("A_B.C");
-        assertThat(harness.dispatch("p.F", "go", "y")).isEqualTo("A.B_C");
+        return DispatchHarness.of(compilation);
     }
 
     @Test
-    void variantAndFeatureNamesThatFlattenAlikeEachDispatchTheirOwnFeature() {
+    void nestedNamesThatFlattenAlikeDispatchTheFirstValueToItsOwnClass() {
+        DispatchHarness harness = nestedNamesThatFlattenAlike();
+
+        assertThat(harness.dispatch("p.F", "go", "x")).isEqualTo("A_B.C");
+    }
+
+    @Test
+    void nestedNamesThatFlattenAlikeDispatchTheSecondValueToItsOwnClass() {
+        DispatchHarness harness = nestedNamesThatFlattenAlike();
+
+        assertThat(harness.dispatch("p.F", "go", "y")).isEqualTo("A.B_C");
+    }
+
+    private static DispatchHarness variantAndFeatureNamesThatFlattenAlike() {
         Compilation api = apiModule();
         Compilation compilation = DispatchHarness.compileAgainst(api,
                 source("impl.Foo", """
@@ -91,13 +101,24 @@ class ContributionNameCollisionTest {
                         public class Foo_Bar implements Baz { public String go() { return "Foo_Bar"; } }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(api, compilation);
-        assertThat(harness.dispatch("api.Baz", "go", "x")).isEqualTo("Foo_Bar");
-        assertThat(harness.dispatch("api.Bar_Baz", "go", "x")).isEqualTo("Foo");
+        return DispatchHarness.of(api, compilation);
     }
 
     @Test
-    void oneClassContributingToTwoFeaturesWithTheSameSimpleNameDispatchesBoth() {
+    void variantAndFeatureNamesThatFlattenAlikeDispatchTheFirstFeatureToItsOwnVariant() {
+        DispatchHarness harness = variantAndFeatureNamesThatFlattenAlike();
+
+        assertThat(harness.dispatch("api.Baz", "go", "x")).isEqualTo("Foo_Bar");
+    }
+
+    @Test
+    void variantAndFeatureNamesThatFlattenAlikeDispatchTheSecondFeatureToItsOwnVariant() {
+        DispatchHarness harness = variantAndFeatureNamesThatFlattenAlike();
+
+        assertThat(harness.dispatch("api.Bar_Baz", "go", "x")).isEqualTo("Foo");
+    }
+
+    private static DispatchHarness oneClassContributingToTwoFeaturesWithTheSameSimpleName() {
         Compilation api = compile(
                 source("a.Flags", """
                         package a;
@@ -121,8 +142,20 @@ class ContributionNameCollisionTest {
                         }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(api, compilation);
+        return DispatchHarness.of(api, compilation);
+    }
+
+    @Test
+    void oneClassContributingToTwoFeaturesWithTheSameSimpleNameDispatchesTheFirstFeature() {
+        DispatchHarness harness = oneClassContributingToTwoFeaturesWithTheSameSimpleName();
+
         assertThat(harness.dispatch("a.Flags", "a", "x")).isEqualTo("both-a");
+    }
+
+    @Test
+    void oneClassContributingToTwoFeaturesWithTheSameSimpleNameDispatchesTheSecondFeature() {
+        DispatchHarness harness = oneClassContributingToTwoFeaturesWithTheSameSimpleName();
+
         assertThat(harness.dispatch("b.Flags", "b", "y")).isEqualTo("both-b");
     }
 
@@ -179,8 +212,7 @@ class ContributionNameCollisionTest {
         assertThat(compilation).hadErrorContaining("same generated contribution class");
     }
 
-    @Test
-    void defaultContributionsWhoseNamesFlattenAlikeStayApart() {
+    private static DispatchHarness defaultContributionsWhoseNamesFlattenAlike() {
         Compilation api = apiModule();
         Compilation compilation = DispatchHarness.compileAgainst(api,
                 source("impl.Foo", """
@@ -198,8 +230,20 @@ class ContributionNameCollisionTest {
                         public class Foo_Bar implements Baz { public String go() { return "Foo_Bar"; } }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(api, compilation);
+        return DispatchHarness.of(api, compilation);
+    }
+
+    @Test
+    void defaultContributionsWhoseNamesFlattenAlikeKeepTheFirstFeatureDefaultApart() {
+        DispatchHarness harness = defaultContributionsWhoseNamesFlattenAlike();
+
         assertThat(harness.dispatch("api.Baz", "go", "anything")).isEqualTo("Foo_Bar");
+    }
+
+    @Test
+    void defaultContributionsWhoseNamesFlattenAlikeKeepTheSecondFeatureDefaultApart() {
+        DispatchHarness harness = defaultContributionsWhoseNamesFlattenAlike();
+
         assertThat(harness.dispatch("api.Bar_Baz", "go", "anything")).isEqualTo("Foo");
     }
 }

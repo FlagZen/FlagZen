@@ -35,8 +35,7 @@ class NestedFeatureTest {
         assertThat(GeneratedFeatures.call(proxy, "go", new Class<?>[0])).isEqualTo("a");
     }
 
-    @Test
-    void twoNestedFeaturesWithTheSameSimpleNameInOnePackageDoNotCollide() throws Throwable {
+    private static GeneratedFeatures twoNestedFeaturesWithTheSameSimpleNameInOnePackage() throws Throwable {
         Compilation compilation = javac().withProcessors(new FlagZenProcessor()).compile(
                 JavaFileObjects.forSourceString("p.X", """
                         package p;
@@ -60,9 +59,21 @@ class NestedFeatureTest {
                         """));
 
         assertThat(compilation).succeeded();
-        GeneratedFeatures generated = GeneratedFeatures.of(compilation);
+        return GeneratedFeatures.of(compilation);
+    }
+
+    @Test
+    void theFirstOfTwoNestedFeaturesWithTheSameSimpleNameDispatchesItsOwnVariant() throws Throwable {
+        GeneratedFeatures generated = twoNestedFeaturesWithTheSameSimpleNameInOnePackage();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.X_Flag_FlagZenMetadata", "on"), "go", new Class<?>[0]))
                 .isEqualTo("x-on");
+    }
+
+    @Test
+    void theSecondOfTwoNestedFeaturesWithTheSameSimpleNameDispatchesItsOwnVariant() throws Throwable {
+        GeneratedFeatures generated = twoNestedFeaturesWithTheSameSimpleNameInOnePackage();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.Y_Flag_FlagZenMetadata", "on"), "go", new Class<?>[0]))
                 .isEqualTo("y-on");
     }

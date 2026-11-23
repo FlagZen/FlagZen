@@ -46,8 +46,7 @@ class PredicateValidationTest {
                 """.formatted(predicate));
     }
 
-    @Test
-    void aPredicateInheritingPredicateOfStringFromASuperclassDispatches() {
+    private static DispatchHarness aPredicateInheritingPredicateOfStringFromASuperclass() {
         Compilation compilation = compile(feature("STRING"),
                 source("p.Base", """
                         package p;
@@ -61,8 +60,20 @@ class PredicateValidationTest {
                         """),
                 variant("StartsWithX"));
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
+        return DispatchHarness.of(compilation);
+    }
+
+    @Test
+    void aPredicateInheritingPredicateOfStringFromASuperclassDispatchesAValueItAccepts() {
+        DispatchHarness harness = aPredicateInheritingPredicateOfStringFromASuperclass();
+
         assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("A");
+    }
+
+    @Test
+    void aPredicateInheritingPredicateOfStringFromASuperclassLeavesAValueItRejectsToTheNoopFallback() {
+        DispatchHarness harness = aPredicateInheritingPredicateOfStringFromASuperclass();
+
         assertThat(harness.dispatch("p.F", "go", "y")).isNull();
     }
 

@@ -326,16 +326,21 @@ class ContributionGenerationTest {
     }
 
     @Test
-    void aFeatureReportsTheClassOfItsOwnDefaultOrNone() {
+    void aFeatureWithADefaultReportsTheClassOfItsDefault() {
         Compilation withDefault = javac()
                 .withProcessors(new FlagZenProcessor())
                 .compile(publicFeature(), variant("OwnDefault", "@com.flagzen.DefaultVariant(of = CheckoutFlow.class)"));
-        Compilation withoutDefault = javac().withProcessors(new FlagZenProcessor()).compile(publicFeature());
 
         assertThat(withDefault)
                 .generatedSourceFile("com.example.api.CheckoutFlow_FlagZenMetadata")
                 .contentsAsUtf8String()
                 .containsMatch("defaultVariantClassName\\(\\) \\{\\s+return \"com.example.impl.OwnDefault\";");
+    }
+
+    @Test
+    void aFeatureWithoutADefaultReportsNone() {
+        Compilation withoutDefault = javac().withProcessors(new FlagZenProcessor()).compile(publicFeature());
+
         assertThat(withoutDefault)
                 .generatedSourceFile("com.example.api.CheckoutFlow_FlagZenMetadata")
                 .contentsAsUtf8String()

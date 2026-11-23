@@ -222,18 +222,33 @@ class ResolvedVariantValueTest {
     }
 
     @Test
-    void mapBasedTypedDispatchReportsTheCanonicalDeclaredKey() {
+    void mapBasedIntDispatchReportsTheCanonicalDeclaredKey() {
         Compilation ints = compile(feature("INT"), variant("Seven", "@Variant(intValue = 7, of = F.class)"));
-        Compilation longs = compile(feature("LONG"), variant("Big", "@Variant(longValue = 9000000000L, of = F.class)"));
-        Compilation doubles = compile(feature("DOUBLE"), variant("One", "@Variant(doubleValue = @CloseTo(1), of = F.class)"));
-        Compilation booleans = compile(feature("BOOLEAN"), variant("On", "@Variant(booleanValue = true, of = F.class)"));
 
         assertThat(dispatchEach(ints, "7")).extracting(DispatchEvent::variantValue).containsExactly("7");
+    }
+
+    @Test
+    void mapBasedLongDispatchReportsTheCanonicalDeclaredKey() {
+        Compilation longs = compile(feature("LONG"), variant("Big", "@Variant(longValue = 9000000000L, of = F.class)"));
+
         assertThat(dispatchEach(longs, "9000000000")).extracting(DispatchEvent::variantValue)
                 .containsExactly("9000000000");
+    }
+
+    @Test
+    void mapBasedDoubleDispatchReportsTheCanonicalDeclaredKey() {
+        Compilation doubles = compile(feature("DOUBLE"), variant("One", "@Variant(doubleValue = @CloseTo(1), of = F.class)"));
+
         // The provider spells the value "1"; the declared key is the canonical "1.0".
         assertThat(dispatchEach(doubles, "1", "1.0")).extracting(DispatchEvent::variantValue)
                 .containsExactly("1.0", "1.0");
+    }
+
+    @Test
+    void mapBasedBooleanDispatchReportsTheCanonicalDeclaredKey() {
+        Compilation booleans = compile(feature("BOOLEAN"), variant("On", "@Variant(booleanValue = true, of = F.class)"));
+
         assertThat(dispatchEach(booleans, "true")).extracting(DispatchEvent::variantValue).containsExactly("true");
     }
 

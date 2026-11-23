@@ -32,8 +32,7 @@ class NonFiniteCloseToTest {
                 """.formatted(closeTo, order, name, name);
     }
 
-    @Test
-    void infiniteValuesAndDeltasCompileAndDispatch() throws Throwable {
+    private static GeneratedFeatures infiniteValuesAndDeltas() throws Throwable {
         Compilation compilation = javac().withProcessors(new FlagZenProcessor()).compile(
                 JavaFileObjects.forSourceString("p.D", FEATURE),
                 JavaFileObjects.forSourceString("p.NegInf",
@@ -44,11 +43,29 @@ class NonFiniteCloseToTest {
                         variant("Anything", "@CloseTo(value = 1.0, delta = Double.POSITIVE_INFINITY)", 2)));
 
         assertThat(compilation).succeeded();
-        GeneratedFeatures generated = GeneratedFeatures.of(compilation);
+        return GeneratedFeatures.of(compilation);
+    }
+
+    @Test
+    void positiveInfinityDispatchesThePositiveInfinityVariant() throws Throwable {
+        GeneratedFeatures generated = infiniteValuesAndDeltas();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "Infinity"), "go", new Class<?>[0]))
                 .isEqualTo("PosInf");
+    }
+
+    @Test
+    void negativeInfinityDispatchesTheNegativeInfinityVariant() throws Throwable {
+        GeneratedFeatures generated = infiniteValuesAndDeltas();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "-Infinity"), "go", new Class<?>[0]))
                 .isEqualTo("NegInf");
+    }
+
+    @Test
+    void aFiniteValueDispatchesTheInfiniteDeltaVariant() throws Throwable {
+        GeneratedFeatures generated = infiniteValuesAndDeltas();
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.D_FlagZenMetadata", "5"), "go", new Class<?>[0]))
                 .isEqualTo("Anything");
     }

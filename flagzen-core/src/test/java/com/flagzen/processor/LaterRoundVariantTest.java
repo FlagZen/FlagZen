@@ -91,8 +91,7 @@ class LaterRoundVariantTest {
         assertThat(DispatchHarness.of(compilation).dispatch("p.F", "go", "GEN")).isEqualTo("gen");
     }
 
-    @Test
-    void anOrderedFeatureBakesAVariantGeneratedInALaterRound() {
+    private static DispatchHarness anOrderedFeatureWithAVariantGeneratedInALaterRound() {
         Compilation compilation = compile(new GeneratingProcessor("p.Gen", GENERATED_VARIANT.formatted(", order = 2")),
                 JavaFileObjects.forSourceString("p.F", """
                         package p;
@@ -114,8 +113,20 @@ class LaterRoundVariantTest {
                         """));
 
         assertThat(compilation).succeededWithoutWarnings();
-        DispatchHarness harness = DispatchHarness.of(compilation);
+        return DispatchHarness.of(compilation);
+    }
+
+    @Test
+    void anOrderedFeatureDispatchesAVariantDeclaredInTheFirstRound() {
+        DispatchHarness harness = anOrderedFeatureWithAVariantGeneratedInALaterRound();
+
         assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("x");
+    }
+
+    @Test
+    void anOrderedFeatureBakesAVariantGeneratedInALaterRound() {
+        DispatchHarness harness = anOrderedFeatureWithAVariantGeneratedInALaterRound();
+
         assertThat(harness.dispatch("p.F", "go", "GEN")).isEqualTo("gen");
     }
 

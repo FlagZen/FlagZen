@@ -34,9 +34,8 @@ class ConditionOnlyVariantTest {
                 """.formatted(name, prefix));
     }
 
-    @Test
-    void twoConditionOnlyVariantsOnOneFeatureEachDispatchTheirOwnMatch() {
-        Compilation compilation = compile(
+    private static Compilation twoConditionOnlyVariantsOnOneFeature() {
+        return compile(
                 source("p.F", """
                         package p;
                         import com.flagzen.Feature;
@@ -56,19 +55,34 @@ class ConditionOnlyVariantTest {
                         @Variant(of = F.class, when = @Condition(matches = P2.class), order = 2)
                         public class B implements F { public String go() { return "b"; } }
                         """));
+    }
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
+    @Test
+    void theFirstConditionOnlyVariantDispatchesItsOwnMatch() {
+        DispatchHarness harness = DispatchHarness.of(twoConditionOnlyVariantsOnOneFeature());
+
         assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("a");
+    }
+
+    @Test
+    void theSecondConditionOnlyVariantDispatchesItsOwnMatch() {
+        DispatchHarness harness = DispatchHarness.of(twoConditionOnlyVariantsOnOneFeature());
+
         assertThat(harness.dispatch("p.F", "go", "y1")).isEqualTo("b");
+    }
+
+    @Test
+    void conditionOnlyVariantsLeaveNoPlaceholderKeyInTheMetadata() {
+        Compilation compilation = twoConditionOnlyVariantsOnOneFeature();
+
         assertThat(compilation)
                 .generatedSourceFile("p.F_FlagZenMetadata")
                 .contentsAsUtf8String()
                 .doesNotContain("\"\"");
     }
 
-    @Test
-    void twoConditionOnlyVariantsOnAnIntFeatureAreNotDuplicates() {
-        Compilation compilation = compile(
+    private static Compilation twoConditionOnlyVariantsOnAnIntFeature() {
+        return compile(
                 source("p.F", """
                         package p;
                         import com.flagzen.*;
@@ -98,19 +112,34 @@ class ConditionOnlyVariantTest {
                         @Variant(of = F.class, when = @Condition(matches = High.class), order = 2)
                         public class B implements F { public String go() { return "high"; } }
                         """));
+    }
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
+    @Test
+    void theFirstConditionOnlyVariantOnAnIntFeatureDispatchesItsOwnMatch() {
+        DispatchHarness harness = DispatchHarness.of(twoConditionOnlyVariantsOnAnIntFeature());
+
         assertThat(harness.dispatch("p.F", "go", "3")).isEqualTo("low");
+    }
+
+    @Test
+    void theSecondConditionOnlyVariantOnAnIntFeatureDispatchesItsOwnMatch() {
+        DispatchHarness harness = DispatchHarness.of(twoConditionOnlyVariantsOnAnIntFeature());
+
         assertThat(harness.dispatch("p.F", "go", "30")).isEqualTo("high");
+    }
+
+    @Test
+    void conditionOnlyVariantsOnAnIntFeatureLeaveNoPlaceholderKeyInTheMetadata() {
+        Compilation compilation = twoConditionOnlyVariantsOnAnIntFeature();
+
         assertThat(compilation)
                 .generatedSourceFile("p.F_FlagZenMetadata")
                 .contentsAsUtf8String()
                 .doesNotContain(String.valueOf(Integer.MIN_VALUE));
     }
 
-    @Test
-    void aConditionOnlyVariantIsNotJudgedAgainstTheVariantEnum() {
-        Compilation compilation = compile(
+    private static Compilation conditionOnlyVariantNextToAnEnumConstantVariant() {
+        return compile(
                 source("p.F", """
                         package p;
                         import com.flagzen.Feature;
@@ -132,9 +161,19 @@ class ConditionOnlyVariantTest {
                         @Variant(value = "PLAIN", of = F.class, order = 2)
                         public class B implements F { public String go() { return "b"; } }
                         """));
+    }
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
+    @Test
+    void aConditionOnlyVariantNextToAnEnumConstantVariantDispatchesByItsPredicate() {
+        DispatchHarness harness = DispatchHarness.of(conditionOnlyVariantNextToAnEnumConstantVariant());
+
         assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("a");
+    }
+
+    @Test
+    void anEnumConstantVariantNextToAConditionOnlyVariantDispatchesByItsValue() {
+        DispatchHarness harness = DispatchHarness.of(conditionOnlyVariantNextToAnEnumConstantVariant());
+
         assertThat(harness.dispatch("p.F", "go", "PLAIN")).isEqualTo("b");
     }
 }

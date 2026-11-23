@@ -35,8 +35,7 @@ class SugarTargetInferenceTest {
                 """.formatted(key, name));
     }
 
-    @Test
-    void ofLessSugarOnRecordsCoversARequiredFeatureAndDispatches() {
+    private static DispatchHarness ofLessSugarOnRecordsCoveringARequiredFeature() {
         Compilation compilation = compile(requiredBooleanFeature("B", "b"),
                 source("p.On", """
                         package p;
@@ -49,8 +48,20 @@ class SugarTargetInferenceTest {
                         @WhenFalse public record Off() implements B { public String go() { return "off"; } }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
+        return DispatchHarness.of(compilation);
+    }
+
+    @Test
+    void ofLessSugarOnARecordDispatchesTrueToTheWhenTrueVariant() {
+        DispatchHarness harness = ofLessSugarOnRecordsCoveringARequiredFeature();
+
         assertThat(harness.dispatch("p.B", "go", "true")).isEqualTo("on");
+    }
+
+    @Test
+    void ofLessSugarOnARecordDispatchesFalseToTheWhenFalseVariant() {
+        DispatchHarness harness = ofLessSugarOnRecordsCoveringARequiredFeature();
+
         assertThat(harness.dispatch("p.B", "go", "false")).isEqualTo("off");
     }
 

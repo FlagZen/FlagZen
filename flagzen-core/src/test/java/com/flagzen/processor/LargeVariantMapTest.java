@@ -15,8 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class LargeVariantMapTest {
 
-    @Test
-    void elevenValuesOnOneClassAndTwelveOnTheFeatureCompileAndDispatch() throws Throwable {
+    private static Compilation elevenValuesOnOneClassAndTwelveOnTheFeature() {
         Compilation compilation = javac().withProcessors(new FlagZenProcessor()).compile(
                 JavaFileObjects.forSourceString("p.F", """
                         package p;
@@ -38,14 +37,39 @@ class LargeVariantMapTest {
                         """));
 
         assertThat(compilation).succeeded();
-        GeneratedFeatures generated = GeneratedFeatures.of(compilation);
+        return compilation;
+    }
+
+    @Test
+    void theMetadataHoldsAllTwelveValues() throws Throwable {
+        GeneratedFeatures generated = GeneratedFeatures.of(elevenValuesOnOneClassAndTwelveOnTheFeature());
+
         FeatureMetadata<Object> metadata = generated.metadata("p.F_FlagZenMetadata");
+
         assertThat(metadata.variantSuppliers()).hasSize(12);
         assertThat(metadata.variantClassNames()).hasSize(12);
+    }
+
+    @Test
+    void theEleventhValueOfTheClassWithElevenValuesDispatchesToIt() throws Throwable {
+        GeneratedFeatures generated = GeneratedFeatures.of(elevenValuesOnOneClassAndTwelveOnTheFeature());
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.F_FlagZenMetadata", "k"), "go", new Class<?>[0]))
                 .isEqualTo("A");
+    }
+
+    @Test
+    void theTwelfthValueOfTheFeatureDispatchesToItsOwnClass() throws Throwable {
+        GeneratedFeatures generated = GeneratedFeatures.of(elevenValuesOnOneClassAndTwelveOnTheFeature());
+
         assertThat(GeneratedFeatures.call(generated.proxy("p.F_FlagZenMetadata", "l"), "go", new Class<?>[0]))
                 .isEqualTo("B");
+    }
+
+    @Test
+    void theClassWithElevenValuesGeneratesAContribution() {
+        Compilation compilation = elevenValuesOnOneClassAndTwelveOnTheFeature();
+
         assertThat(compilation.generatedSourceFile("p.A_p_F_FlagZenContribution")).isPresent();
     }
 }

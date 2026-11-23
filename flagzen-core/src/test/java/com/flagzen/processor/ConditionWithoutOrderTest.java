@@ -38,8 +38,7 @@ class ConditionWithoutOrderTest {
             }
             """);
 
-    @Test
-    void aSingleConditionOnlyVariantWithoutOrderDispatchesByItsPredicate() {
+    private static DispatchHarness aSingleConditionOnlyVariantWithoutOrder() {
         Compilation compilation = compile(NOOP_FEATURE, STARTS_WITH_X,
                 source("p.A", """
                         package p;
@@ -48,13 +47,24 @@ class ConditionWithoutOrderTest {
                         public class A implements F { public String go() { return "A"; } }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
-        assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("A");
-        assertThat(harness.dispatch("p.F", "go", "other")).isNull();
+        return DispatchHarness.of(compilation);
     }
 
     @Test
-    void aValueAndConditionVariantWithoutOrderDispatchesByItsPredicate() {
+    void aSingleConditionOnlyVariantWithoutOrderDispatchesAValueItsPredicateAccepts() {
+        DispatchHarness harness = aSingleConditionOnlyVariantWithoutOrder();
+
+        assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("A");
+    }
+
+    @Test
+    void aSingleConditionOnlyVariantWithoutOrderLeavesAValueItsPredicateRejectsToTheNoopFallback() {
+        DispatchHarness harness = aSingleConditionOnlyVariantWithoutOrder();
+
+        assertThat(harness.dispatch("p.F", "go", "other")).isNull();
+    }
+
+    private static DispatchHarness aValueAndConditionVariantWithoutOrder() {
         Compilation compilation = compile(NOOP_FEATURE, STARTS_WITH_X,
                 source("p.A", """
                         package p;
@@ -63,8 +73,20 @@ class ConditionWithoutOrderTest {
                         public class A implements F { public String go() { return "A"; } }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
+        return DispatchHarness.of(compilation);
+    }
+
+    @Test
+    void aValueAndConditionVariantWithoutOrderDispatchesAValueItsConditionAccepts() {
+        DispatchHarness harness = aValueAndConditionVariantWithoutOrder();
+
         assertThat(harness.dispatch("p.F", "go", "anything")).isEqualTo("A");
+    }
+
+    @Test
+    void aValueAndConditionVariantWithoutOrderLeavesAValueItsConditionRejectsToTheNoopFallback() {
+        DispatchHarness harness = aValueAndConditionVariantWithoutOrder();
+
         assertThat(harness.dispatch("p.F", "go", "x1")).isNull();
     }
 
@@ -111,8 +133,7 @@ class ConditionWithoutOrderTest {
         assertThat(compilation).hadErrorContaining("Variant p.B of feature \"f\" declares no order");
     }
 
-    @Test
-    void mixingExactMatchesAndConditionsWithOrderDispatchesInOrder() {
+    private static DispatchHarness anExactMatchAndAConditionWithOrder() {
         Compilation compilation = compile(NOOP_FEATURE, STARTS_WITH_X,
                 source("p.A", """
                         package p;
@@ -127,8 +148,20 @@ class ConditionWithoutOrderTest {
                         public class B implements F { public String go() { return "B"; } }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
+        return DispatchHarness.of(compilation);
+    }
+
+    @Test
+    void aValueMatchingTheExactMatchAndTheConditionDispatchesTheLowerOrder() {
+        DispatchHarness harness = anExactMatchAndAConditionWithOrder();
+
         assertThat(harness.dispatch("p.F", "go", "xplain")).isEqualTo("B");
+    }
+
+    @Test
+    void aValueMatchingOnlyTheConditionDispatchesTheCondition() {
+        DispatchHarness harness = anExactMatchAndAConditionWithOrder();
+
         assertThat(harness.dispatch("p.F", "go", "x1")).isEqualTo("A");
     }
 
@@ -182,8 +215,7 @@ class ConditionWithoutOrderTest {
         assertThat(compilation).hadErrorContaining("Variant p.B of feature \"f\" declares no order");
     }
 
-    @Test
-    void twoConditionVariantsWithOrderDispatchInOrderRegardlessOfSourceOrder() {
+    private static DispatchHarness twoConditionVariantsWithOrder() {
         Compilation compilation = compile(NOOP_FEATURE, STARTS_WITH_X, CONTAINS_Y,
                 source("p.A", """
                         package p;
@@ -198,8 +230,20 @@ class ConditionWithoutOrderTest {
                         public class B implements F { public String go() { return "B"; } }
                         """));
 
-        DispatchHarness harness = DispatchHarness.of(compilation);
+        return DispatchHarness.of(compilation);
+    }
+
+    @Test
+    void aValueMatchingBothConditionsDispatchesTheLowerOrderRegardlessOfSourceOrder() {
+        DispatchHarness harness = twoConditionVariantsWithOrder();
+
         assertThat(harness.dispatch("p.F", "go", "xy")).isEqualTo("B");
+    }
+
+    @Test
+    void aValueMatchingOnlyTheHigherOrderConditionDispatchesIt() {
+        DispatchHarness harness = twoConditionVariantsWithOrder();
+
         assertThat(harness.dispatch("p.F", "go", "x")).isEqualTo("A");
     }
 
