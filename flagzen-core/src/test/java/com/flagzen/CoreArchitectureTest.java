@@ -22,7 +22,5 @@ class CoreArchitectureTest {
     static final ArchRule noReflectionInProductionCode =
             noClasses().that().resideInAPackage("com.flagzen..")
                     .should().dependOnClassesThat().resideInAPackage("java.lang.reflect..")
-                    .because("the core constitution forbids runtime reflection; dispatch and metadata"
-                            + " are compile-time generated, staleness is probed via a plain SPI method"
-                            + " call (ADR-025)");
+                    .because("the core constitution forbids runtime reflection; dispatch and metadata are compile-time generated, staleness is probed via a plain SPI method call (ADR-025)");
 }

@@ -564,8 +564,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         } catch (IOException e) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Failed to generate variant contribution for " + model.variantQualifiedName()
-                            + ": " + e.getMessage());
+                    "Failed to generate variant contribution for " + model.variantQualifiedName() + ": " + e.getMessage());
         }
     }
 
@@ -601,10 +600,7 @@ public class FlagZenProcessor extends AbstractProcessor {
             String name = element.getSimpleName().toString();
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    annotationName + " on " + name + ": " + name + " " + problem + ". FlagZen creates"
-                            + " every variant through a generated " + name + "::new, so a variant must be"
-                            + " a concrete, non-private top-level or static nested class (or record) with"
-                            + " a non-private no-arg constructor that declares no checked exception.",
+                    annotationName + " on " + name + ": " + name + " " + problem + ". FlagZen creates every variant through a generated " + name + "::new, so a variant must be a concrete, non-private top-level or static nested class (or record) with a non-private no-arg constructor that declares no checked exception.",
                     element);
             rejected.add(element);
         });
@@ -695,9 +691,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.ERROR,
-                annotationName + " on " + element.getSimpleName() + " must name its feature: add of = "
-                        + featureName + ".class. Without it the annotation is ignored and the class"
-                        + " never dispatches.",
+                annotationName + " on " + element.getSimpleName() + " must name its feature: add of = " + featureName + ".class. Without it the annotation is ignored and the class never dispatches.",
                 element);
     }
 
@@ -736,8 +730,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         // constructor that declares one.
         for (TypeMirror thrown : noArgConstructor.getThrownTypes()) {
             if (validator.isChecked(thrown)) {
-                return "must not declare the checked exception " + thrown + " on its no-arg"
-                        + " constructor (catch it there, or wrap it in an unchecked exception)";
+                return "must not declare the checked exception " + thrown + " on its no-arg constructor (catch it there, or wrap it in an unchecked exception)";
             }
         }
         return null;
@@ -760,10 +753,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (privateOrInPrivateClass(featureElement)) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "@Feature " + featureElement.getSimpleName() + " must not be private, nor nested"
-                            + " in a private class: FlagZen generates its proxy and metadata as"
-                            + " separate classes in package " + getPackageName(featureElement)
-                            + ", which must be able to name the interface.",
+                    "@Feature " + featureElement.getSimpleName() + " must not be private, nor nested in a private class: FlagZen generates its proxy and metadata as separate classes in package " + getPackageName(featureElement) + ", which must be able to name the interface.",
                     featureElement
             );
             return;
@@ -781,9 +771,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (!featureElement.getTypeParameters().isEmpty()) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "@Feature interfaces cannot declare type parameters: " + interfaceName
-                            + " declares " + featureElement.getTypeParameters()
-                            + ". Move the type parameter to the methods that need it.",
+                    "@Feature interfaces cannot declare type parameters: " + interfaceName + " declares " + featureElement.getTypeParameters() + ". Move the type parameter to the methods that need it.",
                     featureElement
             );
             return;
@@ -835,9 +823,7 @@ public class FlagZenProcessor extends AbstractProcessor {
                 && defaultVariantClassName == null) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Feature \"" + flagKey + "\" uses REQUIRED fallback with condition-based variants "
-                            + "but has no @DefaultVariant. Add a @DefaultVariant to ensure a fallback "
-                            + "when no condition matches.",
+                    "Feature \"" + flagKey + "\" uses REQUIRED fallback with condition-based variants but has no @DefaultVariant. Add a @DefaultVariant to ensure a fallback when no condition matches.",
                     featureElement
             );
             return;
@@ -901,11 +887,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (earlyProxy && model.hasOrderedDispatch()) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Feature \"" + flagKey + "\" (" + interfaceName + ") gained a variant with order or a"
-                            + " condition in a later annotation-processing round, after its value-dispatched"
-                            + " proxy was generated: no variant was known in the round the feature appeared."
-                            + " Declare one of the feature's ordered variants, or its @DefaultVariant, in the"
-                            + " same round as the feature.",
+                    "Feature \"" + flagKey + "\" (" + interfaceName + ") gained a variant with order or a condition in a later annotation-processing round, after its value-dispatched proxy was generated: no variant was known in the round the feature appeared. Declare one of the feature's ordered variants, or its @DefaultVariant, in the same round as the feature.",
                     featureElement);
             return;
         }
@@ -964,11 +946,7 @@ public class FlagZenProcessor extends AbstractProcessor {
             }
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Variant " + className + " of feature \"" + model.flagKey() + "\" must be accessible"
-                            + " from the feature's package " + model.packageName() + ": a variant of a"
-                            + " condition- or order-based feature is constructed directly by the"
-                            + " feature's generated proxy. Make the class, every class enclosing it and its"
-                            + " no-arg constructor public, or move it into package " + model.packageName() + ".",
+                    "Variant " + className + " of feature \"" + model.flagKey() + "\" must be accessible from the feature's package " + model.packageName() + ": a variant of a condition- or order-based feature is constructed directly by the feature's generated proxy. Make the class, every class enclosing it and its no-arg constructor public, or move it into package " + model.packageName() + ".",
                     processingEnv.getElementUtils().getTypeElement(className));
         }
         return !reported.isEmpty();
@@ -1164,8 +1142,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         } catch (IOException e) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Failed to generate default variant contribution for "
-                            + model.defaultQualifiedName() + ": " + e.getMessage());
+                    "Failed to generate default variant contribution for " + model.defaultQualifiedName() + ": " + e.getMessage());
         }
     }
 
@@ -1178,9 +1155,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         String targetName = target == null ? "the named type" : target.getSimpleName().toString();
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.ERROR,
-                "@DefaultVariant on " + defaultElement.getSimpleName() + " names " + targetName
-                        + ", but " + targetName + " is not a @Feature interface, so this default"
-                        + " would never be used. Name the @Feature-annotated interface in 'of'.",
+                "@DefaultVariant on " + defaultElement.getSimpleName() + " names " + targetName + ", but " + targetName + " is not a @Feature interface, so this default would never be used. Name the @Feature-annotated interface in 'of'.",
                 defaultElement
         );
     }
@@ -1188,9 +1163,7 @@ public class FlagZenProcessor extends AbstractProcessor {
     private void reportDefaultVariantMustImplement(TypeElement defaultElement, TypeElement featureElement) {
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.ERROR,
-                "Default variant class " + defaultElement.getSimpleName()
-                        + " must implement the feature interface "
-                        + featureElement.getSimpleName(),
+                "Default variant class " + defaultElement.getSimpleName() + " must implement the feature interface " + featureElement.getSimpleName(),
                 defaultElement
         );
     }
@@ -1258,12 +1231,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         }
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.ERROR,
-                "Default variant " + defaultName + " of feature \""
-                        + featureElement.getAnnotation(Feature.class).value()
-                        + "\" must be accessible from the feature's package " + featurePackage
-                        + ": the feature's generated metadata constructs it. Make the class, every"
-                        + " class enclosing it and its no-arg constructor public, or move it into"
-                        + " package " + featurePackage + ".",
+                "Default variant " + defaultName + " of feature \"" + featureElement.getAnnotation(Feature.class).value() + "\" must be accessible from the feature's package " + featurePackage + ": the feature's generated metadata constructs it. Make the class, every class enclosing it and its no-arg constructor public, or move it into package " + featurePackage + ".",
                 processingEnv.getElementUtils().getTypeElement(defaultName));
         return true;
     }
@@ -1349,9 +1317,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (!implementsInterface(variantElement, featureElement)) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Variant class " + variantElement.getSimpleName()
-                            + " must implement the feature interface "
-                            + featureElement.getSimpleName(),
+                    "Variant class " + variantElement.getSimpleName() + " must implement the feature interface " + featureElement.getSimpleName(),
                     variantElement
             );
             return;
@@ -1379,10 +1345,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         String name = booleanValue ? "@WhenTrue" : "@WhenFalse";
         processingEnv.getMessager().printMessage(
                 Diagnostic.Kind.ERROR,
-                name + " on " + variantElement.getSimpleName() + " targets feature \"" + feature.value()
-                        + "\", which is " + feature.type() + "; " + name + " applies only to a BOOLEAN"
-                        + " feature. Use @Variant with the value attribute for " + feature.type()
-                        + ", or declare the feature type = FeatureType.BOOLEAN.",
+                name + " on " + variantElement.getSimpleName() + " targets feature \"" + feature.value() + "\", which is " + feature.type() + "; " + name + " applies only to a BOOLEAN feature. Use @Variant with the value attribute for " + feature.type() + ", or declare the feature type = FeatureType.BOOLEAN.",
                 variantElement);
         return true;
     }
@@ -1432,9 +1395,7 @@ public class FlagZenProcessor extends AbstractProcessor {
         if (!implementsInterface(variantElement, featureElement)) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Variant class " + variantElement.getSimpleName()
-                            + " must implement the feature interface "
-                            + featureElement.getSimpleName(),
+                    "Variant class " + variantElement.getSimpleName() + " must implement the feature interface " + featureElement.getSimpleName(),
                     variantElement
             );
             return;
@@ -1555,8 +1516,7 @@ public class FlagZenProcessor extends AbstractProcessor {
             if (report) {
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
-                        "@Condition: matches and notMatches are mutually exclusive. "
-                                + "Use only one on each @Condition.",
+                        "@Condition: matches and notMatches are mutually exclusive. Use only one on each @Condition.",
                         variantElement
                 );
             }

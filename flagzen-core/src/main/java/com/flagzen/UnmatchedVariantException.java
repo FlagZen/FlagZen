@@ -14,8 +14,7 @@ public class UnmatchedVariantException extends FlagZenException {
     }
 
     public UnmatchedVariantException(String flagKey, String flagValue, Collection<?> knownVariants) {
-        super("No variant matches flag value '" + flagValue + "' for key '" + flagKey
-                + "'. Known variants: " + knownVariants.stream()
+        super("No variant matches flag value '" + flagValue + "' for key '" + flagKey + "'. Known variants: " + knownVariants.stream()
                 .map(Object::toString).sorted().collect(Collectors.joining(", ")));
     }
 
@@ -41,7 +40,6 @@ public class UnmatchedVariantException extends FlagZenException {
     public static UnmatchedVariantException forConditionFeature(
             String flagKey, String flagValue, String predicatesEvaluated) {
         return new UnmatchedVariantException(
-                "No variant matches flag value '" + flagValue + "' for key '" + flagKey
-                        + "'. Predicates evaluated: [" + predicatesEvaluated + "]");
+                "No variant matches flag value '" + flagValue + "' for key '" + flagKey + "'. Predicates evaluated: [" + predicatesEvaluated + "]");
     }
 }

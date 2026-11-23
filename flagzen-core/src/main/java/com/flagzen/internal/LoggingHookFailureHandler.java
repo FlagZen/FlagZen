@@ -27,9 +27,7 @@ public final class LoggingHookFailureHandler implements HookFailureHandler {
     @Override
     public void onHookFailure(DispatchHook hook, DispatchEvent event, Throwable failure) {
         LOGGER.log(System.Logger.Level.WARNING,
-                () -> "flagzen hook failure: " + hook.getClass().getName()
-                        + " threw " + failure.getClass().getSimpleName()
-                        + " observing dispatch of '" + event.featureKey() + "'",
+                () -> "flagzen hook failure: " + hook.getClass().getName() + " threw " + failure.getClass().getSimpleName() + " observing dispatch of '" + event.featureKey() + "'",
                 failure);
     }
 }

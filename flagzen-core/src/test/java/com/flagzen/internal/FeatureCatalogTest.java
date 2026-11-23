@@ -307,8 +307,7 @@ class FeatureCatalogTest {
                 contribution("impl.Named", Map.of("PREMIUM", RIVAL))));
 
         assertThat(refusal)
-                .contains("<- impl.Padded: key '01' is not the canonical form of the INT value it denotes; "
-                        + "the canonical form is '1'")
+                .contains("<- impl.Padded: key '01' is not the canonical form of the INT value it denotes; the canonical form is '1'")
                 .contains("<- impl.Named: key 'PREMIUM' is not a value of the declared value type INT at all");
         assertThat(refusal.indexOf("1. " + Checkout.class.getName() + " (flag 'checkout') <- impl.Named"))
                 .isNotNegative()
@@ -461,8 +460,7 @@ class FeatureCatalogTest {
         String alphaFirst = defaultRefusalOf(List.of(metadata(Map.of(), Map.of())), List.of(alpha, zed));
 
         assertThat(zedFirst).isEqualTo(alphaFirst)
-                .contains("the default variant of flag 'checkout' (feature " + Checkout.class.getName()
-                        + ") is claimed by more than one class: a.Default, z.Default.");
+                .contains("the default variant of flag 'checkout' (feature " + Checkout.class.getName() + ") is claimed by more than one class: a.Default, z.Default.");
     }
 
     @Test

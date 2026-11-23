@@ -68,8 +68,7 @@ final class ContextResolvingFlagProvider implements FlagProvider {
      * accessor's class, rather than masking it with a lower-precedence context.
      */
     private static NullPointerException nullOptional(ContextAccessor accessor) {
-        return new NullPointerException("ContextAccessor " + accessor.getClass().getName()
-                + " returned null from getContext(); return Optional.empty() when no context is available");
+        return new NullPointerException("ContextAccessor " + accessor.getClass().getName() + " returned null from getContext(); return Optional.empty() when no context is available");
     }
 
     @Override

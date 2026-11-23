@@ -88,8 +88,7 @@ class VariantValidator {
                 String classNames = String.join(" and ", entry.getValue());
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
-                        "Duplicate @Variant(\"" + entry.getKey() + "\") for feature \""
-                                + flagKey + "\". Found on: " + classNames,
+                        "Duplicate @Variant(\"" + entry.getKey() + "\") for feature \"" + flagKey + "\". Found on: " + classNames,
                         featureElement
                 );
                 foundDuplicate = true;
@@ -117,8 +116,7 @@ class VariantValidator {
                 String classNames = String.join(" and ", entry.getValue());
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
-                        "Duplicate order value " + entry.getKey() + " for feature \""
-                                + flagKey + "\". Found on: " + classNames,
+                        "Duplicate order value " + entry.getKey() + " for feature \"" + flagKey + "\". Found on: " + classNames,
                         featureElement
                 );
                 foundDuplicate = true;
@@ -158,10 +156,7 @@ class VariantValidator {
             }
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Variant " + variant.qualifiedClassName() + " of feature \"" + flagKey
-                            + "\" declares no order. " + reason + ", "
-                            + "so every variant must declare order = <n> to fix which one is evaluated "
-                            + "first (ascending, first match wins)." + sugarHint(variant),
+                    "Variant " + variant.qualifiedClassName() + " of feature \"" + flagKey + "\" declares no order. " + reason + ", so every variant must declare order = <n> to fix which one is evaluated first (ascending, first match wins)." + sugarHint(variant),
                     processingEnv.getElementUtils().getTypeElement(variant.qualifiedClassName()));
         }
         return !reported.isEmpty();
@@ -176,8 +171,7 @@ class VariantValidator {
         if (variant.featureType() != FeatureType.BOOLEAN || variant.condition() != null) {
             return "";
         }
-        return " @WhenTrue and @WhenFalse cannot declare an order; write @Variant(booleanValue = "
-                + variant.booleanVariantValue() + ", order = <n>) instead.";
+        return " @WhenTrue and @WhenFalse cannot declare an order; write @Variant(booleanValue = " + variant.booleanVariantValue() + ", order = <n>) instead.";
     }
 
     boolean hasOverlappingCloseToRanges(List<VariantModel> variants,
@@ -204,10 +198,7 @@ class VariantValidator {
                     if (rangesOverlap(classVariants.get(i), classVariants.get(j))) {
                         processingEnv.getMessager().printMessage(
                                 Diagnostic.Kind.ERROR,
-                                "Overlapping @CloseTo ranges within variant " + simpleName
-                                        + ": " + formatRange(classVariants.get(i))
-                                        + " and " + formatRange(classVariants.get(j))
-                                        + ". Consider: reduce delta or remove the redundant entry.",
+                                "Overlapping @CloseTo ranges within variant " + simpleName + ": " + formatRange(classVariants.get(i)) + " and " + formatRange(classVariants.get(j)) + ". Consider: reduce delta or remove the redundant entry.",
                                 featureElement
                         );
                         foundOverlap = true;
@@ -231,9 +222,7 @@ class VariantValidator {
                             .substring(v2.qualifiedClassName().lastIndexOf('.') + 1);
                     processingEnv.getMessager().printMessage(
                             Diagnostic.Kind.ERROR,
-                            "Overlapping @CloseTo ranges between " + name1 + " " + formatRange(v1)
-                                    + " and " + name2 + " " + formatRange(v2)
-                                    + ". Consider: reduce delta or merge variants.",
+                            "Overlapping @CloseTo ranges between " + name1 + " " + formatRange(v1) + " and " + name2 + " " + formatRange(v2) + ". Consider: reduce delta or merge variants.",
                             featureElement
                     );
                     foundOverlap = true;
@@ -254,8 +243,7 @@ class VariantValidator {
             if (!coveredValues.contains(enumValue)) {
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
-                        "Feature \"" + flagKey + "\" uses REQUIRED fallback but variant "
-                                + enumValue + " has no implementation.",
+                        "Feature \"" + flagKey + "\" uses REQUIRED fallback but variant " + enumValue + " has no implementation.",
                         featureElement
                 );
                 incomplete = true;
@@ -326,9 +314,7 @@ class VariantValidator {
             if (!coveredValues.contains(enumValue)) {
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.WARNING,
-                        "[flagzen] " + interfaceName + ".Variant." + enumValue
-                                + " has no @Variant implementation (implemented: "
-                                + implementedValues + ")",
+                        "[flagzen] " + interfaceName + ".Variant." + enumValue + " has no @Variant implementation (implemented: " + implementedValues + ")",
                         featureElement
                 );
             }
@@ -384,10 +370,7 @@ class VariantValidator {
         if (!hasTrue) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Feature \"" + flagKey + "\" uses REQUIRED fallback with BOOLEAN type "
-                            + "but is missing a variant for true. "
-                            + "Add a @WhenTrue or @Variant(booleanValue = true) variant, "
-                            + "or add a @DefaultVariant.",
+                    "Feature \"" + flagKey + "\" uses REQUIRED fallback with BOOLEAN type but is missing a variant for true. Add a @WhenTrue or @Variant(booleanValue = true) variant, or add a @DefaultVariant.",
                     featureElement
             );
             incomplete = true;
@@ -395,10 +378,7 @@ class VariantValidator {
         if (!hasFalse) {
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Feature \"" + flagKey + "\" uses REQUIRED fallback with BOOLEAN type "
-                            + "but is missing a variant for false. "
-                            + "Add a @WhenFalse or @Variant(booleanValue = false) variant, "
-                            + "or add a @DefaultVariant.",
+                    "Feature \"" + flagKey + "\" uses REQUIRED fallback with BOOLEAN type but is missing a variant for false. Add a @WhenFalse or @Variant(booleanValue = false) variant, or add a @DefaultVariant.",
                     featureElement
             );
             incomplete = true;
@@ -455,20 +435,13 @@ class VariantValidator {
             if (Double.isNaN(closeTo.value()) || Double.isNaN(closeTo.delta())) {
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
-                        "@CloseTo on variant " + variantName + " has a NaN "
-                                + (Double.isNaN(closeTo.value()) ? "value" : "delta")
-                                + ". NaN equals no flag value, so it would match a flag spelled \"NaN\""
-                                + " under value dispatch and never under ordered dispatch. Use a finite"
-                                + " value and a positive delta.",
+                        "@CloseTo on variant " + variantName + " has a NaN " + (Double.isNaN(closeTo.value()) ? "value" : "delta") + ". NaN equals no flag value, so it would match a flag spelled \"NaN\" under value dispatch and never under ordered dispatch. Use a finite value and a positive delta.",
                         variantElement);
                 found = true;
             } else if (closeTo.delta() < 0) {
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
-                        "@CloseTo on variant " + variantName + " has a negative delta (" + closeTo.delta()
-                                + "). No distance is below a negative delta, so the variant would never"
-                                + " match under ordered dispatch while value dispatch still matched its"
-                                + " exact value. Use a delta of zero or more.",
+                        "@CloseTo on variant " + variantName + " has a negative delta (" + closeTo.delta() + "). No distance is below a negative delta, so the variant would never match under ordered dispatch while value dispatch still matched its exact value. Use a delta of zero or more.",
                         variantElement);
                 found = true;
             }
@@ -484,8 +457,7 @@ class VariantValidator {
                 String validValuesStr = String.join(", ", validValues);
                 processingEnv.getMessager().printMessage(
                         Diagnostic.Kind.ERROR,
-                        "@Variant(\"" + variant.variantValue() + "\") does not match any value in "
-                                + interfaceName + ".Variant. Valid values: " + validValuesStr
+                        "@Variant(\"" + variant.variantValue() + "\") does not match any value in " + interfaceName + ".Variant. Valid values: " + validValuesStr
                 );
             }
         }
@@ -516,14 +488,12 @@ class VariantValidator {
         }
         for (Element current = predicate; current instanceof TypeElement; current = current.getEnclosingElement()) {
             if (current.getModifiers().contains(Modifier.PRIVATE)) {
-                return name + " must not be private, nor nested in a private class: the feature's"
-                        + " generated proxy constructs it.";
+                return name + " must not be private, nor nested in a private class: the feature's generated proxy constructs it.";
             }
         }
         if (kind == ElementKind.CLASS && predicate.getEnclosingElement() instanceof TypeElement
                 && !predicate.getModifiers().contains(Modifier.STATIC)) {
-            return name + " must be static: an inner class needs an enclosing instance, and the"
-                    + " feature's generated proxy constructs it with new.";
+            return name + " must be static: an inner class needs an enclosing instance, and the feature's generated proxy constructs it with new.";
         }
         TypeMirror expected = expectedPredicateType(featureType);
         if (!processingEnv.getTypeUtils().isAssignable(predicateMirror, expected)) {
@@ -539,16 +509,12 @@ class VariantValidator {
         }
         for (TypeMirror thrown : noArgConstructor.getThrownTypes()) {
             if (isChecked(thrown)) {
-                return name + " must not declare the checked exception " + thrown
-                        + " on its no-arg constructor.";
+                return name + " must not declare the checked exception " + thrown + " on its no-arg constructor.";
             }
         }
         if (featurePackage != null && !new VariantAccessibility(processingEnv.getElementUtils(), featurePackage)
                 .referenceableFromFeaturePackage(predicate.getQualifiedName().toString())) {
-            return name + " must be accessible from the feature's package " + featurePackage
-                    + ": the feature's generated proxy constructs it. Make the class, every class"
-                    + " enclosing it and its no-arg constructor public, or move it into package "
-                    + featurePackage + ".";
+            return name + " must be accessible from the feature's package " + featurePackage + ": the feature's generated proxy constructs it. Make the class, every class enclosing it and its no-arg constructor public, or move it into package " + featurePackage + ".";
         }
         return null;
     }
@@ -600,10 +566,7 @@ class VariantValidator {
             String wrongAttrDesc = describeWrongAttributes(hasString, hasAlt1, hasAlt2, hasAlt3, featureType);
             processingEnv.getMessager().printMessage(
                     Diagnostic.Kind.ERROR,
-                    "Type mismatch on variant " + variantName + " for feature \""
-                            + flagKey + "\" (type " + featureType + "): "
-                            + wrongAttrDesc + " value attribute used. "
-                            + "Use " + correctAttrName + " instead.",
+                    "Type mismatch on variant " + variantName + " for feature \"" + flagKey + "\" (type " + featureType + "): " + wrongAttrDesc + " value attribute used. Use " + correctAttrName + " instead.",
                     variantElement
             );
             return true;
