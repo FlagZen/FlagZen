@@ -84,15 +84,9 @@ public class CrossModuleOrderedRefusalSteps {
         // whole oracle would observe a different rule while still going green.
         assertThat(orderedFixtureDeclaresAnOrder())
                 .as("""
-                        WHAT: the feature %s (flag '%s') does not choose between its variants \
-                        by order -- no variant in its own module declares a dispatch order.
-                        WHY: this oracle is about a feature whose variants and predicates are \
-                        fixed when its own module is compiled. A value-based feature merges \
-                        contributions happily, so every refusal below would be testing a rule \
-                        that does not apply.
-                        HOW: keep the 'order' attribute on \
-                        ClassicOrderedCrossModuleCheckout in \
-                        flagzen-acceptance-tests/fixtures-ordered-api."""
+                        WHAT: the feature %s (flag '%s') does not choose between its variants by order -- no variant in its own module declares a dispatch order.
+                        WHY: this oracle is about a feature whose variants and predicates are fixed when its own module is compiled. A value-based feature merges contributions happily, so every refusal below would be testing a rule that does not apply.
+                        HOW: keep the 'order' attribute on ClassicOrderedCrossModuleCheckout in flagzen-acceptance-tests/fixtures-ordered-api."""
                         .formatted(featureName, flagKey))
                 .isTrue();
     }
@@ -101,11 +95,8 @@ public class CrossModuleOrderedRefusalSteps {
     public void theFeatureChoosesByValueAlone(String featureName, String flagKey) {
         assertThat(featureName)
                 .as("""
-                        WHAT: this step was written for the value-based cross-module feature \
-                        and was given '%s' (flag '%s') instead.
-                        WHY: the contributor-side half of the rule must be observed on a \
-                        target that is NOT ordered, otherwise the target-side half could \
-                        raise the refusal and the scenario would pass for the wrong reason.
+                        WHAT: this step was written for the value-based cross-module feature and was given '%s' (flag '%s') instead.
+                        WHY: the contributor-side half of the rule must be observed on a target that is NOT ordered, otherwise the target-side half could raise the refusal and the scenario would pass for the wrong reason.
                         HOW: name CrossModuleCheckout, whose own module declares no order."""
                         .formatted(featureName, flagKey))
                 .isEqualTo("CrossModuleCheckout");
@@ -125,11 +116,8 @@ public class CrossModuleOrderedRefusalSteps {
     public void noModuleContributesAnUnevaluableVariant() {
         assertThat(contributorClasspath)
                 .as("""
-                        WHAT: an offending contributing module was declared for a scenario \
-                        that promises there is none.
-                        WHY: this scenario is the guard that the refusal does not over-fire \
-                        on an ordered variant living in its OWN module; with an offender \
-                        present it would observe the refusal instead.
+                        WHAT: an offending contributing module was declared for a scenario that promises there is none.
+                        WHY: this scenario is the guard that the refusal does not over-fire on an ordered variant living in its OWN module; with an offender present it would observe the refusal instead.
                         HOW: do not combine this step with a contributing-module step.""")
                 .isEmpty();
     }
@@ -147,10 +135,8 @@ public class CrossModuleOrderedRefusalSteps {
         java.util.Collections.reverse(reversed);
         assertThat(reversed)
                 .as("""
-                        WHAT: reversing the contributing modules did not change their order, \
-                        so this scenario cannot observe order-independence at all.
-                        WHY: a refusal assembled in discovery order would read the same in \
-                        both runs here and the byte-for-byte assertion would be free.
+                        WHAT: reversing the contributing modules did not change their order, so this scenario cannot observe order-independence at all.
+                        WHY: a refusal assembled in discovery order would read the same in both runs here and the byte-for-byte assertion would be free.
                         HOW: declare at least two contributing modules before this step.""")
                 .isNotEqualTo(contributorClasspath);
         startApplication(reversed);
@@ -177,24 +163,16 @@ public class CrossModuleOrderedRefusalSteps {
     public void theApplicationRefusesToStart() {
         assertThat(lastOutcomeTag)
                 .as("""
-                        WHAT: the application did not refuse; it started and the call \
-                        returned '%s'.
-                        WHY: a contribution a condition- or order-based feature can never \
-                        evaluate must stop startup. Accepting it leaves a variant the \
-                        developer wrote permanently unreachable, with nothing said about it \
-                        anywhere.
-                        HOW: decide the refusal once while the feature catalog is built, \
-                        before any proxy is created, and raise it as a FlagZenException."""
+                        WHAT: the application did not refuse; it started and the call returned '%s'.
+                        WHY: a contribution a condition- or order-based feature can never evaluate must stop startup. Accepting it leaves a variant the developer wrote permanently unreachable, with nothing said about it anywhere.
+                        HOW: decide the refusal once while the feature catalog is built, before any proxy is created, and raise it as a FlagZenException."""
                         .formatted(lastCallResult))
                 .isEqualTo(CrossModuleStartupHarness.FAILED);
         assertThat(lastFailureType)
                 .as("""
-                        WHAT: startup failed with %s rather than the library's own refusal \
-                        type.
-                        WHY: an operator must be able to tell a deliberate refusal from an \
-                        incidental failure of the application they are starting.
-                        HOW: raise com.flagzen.FlagZenException from the catalog build. It \
-                        said: %s""".formatted(lastFailureType, lastRefusal()))
+                        WHAT: startup failed with %s rather than the library's own refusal type.
+                        WHY: an operator must be able to tell a deliberate refusal from an incidental failure of the application they are starting.
+                        HOW: raise com.flagzen.FlagZenException from the catalog build. It said: %s""".formatted(lastFailureType, lastRefusal()))
                 .isEqualTo("com.flagzen.FlagZenException");
     }
 
@@ -203,12 +181,8 @@ public class CrossModuleOrderedRefusalSteps {
         assertThat(lastRefusal())
                 .as("""
                         WHAT: the refusal does not name the contributing class %s. It said: %s
-                        WHY: the operator's only remedy is to act on a module, and the \
-                        contributing class is the one fact that identifies which one. A \
-                        refusal that withholds it is as unactionable as the silence it \
-                        replaces.
-                        HOW: carry the contributing class name from the contribution into \
-                        the message."""
+                        WHY: the operator's only remedy is to act on a module, and the contributing class is the one fact that identifies which one. A refusal that withholds it is as unactionable as the silence it replaces.
+                        HOW: carry the contributing class name from the contribution into the message."""
                         .formatted(contributingClass, lastRefusal()))
                 .contains(contributingClass);
     }
@@ -217,12 +191,9 @@ public class CrossModuleOrderedRefusalSteps {
     public void theRefusalNamesTheFeatureFlagAndValue(String featureName, String flagKey, String value) {
         assertThat(lastRefusal())
                 .as("""
-                        WHAT: the refusal does not name all of the feature %s, its flag '%s' \
-                        and the variant value '%s'. It said: %s
-                        WHY: one message may report several contributions at once, so each \
-                        must be attributable to a feature, a flag and a value on its own.
-                        HOW: report each offending (feature, flag, value, contributing class) \
-                        together in its own entry."""
+                        WHAT: the refusal does not name all of the feature %s, its flag '%s' and the variant value '%s'. It said: %s
+                        WHY: one message may report several contributions at once, so each must be attributable to a feature, a flag and a value on its own.
+                        HOW: report each offending (feature, flag, value, contributing class) together in its own entry."""
                         .formatted(featureName, flagKey, value, lastRefusal()))
                 .contains(featureName)
                 .contains(flagKey)
@@ -233,14 +204,9 @@ public class CrossModuleOrderedRefusalSteps {
     public void theRefusalStatesWhy(String phrase) {
         assertThat(lastRefusal())
                 .as("""
-                        WHAT: the refusal does not explain itself with the words "%s". It \
-                        said: %s
-                        WHY: the developer who wrote the variant believes it is correct, \
-                        because nothing in their own module is wrong. Naming the limitation \
-                        is what turns the refusal from an obstacle into an explanation.
-                        HOW: state that a feature dispatching by condition or order fixes its \
-                        variants when its own module is compiled, so a variant from another \
-                        module can never be evaluated."""
+                        WHAT: the refusal does not explain itself with the words "%s". It said: %s
+                        WHY: the developer who wrote the variant believes it is correct, because nothing in their own module is wrong. Naming the limitation is what turns the refusal from an obstacle into an explanation.
+                        HOW: state that a feature dispatching by condition or order fixes its variants when its own module is compiled, so a variant from another module can never be evaluated."""
                         .formatted(phrase, lastRefusal()))
                 .contains(phrase);
     }
@@ -250,11 +216,8 @@ public class CrossModuleOrderedRefusalSteps {
         assertThat(lastRefusal())
                 .as("""
                         WHAT: the refusal does not offer a remedy containing "%s". It said: %s
-                        WHY: a refusal with no remedy leaves the operator to guess between \
-                        moving the class, changing the feature and deleting the variant.
-                        HOW: name both remedies -- move the class into the module that owns \
-                        the feature, or remove the order and condition so the feature \
-                        dispatches by value alone."""
+                        WHY: a refusal with no remedy leaves the operator to guess between moving the class, changing the feature and deleting the variant.
+                        HOW: name both remedies -- move the class into the module that owns the feature, or remove the order and condition so the feature dispatches by value alone."""
                         .formatted(phrase, lastRefusal()))
                 .contains(phrase);
     }
@@ -263,13 +226,8 @@ public class CrossModuleOrderedRefusalSteps {
     public void theRefusalIsNotTheUnmatchedVariantError() {
         assertThat(lastRefusal())
                 .as("""
-                        WHAT: the message still reads as the unmatched-variant error the \
-                        operator met before this refusal existed: %s
-                        WHY: this is the discriminator between a contribution genuinely \
-                        refused and a contribution silently dropped and then blamed on the \
-                        flag value at dispatch time. "Predicates evaluated: []" names \
-                        neither the contributing module nor the limitation, and misdirects \
-                        the reader towards their predicates.
+                        WHAT: the message still reads as the unmatched-variant error the operator met before this refusal existed: %s
+                        WHY: this is the discriminator between a contribution genuinely refused and a contribution silently dropped and then blamed on the flag value at dispatch time. "Predicates evaluated: []" names neither the contributing module nor the limitation, and misdirects the reader towards their predicates.
                         HOW: refuse at catalog build, before any dispatch can be attempted."""
                         .formatted(lastRefusal()))
                 .doesNotContain("Predicates evaluated")
@@ -280,23 +238,16 @@ public class CrossModuleOrderedRefusalSteps {
     public void theOneRefusalReportsAllContributions(int expectedCount) {
         assertThat(refusals)
                 .as("""
-                        WHAT: this scenario assembled %d unevaluable contributions and \
-                        startup produced %d separate refusals: %s
-                        WHY: one refusal per offending module forces the operator to restart \
-                        once per module. Everything decidable at catalog build must be \
-                        reported together.
-                        HOW: collect every offending pair while the catalog is built and \
-                        raise one FlagZenException listing them all."""
+                        WHAT: this scenario assembled %d unevaluable contributions and startup produced %d separate refusals: %s
+                        WHY: one refusal per offending module forces the operator to restart once per module. Everything decidable at catalog build must be reported together.
+                        HOW: collect every offending pair while the catalog is built and raise one FlagZenException listing them all."""
                         .formatted(expectedCount, refusals.size(), refusals))
                 .hasSize(1);
         assertThat(numberedEntries(lastRefusal()))
                 .as("""
                         WHAT: the refusal does not list %d numbered entries. It said: %s
-                        WHY: the count is meaningless without its population -- the operator \
-                        must be able to see that every offending module on THIS classpath is \
-                        accounted for, not just the first one found.
-                        HOW: number the entries from 1 and emit one per offending (feature, \
-                        contributing class) pair."""
+                        WHY: the count is meaningless without its population -- the operator must be able to see that every offending module on THIS classpath is accounted for, not just the first one found.
+                        HOW: number the entries from 1 and emit one per offending (feature, contributing class) pair."""
                         .formatted(expectedCount, lastRefusal()))
                 .hasSize(expectedCount);
     }
@@ -306,19 +257,14 @@ public class CrossModuleOrderedRefusalSteps {
         List<String> entries = numberedEntries(lastRefusal());
         assertThat(entries.size())
                 .as("""
-                        WHAT: the refusal lists %d numbered entries, so there is no entry %d. \
-                        It said: %s"""
+                        WHAT: the refusal lists %d numbered entries, so there is no entry %d. It said: %s"""
                         .formatted(entries.size(), position, lastRefusal()))
                 .isGreaterThanOrEqualTo(position);
         assertThat(entries.get(position - 1))
                 .as("""
                         WHAT: numbered entry %d does not name %s. The entries were: %s
-                        WHY: the reported order must be decided by the feature and class \
-                        names, never by the order the classpath happened to be read in, or \
-                        two identical deployments would produce two different messages and \
-                        neither could be diffed against the other.
-                        HOW: sort the offending pairs by feature type name, then by \
-                        contributing class name, before numbering them."""
+                        WHY: the reported order must be decided by the feature and class names, never by the order the classpath happened to be read in, or two identical deployments would produce two different messages and neither could be diffed against the other.
+                        HOW: sort the offending pairs by feature type name, then by contributing class name, before numbering them."""
                         .formatted(position, contributingClass, entries))
                 .contains(contributingClass);
     }
@@ -327,8 +273,7 @@ public class CrossModuleOrderedRefusalSteps {
     public void bothStartupsRefuseWithTheSameMessage() {
         assertThat(refusals)
                 .as("""
-                        WHAT: this step compares two startups and %d refusal(s) were \
-                        recorded: %s"""
+                        WHAT: this step compares two startups and %d refusal(s) were recorded: %s"""
                         .formatted(refusals.size(), refusals))
                 .hasSize(2);
         assertThat(refusals.get(1))
@@ -336,12 +281,8 @@ public class CrossModuleOrderedRefusalSteps {
                         WHAT: the two startups refused with different messages.
                         First:  %s
                         Second: %s
-                        WHY: the two runs differ only in the order the contributing modules \
-                        were put on the class path, and service provider order is \
-                        classpath-dependent and unspecified. A message that moves with it \
-                        cannot be compared between environments.
-                        HOW: sort the offending pairs before rendering them, so discovery \
-                        order cannot reach the message."""
+                        WHY: the two runs differ only in the order the contributing modules were put on the class path, and service provider order is classpath-dependent and unspecified. A message that moves with it cannot be compared between environments.
+                        HOW: sort the offending pairs before rendering them, so discovery order cannot reach the message."""
                         .formatted(refusals.get(0), refusals.get(1)))
                 .isEqualTo(refusals.get(0));
     }
@@ -350,22 +291,15 @@ public class CrossModuleOrderedRefusalSteps {
     public void startupCompletesAndTheVariantHandlesTheCall(String variantName) {
         assertThat(lastOutcomeTag)
                 .as("""
-                        WHAT: resolving the condition-ordered feature did not dispatch; it \
-                        failed with %s: %s
-                        WHY: an ordered variant declared in the feature's OWN module is \
-                        already baked into that feature's proxy, and it also announces \
-                        itself as a contribution. The refusal must ignore that announcement \
-                        in silence; refusing it would stop startup for every ordered feature \
-                        that exists today.
-                        HOW: refuse a contribution only when the contributing module could \
-                        NOT see the feature when it was compiled."""
+                        WHAT: resolving the condition-ordered feature did not dispatch; it failed with %s: %s
+                        WHY: an ordered variant declared in the feature's OWN module is already baked into that feature's proxy, and it also announces itself as a contribution. The refusal must ignore that announcement in silence; refusing it would stop startup for every ordered feature that exists today.
+                        HOW: refuse a contribution only when the contributing module could NOT see the feature when it was compiled."""
                         .formatted(lastFailureType, refusals.isEmpty() ? "" : lastRefusal()))
                 .isEqualTo(CrossModuleStartupHarness.DISPATCHED);
         assertThat(lastCallResult)
                 .as("""
                         WHAT: the call was handled by '%s' rather than by %s.
-                        WHY: the baked ordered dispatch must be byte-identical to what it was \
-                        before contributions existed.
+                        WHY: the baked ordered dispatch must be byte-identical to what it was before contributions existed.
                         HOW: leave the ordered proxy's construction untouched."""
                         .formatted(lastCallResult, variantName))
                 .isEqualTo(variantName);
@@ -426,8 +360,9 @@ public class CrossModuleOrderedRefusalSteps {
     private void addContributor(String module, String property, String variantClass) {
         String artifacts = declaredProperty(property);
         assertThat(artifacts)
-                .as(brokenSubstrate(("module '%s', which contributes %s, resolved to no artifact "
-                        + "through the declared input '%s'").formatted(module, variantClass, property)))
+                .as(brokenSubstrate(
+                        "module '%s', which contributes %s, resolved to no artifact through the declared input '%s'"
+                                .formatted(module, variantClass, property)))
                 .isNotBlank();
         Stream.of(artifacts.split(java.io.File.pathSeparator))
                 .filter(entry -> !entry.isBlank())
@@ -507,10 +442,7 @@ public class CrossModuleOrderedRefusalSteps {
     private static String brokenSubstrate(String what) {
         return """
                 WHAT: BROKEN TEST SUBSTRATE -- %s.
-                WHY: this is a defect of the acceptance harness, not an observation about \
-                the library. Reading it as a product failure would send the crafter after \
-                the wrong defect.
-                HOW: repair the acceptance support in flagzen-acceptance-tests/build.gradle.kts \
-                and the cross-module fixture subprojects.""".formatted(what);
+                WHY: this is a defect of the acceptance harness, not an observation about the library. Reading it as a product failure would send the crafter after the wrong defect.
+                HOW: repair the acceptance support in flagzen-acceptance-tests/build.gradle.kts and the cross-module fixture subprojects.""".formatted(what);
     }
 }

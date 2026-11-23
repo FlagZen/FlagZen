@@ -111,15 +111,9 @@ public class CrossModuleDefaultSteps {
     public void theFeatureIsPublishedWithNoDefaultOfItsOwn(String featureName, String flagKey) {
         assertThat(CrossModuleFallback.class.getName())
                 .as("""
-                        WHAT: the cross-module fallback feature fixture is not the one this \
-                        oracle was written against.
-                        WHY: the promise is that a feature compiled in its OWN module, \
-                        carrying no default of its own, is answered by a default from \
-                        another module; a feature loaded from the acceptance module itself \
-                        would prove nothing about module boundaries.
-                        HOW: keep the @Feature interface in \
-                        flagzen-acceptance-tests/fixtures-api under \
-                        com.flagzen.acceptance.crossmodule.api.""")
+                        WHAT: the cross-module fallback feature fixture is not the one this oracle was written against.
+                        WHY: the promise is that a feature compiled in its OWN module, carrying no default of its own, is answered by a default from another module; a feature loaded from the acceptance module itself would prove nothing about module boundaries.
+                        HOW: keep the @Feature interface in flagzen-acceptance-tests/fixtures-api under com.flagzen.acceptance.crossmodule.api.""")
                 .isEqualTo("com.flagzen.acceptance.crossmodule.api.CrossModuleFallback");
     }
 
@@ -129,15 +123,9 @@ public class CrossModuleDefaultSteps {
         String defaultSource = codeSourceOf(crossModuleClass(defaultClassName));
         assertThat(defaultSource)
                 .as("""
-                        WHAT: the default variant %s and the feature CrossModuleFallback \
-                        were loaded from the same compilation output (%s).
-                        WHY: this oracle only observes a CROSS-MODULE default if the two are \
-                        genuinely separate compilations. A default sitting in the feature's \
-                        own module is already baked into that feature's metadata, and would \
-                        make this scenario pass without any contribution mechanism existing.
-                        HOW: keep the @DefaultVariant in \
-                        flagzen-acceptance-tests/fixtures-impl-a, a Gradle subproject that \
-                        depends on fixtures-api and is never merged into it."""
+                        WHAT: the default variant %s and the feature CrossModuleFallback were loaded from the same compilation output (%s).
+                        WHY: this oracle only observes a CROSS-MODULE default if the two are genuinely separate compilations. A default sitting in the feature's own module is already baked into that feature's metadata, and would make this scenario pass without any contribution mechanism existing.
+                        HOW: keep the @DefaultVariant in flagzen-acceptance-tests/fixtures-impl-a, a Gradle subproject that depends on fixtures-api and is never merged into it."""
                         .formatted(defaultClassName, featureSource))
                 .isNotEqualTo(featureSource);
     }
@@ -164,20 +152,9 @@ public class CrossModuleDefaultSteps {
     public void theContributedDefaultHandlesTheFallbackCall(String defaultClassName) {
         assertThat(callResult)
                 .as("""
-                        WHAT: the call on CrossModuleFallback was not handled by its \
-                        cross-module default %s; the dispatch %s.
-                        WHY: a @DefaultVariant compiled in another module must reach the \
-                        feature's merged default slot. If it does not, the feature's own \
-                        module baked no default and the contributing module announced \
-                        nothing, so under a REQUIRED fallback every unclaimed flag value \
-                        fails for a default that is present on the classpath and \
-                        unreachable.
-                        HOW: generate one DefaultVariantContribution per (@DefaultVariant \
-                        class, target feature) pair in the default class's own package, \
-                        register it in \
-                        META-INF/services/com.flagzen.spi.DefaultVariantContribution, and \
-                        hand the merged default to the proxy constructor instead of the \
-                        feature's own baked default supplier."""
+                        WHAT: the call on CrossModuleFallback was not handled by its cross-module default %s; the dispatch %s.
+                        WHY: a @DefaultVariant compiled in another module must reach the feature's merged default slot. If it does not, the feature's own module baked no default and the contributing module announced nothing, so under a REQUIRED fallback every unclaimed flag value fails for a default that is present on the classpath and unreachable.
+                        HOW: generate one DefaultVariantContribution per (@DefaultVariant class, target feature) pair in the default class's own package, register it in META-INF/services/com.flagzen.spi.DefaultVariantContribution, and hand the merged default to the proxy constructor instead of the feature's own baked default supplier."""
                         .formatted(defaultClassName, outcomeDescription()))
                 .isEqualTo(defaultClassName);
     }
@@ -187,17 +164,9 @@ public class CrossModuleDefaultSteps {
         FeatureMetadata<?> discriminator = assertNoFixtureDefaultTargets(CrossModuleCheckout.class);
         assertThat(discriminator.fallbackStrategy())
                 .as("""
-                        WHAT: the discriminator feature %s declares the NOOP fallback \
-                        strategy, so an unclaimed value is silently ignored rather than \
-                        refused.
-                        WHY: this step reads a refusal as evidence that no default answered. \
-                        Under NOOP there is no refusal to read whether a catch-all default \
-                        exists or not, and the discriminator would pass for free.
-                        HOW: keep the @Feature on \
-                        com.flagzen.acceptance.crossmodule.api.CrossModuleCheckout on a \
-                        throwing fallback strategy. Read through its published \
-                        FeatureMetadata, never through annotation reflection: @Feature is \
-                        RetentionPolicy.CLASS and is invisible to a class-object lookup."""
+                        WHAT: the discriminator feature %s declares the NOOP fallback strategy, so an unclaimed value is silently ignored rather than refused.
+                        WHY: this step reads a refusal as evidence that no default answered. Under NOOP there is no refusal to read whether a catch-all default exists or not, and the discriminator would pass for free.
+                        HOW: keep the @Feature on com.flagzen.acceptance.crossmodule.api.CrossModuleCheckout on a throwing fallback strategy. Read through its published FeatureMetadata, never through annotation reflection: @Feature is RetentionPolicy.CLASS and is invisible to a class-object lookup."""
                         .formatted(featureName))
                 .isNotEqualTo(FallbackStrategy.NOOP);
         flags.put("cross-module-checkout", flagValue);
@@ -210,15 +179,9 @@ public class CrossModuleDefaultSteps {
         }
         assertThat(refusal)
                 .as("""
-                        WHAT: the unclaimed value '%s' of feature %s was served instead of \
-                        refused; the dispatch returned '%s'.
-                        WHY: this is the discriminator for the positive observation above. A \
-                        merged default that was attached to the catalog as a catch-all, \
-                        rather than to the one feature its contribution names, would also \
-                        answer here -- and the two outcomes would be indistinguishable from \
-                        a correct merge.
-                        HOW: key every default contribution by the feature type it names, \
-                        and leave a feature with no default claimant without one."""
+                        WHAT: the unclaimed value '%s' of feature %s was served instead of refused; the dispatch returned '%s'.
+                        WHY: this is the discriminator for the positive observation above. A merged default that was attached to the catalog as a catch-all, rather than to the one feature its contribution names, would also answer here -- and the two outcomes would be indistinguishable from a correct merge.
+                        HOW: key every default contribution by the feature type it names, and leave a feature with no default claimant without one."""
                         .formatted(flagValue, featureName, otherResult))
                 .isNotNull()
                 .isInstanceOf(UnmatchedVariantException.class);
@@ -316,11 +279,8 @@ public class CrossModuleDefaultSteps {
     public void theApplicationStartsAgainInTheOppositeClasspathOrder() {
         assertThat(contributorClasspath)
                 .as("""
-                        WHAT: this scenario exposed %d default-contributing module(s), so \
-                        there is no second order to read the classpath in.
-                        WHY: the permuted run is what makes the determinism claim \
-                        falsifiable; with fewer than two contributors it would observe \
-                        nothing.
+                        WHAT: this scenario exposed %d default-contributing module(s), so there is no second order to read the classpath in.
+                        WHY: the permuted run is what makes the determinism claim falsifiable; with fewer than two contributors it would observe nothing.
                         HOW: contribute at least two default variants before this step."""
                         .formatted(contributorClasspath.size()))
                 .hasSizeGreaterThan(1);
@@ -357,41 +317,24 @@ public class CrossModuleDefaultSteps {
     public void startupIsRefusedBeforeAnyDefaultIsChosen() {
         assertThat(caughtException)
                 .as("""
-                        WHAT: startup completed and handed back %s instead of refusing a \
-                        classpath on which two modules each claim to be one feature's \
-                        default.
-                        WHY: which of the two defaults answers is decided by the order \
-                        ServiceLoader happens to read the classpath in, which is \
-                        unspecified across environments. Admitting the classpath therefore \
-                        serves one module's fallback in one environment and the other \
-                        module's in the next, with nothing in either run saying so.
-                        HOW: collect every claimant of a feature's default slot while the \
-                        catalog is built, deduplicate them by contributing class name, and \
-                        raise FlagZenException before any proxy is created when two \
-                        distinct names remain."""
+                        WHAT: startup completed and handed back %s instead of refusing a classpath on which two modules each claim to be one feature's default.
+                        WHY: which of the two defaults answers is decided by the order ServiceLoader happens to read the classpath in, which is unspecified across environments. Admitting the classpath therefore serves one module's fallback in one environment and the other module's in the next, with nothing in either run saying so.
+                        HOW: collect every claimant of a feature's default slot while the catalog is built, deduplicate them by contributing class name, and raise FlagZenException before any proxy is created when two distinct names remain."""
                         .formatted(describeOutcome()))
                 .isNotNull()
                 .isInstanceOf(FlagZenException.class);
         assertThat(caughtException)
                 .as("""
-                        WHAT: the failure is an UnmatchedVariantException -- a per-dispatch \
-                        symptom -- not a startup refusal: %s
-                        WHY: a conflict that surfaces only when some flag value is \
-                        dispatched names the flag value, not the modules that disagree, and \
-                        arrives after the application is already serving.
-                        HOW: decide the default slot while the catalog is built, not on the \
-                        dispatch path."""
+                        WHAT: the failure is an UnmatchedVariantException -- a per-dispatch symptom -- not a startup refusal: %s
+                        WHY: a conflict that surfaces only when some flag value is dispatched names the flag value, not the modules that disagree, and arrives after the application is already serving.
+                        HOW: decide the default slot while the catalog is built, not on the dispatch path."""
                         .formatted(caughtException.getMessage()))
                 .isNotInstanceOf(UnmatchedVariantException.class);
         assertThat(dispatcher)
                 .as("""
-                        WHAT: a dispatcher was handed to the application even though startup \
-                        was refused.
-                        WHY: a refusal that still yields a usable dispatcher is not a \
-                        refusal; the application would run on a catalog already known to be \
-                        ambiguous about its fallback.
-                        HOW: let the FlagZenException propagate out of the dispatcher \
-                        construction so no object is produced.""")
+                        WHAT: a dispatcher was handed to the application even though startup was refused.
+                        WHY: a refusal that still yields a usable dispatcher is not a refusal; the application would run on a catalog already known to be ambiguous about its fallback.
+                        HOW: let the FlagZenException propagate out of the dispatcher construction so no object is produced.""")
                 .isNull();
     }
 
@@ -399,12 +342,9 @@ public class CrossModuleDefaultSteps {
     public void theDefaultRefusalNamesTheFeature(String featureName) {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not name the feature '%s' whose default slot \
-                        is disputed. It said:
+                        WHAT: the refusal does not name the feature '%s' whose default slot is disputed. It said:
                         %s
-                        WHY: the operator has to find the defect in a classpath of many \
-                        modules; a refusal that withholds which feature's fallback is \
-                        disputed cannot be acted on.
+                        WHY: the operator has to find the defect in a classpath of many modules; a refusal that withholds which feature's fallback is disputed cannot be acted on.
                         HOW: name the feature type in the refusal."""
                         .formatted(featureName, refusalMessage()))
                 .contains(featureName);
@@ -423,27 +363,19 @@ public class CrossModuleDefaultSteps {
         String message = refusalMessage();
         assertThat(message)
                 .as("""
-                        WHAT: the refusal does not name both classes claiming the default \
-                        slot (%s and %s). It said:
+                        WHAT: the refusal does not name both classes claiming the default slot (%s and %s). It said:
                         %s
-                        WHY: naming only one leaves the operator to guess which of the two \
-                        modules to change; naming both is the whole remedy.
-                        HOW: carry the full set of claiming default class names into the \
-                        refusal, sorted, so the message is byte-identical whatever order the \
-                        classpath is read in."""
+                        WHY: naming only one leaves the operator to guess which of the two modules to change; naming both is the whole remedy.
+                        HOW: carry the full set of claiming default class names into the refusal, sorted, so the message is byte-identical whatever order the classpath is read in."""
                         .formatted(first, second, message))
                 .contains(first)
                 .contains(second);
         assertThat(message.indexOf(ascending.get(0)))
                 .as("""
-                        WHAT: the two claiming default classes are not named in ascending \
-                        order (%s before %s). It said:
+                        WHAT: the two claiming default classes are not named in ascending order (%s before %s). It said:
                         %s
-                        WHY: discovery order is classpath-dependent and unspecified, so an \
-                        order that follows it makes the refusal differ between environments \
-                        and between runs on one machine.
-                        HOW: sort the claiming default class names by their fully-qualified \
-                        name before rendering them."""
+                        WHY: discovery order is classpath-dependent and unspecified, so an order that follows it makes the refusal differ between environments and between runs on one machine.
+                        HOW: sort the claiming default class names by their fully-qualified name before rendering them."""
                         .formatted(ascending.get(0), ascending.get(1), message))
                 .isLessThan(message.indexOf(ascending.get(1)));
     }
@@ -452,15 +384,10 @@ public class CrossModuleDefaultSteps {
     public void theDefaultRefusalTellsTheOperatorWhyAndHow() {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not state why two defaults cannot both stand, \
-                        or what to do about it. It said:
+                        WHAT: the refusal does not state why two defaults cannot both stand, or what to do about it. It said:
                         %s
-                        WHY: a refusal that states only what was found leaves the operator \
-                        to infer both the rule and the remedy, and the remedy here means \
-                        editing a module the operator may not own.
-                        HOW: state the rule and the remedy as phrases the operator can act \
-                        on, not as bare words: 'can have only one default' and 'remove the \
-                        @DefaultVariant from all but one module'."""
+                        WHY: a refusal that states only what was found leaves the operator to infer both the rule and the remedy, and the remedy here means editing a module the operator may not own.
+                        HOW: state the rule and the remedy as phrases the operator can act on, not as bare words: 'can have only one default' and 'remove the @DefaultVariant from all but one module'."""
                         .formatted(refusalMessage()))
                 // Discriminating multi-word phrases: single words such as "default" or
                 // "remove" occur throughout ordinary diagnostic prose and would pass on a
@@ -475,30 +402,20 @@ public class CrossModuleDefaultSteps {
         // -- the declared order and its reverse permutation, nothing else.
         assertThat(refusals)
                 .as("""
-                        WHAT: this scenario raised %d refusal(s), not the two the \
-                        determinism comparison needs.
-                        WHY: the two runs differ only in the order the contributing modules \
-                        are read; without both there is nothing to compare and the \
-                        order-independence claim is unobserved.
+                        WHAT: this scenario raised %d refusal(s), not the two the determinism comparison needs.
+                        WHY: the two runs differ only in the order the contributing modules are read; without both there is nothing to compare and the order-independence claim is unobserved.
                         HOW: let both startups refuse, then compare their messages."""
                         .formatted(refusals.size()))
                 .hasSize(2);
         assertThat(refusals.get(1))
                 .as("""
-                        WHAT: the refusal changed when the two contributing modules were \
-                        read in the opposite order.
+                        WHAT: the refusal changed when the two contributing modules were read in the opposite order.
                         Declared order said:
                         %s
                         Reversed order said:
                         %s
-                        WHY: this is the falsifier for order-independence. ServiceLoader \
-                        provider order follows the classpath and is unspecified across \
-                        environments, so a refusal rendered in discovery order gives two \
-                        operators on one defect two different messages -- and makes the \
-                        message unusable as a fixed, searchable diagnostic.
-                        HOW: collect the default claimants into a set keyed by contributing \
-                        class name and render them sorted, so the refusal is a function of \
-                        the classpath's CONTENT and never of its order."""
+                        WHY: this is the falsifier for order-independence. ServiceLoader provider order follows the classpath and is unspecified across environments, so a refusal rendered in discovery order gives two operators on one defect two different messages -- and makes the message unusable as a fixed, searchable diagnostic.
+                        HOW: collect the default claimants into a set keyed by contributing class name and render them sorted, so the refusal is a function of the classpath's CONTENT and never of its order."""
                         .formatted(refusals.get(0), refusals.get(1)))
                 .isEqualTo(refusals.get(0));
     }
@@ -511,22 +428,16 @@ public class CrossModuleDefaultSteps {
     public void startupCompletesAndHandsADispatcher() {
         assertThat(caughtException)
                 .as("""
-                        WHAT: startup was refused for a classpath on which exactly one \
-                        module claims the feature's default: %s
-                        WHY: the rule must refuse exactly a DISPUTED default slot. One that \
-                        also refuses a single claimant would break every module that \
-                        contributes a default correctly.
-                        HOW: refuse only when two or more DISTINCT contributing class names \
-                        claim one feature's default slot."""
+                        WHAT: startup was refused for a classpath on which exactly one module claims the feature's default: %s
+                        WHY: the rule must refuse exactly a DISPUTED default slot. One that also refuses a single claimant would break every module that contributes a default correctly.
+                        HOW: refuse only when two or more DISTINCT contributing class names claim one feature's default slot."""
                         .formatted(caughtException == null ? "" : caughtException.getMessage()))
                 .isNull();
         assertThat(dispatcher)
                 .as("""
-                        WHAT: startup returned no dispatcher for a classpath with a single \
-                        default claimant.
+                        WHAT: startup returned no dispatcher for a classpath with a single default claimant.
                         WHY: the application cannot resolve a single feature without it.
-                        HOW: return the constructed dispatcher when the default slot has one \
-                        claimant.""")
+                        HOW: return the constructed dispatcher when the default slot has one claimant.""")
                 .isNotNull();
     }
 
@@ -547,15 +458,9 @@ public class CrossModuleDefaultSteps {
         // satisfy "no refusal here" exactly as well as a correct one.
         assertThat(callResult)
                 .as("""
-                        WHAT: the single contributed default %s did not answer the unclaimed \
-                        value '%s' of flag '%s'; the dispatch produced '%s'.
-                        WHY: this observation distinguishes "the merge read this classpath \
-                        and found one default" from "the merge never read it at all". Both \
-                        leave the conflict scenario's refusal silent here, and only one of \
-                        them is correct.
-                        HOW: admit a single default claimant into the feature's merged \
-                        default slot and hand it to the proxy constructor; the conflict rule \
-                        adds a refusal and removes no default."""
+                        WHAT: the single contributed default %s did not answer the unclaimed value '%s' of flag '%s'; the dispatch produced '%s'.
+                        WHY: this observation distinguishes "the merge read this classpath and found one default" from "the merge never read it at all". Both leave the conflict scenario's refusal silent here, and only one of them is correct.
+                        HOW: admit a single default claimant into the feature's merged default slot and hand it to the proxy constructor; the conflict rule adds a refusal and removes no default."""
                         .formatted(defaultClassName, flagValue, flagKey, callResult))
                 .isEqualTo(defaultClassName);
     }
@@ -616,12 +521,9 @@ public class CrossModuleDefaultSteps {
         String qualified = contributedDefaults.get(simpleName);
         if (qualified == null) {
             throw new AssertionError("""
-                    WHAT: this scenario never contributed a default variant named %s; it \
-                    contributed %s.
-                    WHY: this is a failure of the oracle's own fixture substrate, not an \
-                    observation about the product -- no verdict may be read from it.
-                    HOW: name in the Then step a default class the Given steps actually \
-                    contributed."""
+                    WHAT: this scenario never contributed a default variant named %s; it contributed %s.
+                    WHY: this is a failure of the oracle's own fixture substrate, not an observation about the product -- no verdict may be read from it.
+                    HOW: name in the Then step a default class the Given steps actually contributed."""
                     .formatted(simpleName, contributedDefaults.keySet()));
         }
         return qualified;
@@ -657,30 +559,17 @@ public class CrossModuleDefaultSteps {
 
         assertThat(own)
                 .as("""
-                        WHAT: no FeatureMetadata provider for %s was found among the %d \
-                        providers on the test runtime classpath: %s.
-                        WHY: this is a failure of the oracle's own fixture substrate, not an \
-                        observation about the product. Without the feature's own metadata the \
-                        "%s bakes no default of its own" precondition would hold vacuously, \
-                        and the absence discriminator below would pass without ever reading \
-                        the feature's default slot.
-                        HOW: keep flagzen-acceptance-tests/fixtures-api, whose processed \
-                        @Feature interface generates that metadata, on the testImplementation \
-                        classpath; do not change production code in response to this \
-                        message."""
+                        WHAT: no FeatureMetadata provider for %s was found among the %d providers on the test runtime classpath: %s.
+                        WHY: this is a failure of the oracle's own fixture substrate, not an observation about the product. Without the feature's own metadata the "%s bakes no default of its own" precondition would hold vacuously, and the absence discriminator below would pass without ever reading the feature's default slot.
+                        HOW: keep flagzen-acceptance-tests/fixtures-api, whose processed @Feature interface generates that metadata, on the testImplementation classpath; do not change production code in response to this message."""
                         .formatted(featureType.getName(), metadataFeatures.size(),
                                 metadataFeatures, featureType.getSimpleName()))
                 .isNotNull();
         assertThat(own.defaultVariantSupplier())
                 .as("""
                         WHAT: the metadata for %s reports a default variant of its own.
-                        WHY: the step that follows reads a refusal as proof that no default \
-                        answered this feature. With a default legitimately baked into its own \
-                        module, a refusal would be the defect and an answer the correct \
-                        outcome, so the discriminator would be inverted.
-                        HOW: leave %s without a @DefaultVariant in its own module and in \
-                        every cross-module fixture module; a feature that needs one belongs \
-                        to a different scenario."""
+                        WHY: the step that follows reads a refusal as proof that no default answered this feature. With a default legitimately baked into its own module, a refusal would be the defect and an answer the correct outcome, so the discriminator would be inverted.
+                        HOW: leave %s without a @DefaultVariant in its own module and in every cross-module fixture module; a feature that needs one belongs to a different scenario."""
                         .formatted(featureType.getName(), featureType.getSimpleName()))
                 .isNull();
         return own;
@@ -690,18 +579,15 @@ public class CrossModuleDefaultSteps {
         assertThat(caughtException)
                 .as("""
                         WHAT: no refusal was raised, so there is no message to inspect.
-                        WHY: this step reads the refusal the preceding Then established; \
-                        reaching it with none means startup admitted two competing defaults.
-                        HOW: raise the disputed-default refusal from the catalog at \
-                        startup.""")
+                        WHY: this step reads the refusal the preceding Then established; reaching it with none means startup admitted two competing defaults.
+                        HOW: raise the disputed-default refusal from the catalog at startup.""")
                 .isNotNull();
         return caughtException.getMessage();
     }
 
     private String outcomeDescription() {
         if (caughtException != null) {
-            return "was refused with " + caughtException.getClass().getSimpleName()
-                    + ": " + caughtException.getMessage();
+            return "was refused with " + caughtException.getClass().getSimpleName() + ": " + caughtException.getMessage();
         }
         return "returned '" + callResult + "'";
     }
@@ -715,12 +601,9 @@ public class CrossModuleDefaultSteps {
             return Class.forName("com.flagzen.acceptance.crossmodule.impl." + simpleName);
         } catch (ClassNotFoundException e) {
             throw new AssertionError("""
-                    WHAT: the cross-module default variant class %s is absent from the test \
-                    runtime classpath.
-                    WHY: without the contributing module on the classpath this oracle cannot \
-                    observe a cross-module default at all.
-                    HOW: keep flagzen-acceptance-tests/fixtures-impl-a on the \
-                    testImplementation classpath of flagzen-acceptance-tests."""
+                    WHAT: the cross-module default variant class %s is absent from the test runtime classpath.
+                    WHY: without the contributing module on the classpath this oracle cannot observe a cross-module default at all.
+                    HOW: keep flagzen-acceptance-tests/fixtures-impl-a on the testImplementation classpath of flagzen-acceptance-tests."""
                     .formatted(simpleName), e);
         }
     }

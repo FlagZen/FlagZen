@@ -141,13 +141,9 @@ public class LegacyTargetRefusalSteps {
     public void thatModulesMetadataReportsAnOlderVersion(int olderVersion, int checkedVersion) {
         assertThat(checkedVersion)
                 .as("""
-                        WHAT: this scenario names %d as the version the cross-module checks \
-                        read, but the version those checks are defined against is %d.
-                        WHY: the whole rule is 'below the checked version', so a scenario \
-                        that names a different threshold is not describing the rule under \
-                        test.
-                        HOW: state the checked version the SPI's version-3 members belong \
-                        to."""
+                        WHAT: this scenario names %d as the version the cross-module checks read, but the version those checks are defined against is %d.
+                        WHY: the whole rule is 'below the checked version', so a scenario that names a different threshold is not describing the rule under test.
+                        HOW: state the checked version the SPI's version-3 members belong to."""
                         .formatted(checkedVersion, CHECKED_METADATA_VERSION))
                 .isEqualTo(CHECKED_METADATA_VERSION);
 
@@ -155,23 +151,15 @@ public class LegacyTargetRefusalSteps {
         this.reportedVersion = metadata.metadataVersion();
         assertThat(reportedVersion)
                 .as("""
-                        WHAT: the published module's metadata reports version %d, not the %d \
-                        this scenario's stimulus claims.
-                        WHY: the stimulus is the whole scenario -- a target that does not \
-                        report an older version is not a stale target, and the refusal this \
-                        oracle expects would then be WRONG rather than missing.
-                        HOW: repair the declared fixture metadata under \
-                        src/test/resources/crossmodule/legacy-target/ so it reports %d; do \
-                        not change production code in response to this message."""
+                        WHAT: the published module's metadata reports version %d, not the %d this scenario's stimulus claims.
+                        WHY: the stimulus is the whole scenario -- a target that does not report an older version is not a stale target, and the refusal this oracle expects would then be WRONG rather than missing.
+                        HOW: repair the declared fixture metadata under src/test/resources/crossmodule/legacy-target/ so it reports %d; do not change production code in response to this message."""
                         .formatted(reportedVersion, olderVersion, olderVersion))
                 .isEqualTo(olderVersion);
         assertThat(reportedVersion)
                 .as("""
-                        WHAT: the published module's metadata reports version %d, which is \
-                        not below the checked version %d.
-                        WHY: 'older' is the premise of the refusal. A fixture at or above \
-                        the checked version would be admitted correctly, and the scenario \
-                        would demand a refusal the rule does not promise.
+                        WHAT: the published module's metadata reports version %d, which is not below the checked version %d.
+                        WHY: 'older' is the premise of the refusal. A fixture at or above the checked version would be admitted correctly, and the scenario would demand a refusal the rule does not promise.
                         HOW: repair the declared fixture metadata, not production code."""
                         .formatted(reportedVersion, CHECKED_METADATA_VERSION))
                 .isLessThan(CHECKED_METADATA_VERSION);
@@ -182,23 +170,16 @@ public class LegacyTargetRefusalSteps {
         // refusing a target that could in fact be checked.
         assertThat(metadata.declaredVariantValues())
                 .as("""
-                        WHAT: the published module's metadata DOES report its declared \
-                        variant values, although it reports version %d.
-                        WHY: the refusal exists because a pre-version-%d target cannot report \
-                        them; a fixture that does report them makes the scenario demand a \
-                        refusal for a target that is checkable after all.
-                        HOW: repair the declared fixture metadata so it overrides none of \
-                        the version-%d members."""
+                        WHAT: the published module's metadata DOES report its declared variant values, although it reports version %d.
+                        WHY: the refusal exists because a pre-version-%d target cannot report them; a fixture that does report them makes the scenario demand a refusal for a target that is checkable after all.
+                        HOW: repair the declared fixture metadata so it overrides none of the version-%d members."""
                         .formatted(reportedVersion, CHECKED_METADATA_VERSION, CHECKED_METADATA_VERSION))
                 .isEmpty();
         assertThat(metadata.valueType())
                 .as("""
-                        WHAT: the published module's metadata DOES report its declared value \
-                        type, although it reports version %d.
-                        WHY: the value type is one of the facts the cross-module checks read; \
-                        a fixture that reports it is not the shape this refusal is for.
-                        HOW: repair the declared fixture metadata so it overrides none of \
-                        the version-%d members."""
+                        WHAT: the published module's metadata DOES report its declared value type, although it reports version %d.
+                        WHY: the value type is one of the facts the cross-module checks read; a fixture that reports it is not the shape this refusal is for.
+                        HOW: repair the declared fixture metadata so it overrides none of the version-%d members."""
                         .formatted(reportedVersion, CHECKED_METADATA_VERSION))
                 .isEmpty();
     }
@@ -208,10 +189,8 @@ public class LegacyTargetRefusalSteps {
                                                             String value, String key) {
         assertThat(key)
                 .as("""
-                        WHAT: this step contributes to flag '%s', but the published module \
-                        under test owns flag '%s'.
-                        WHY: a contribution aimed at another flag targets another feature, \
-                        and the stale-target rule would never be reached.
+                        WHAT: this step contributes to flag '%s', but the published module under test owns flag '%s'.
+                        WHY: a contribution aimed at another flag targets another feature, and the stale-target rule would never be reached.
                         HOW: name the published module's own flag key."""
                         .formatted(key, flagKey))
                 .isEqualTo(flagKey);
@@ -225,16 +204,9 @@ public class LegacyTargetRefusalSteps {
         // start would look like an over-permissive product rather than an empty stimulus.
         assertThat(classes.resolve(CONTRIBUTION_SERVICE))
                 .as("""
-                        WHAT: compiling the contributing module '%s' produced no \
-                        VariantContribution registration, so this scenario has no \
-                        contribution to be judged.
-                        WHY: this is a failure of the oracle's own fixture substrate, not an \
-                        observation about the product -- without a contribution on the \
-                        classpath, startup has nothing to refuse and the scenario would \
-                        report the product's silence as a defect.
-                        HOW: repair the acceptance support and the declared fixture source \
-                        for %s; do not change production code in response to this \
-                        message."""
+                        WHAT: compiling the contributing module '%s' produced no VariantContribution registration, so this scenario has no contribution to be judged.
+                        WHY: this is a failure of the oracle's own fixture substrate, not an observation about the product -- without a contribution on the classpath, startup has nothing to refuse and the scenario would report the product's silence as a defect.
+                        HOW: repair the acceptance support and the declared fixture source for %s; do not change production code in response to this message."""
                         .formatted(module, variantClass))
                 .exists();
         contributorClasspath.add(classes);
@@ -245,12 +217,8 @@ public class LegacyTargetRefusalSteps {
     public void noModuleContributesAVariantOf(String key) {
         assertThat(contributorClasspath)
                 .as("""
-                        WHAT: %d contributing module(s) were compiled for a scenario that \
-                        claims none contributes to '%s'.
-                        WHY: this scenario is the over-refusal guard -- it observes that a \
-                        feature compiled by an older FlagZen keeps working while nothing \
-                        targets it. A contribution present here would make its green \
-                        meaningless.
+                        WHAT: %d contributing module(s) were compiled for a scenario that claims none contributes to '%s'.
+                        WHY: this scenario is the over-refusal guard -- it observes that a feature compiled by an older FlagZen keeps working while nothing targets it. A contribution present here would make its green meaningless.
                         HOW: do not precede this step with a contributing module."""
                         .formatted(contributorClasspath.size(), key))
                 .isEmpty();
@@ -287,45 +255,24 @@ public class LegacyTargetRefusalSteps {
     public void startupIsRefusedBeforeTheApplicationIsHandedAFeatureProxy() {
         assertThat(caughtException)
                 .as("""
-                        WHAT: startup completed and handed the application %s, instead of \
-                        refusing a contribution aimed at a feature whose metadata reports \
-                        version %d.
-                        WHY: this is the behaviour's whole point, and the alternative is \
-                        measurable rather than theoretical: admitting the contribution \
-                        merges it with NONE of the cross-module checks run -- its value is \
-                        never matched against the feature's declared values, its key is \
-                        never matched against the declared value type, and on a \
-                        condition-ordered feature it is dropped from dispatch without a \
-                        word. The operator's real defect is a half-finished upgrade, and \
-                        they learn nothing about it.
-                        HOW: while the catalog is built, refuse every discovered variant \
-                        contribution whose target feature's metadata reports a version below \
-                        %d, and raise FlagZenException from the catalog before any proxy is \
-                        created."""
+                        WHAT: startup completed and handed the application %s, instead of refusing a contribution aimed at a feature whose metadata reports version %d.
+                        WHY: this is the behaviour's whole point, and the alternative is measurable rather than theoretical: admitting the contribution merges it with NONE of the cross-module checks run -- its value is never matched against the feature's declared values, its key is never matched against the declared value type, and on a condition-ordered feature it is dropped from dispatch without a word. The operator's real defect is a half-finished upgrade, and they learn nothing about it.
+                        HOW: while the catalog is built, refuse every discovered variant contribution whose target feature's metadata reports a version below %d, and raise FlagZenException from the catalog before any proxy is created."""
                         .formatted(describeOutcome(), reportedVersion, CHECKED_METADATA_VERSION))
                 .isNotNull()
                 .isInstanceOf(FlagZenException.class);
         assertThat(caughtException)
                 .as("""
-                        WHAT: the failure is an UnmatchedVariantException -- the per-dispatch \
-                        symptom -- not a startup refusal: %s
-                        WHY: this is the discriminator between the promised behaviour and a \
-                        consequence that surfaces later. A failure raised when some flag \
-                        value happens to be dispatched names the flag value, not the stale \
-                        module, and arrives after the application is already serving.
-                        HOW: decide admission while the catalog is built, not on the dispatch \
-                        path."""
+                        WHAT: the failure is an UnmatchedVariantException -- the per-dispatch symptom -- not a startup refusal: %s
+                        WHY: this is the discriminator between the promised behaviour and a consequence that surfaces later. A failure raised when some flag value happens to be dispatched names the flag value, not the stale module, and arrives after the application is already serving.
+                        HOW: decide admission while the catalog is built, not on the dispatch path."""
                         .formatted(caughtException.getMessage()))
                 .isNotInstanceOf(UnmatchedVariantException.class);
         assertThat(dispatcher)
                 .as("""
-                        WHAT: a dispatcher was handed to the application even though startup \
-                        was refused.
-                        WHY: a refusal that still yields a usable dispatcher is not a \
-                        refusal; the application would run on a catalog already known to \
-                        carry an unverifiable contribution.
-                        HOW: let the FlagZenException propagate out of the dispatcher \
-                        construction so no proxy object ever exists.""")
+                        WHAT: a dispatcher was handed to the application even though startup was refused.
+                        WHY: a refusal that still yields a usable dispatcher is not a refusal; the application would run on a catalog already known to carry an unverifiable contribution.
+                        HOW: let the FlagZenException propagate out of the dispatcher construction so no proxy object ever exists.""")
                 .isNull();
     }
 
@@ -333,15 +280,10 @@ public class LegacyTargetRefusalSteps {
     public void theRefusalNamesTheFlagKeyAndTheFeatureInterface(String key, String featureInterface) {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not name both the flag key '%s' and the \
-                        feature interface '%s'. It said:
+                        WHAT: the refusal does not name both the flag key '%s' and the feature interface '%s'. It said:
                         %s
-                        WHY: the operator has to find one stale module in a classpath of \
-                        many. The flag key is what they search their configuration for; the \
-                        fully qualified interface is what locates the module they must \
-                        recompile. Neither alone identifies the work.
-                        HOW: name the flag key and the fully qualified feature interface in \
-                        the refusal."""
+                        WHY: the operator has to find one stale module in a classpath of many. The flag key is what they search their configuration for; the fully qualified interface is what locates the module they must recompile. Neither alone identifies the work.
+                        HOW: name the flag key and the fully qualified feature interface in the refusal."""
                         .formatted(key, featureInterface, refusalMessage()))
                 .contains(key)
                 .contains(featureInterface);
@@ -353,13 +295,8 @@ public class LegacyTargetRefusalSteps {
                 .as("""
                         WHAT: the refusal does not name the contributing class %s. It said:
                         %s
-                        WHY: the stale feature alone does not describe the defect -- there \
-                        are two ways out, and which one applies depends on the contribution. \
-                        Without the contributing class the operator cannot find the module \
-                        that is asking for something the target cannot support.
-                        HOW: name the contributing class, and when several contribute, all of \
-                        them sorted, so the message is byte-identical whatever order the \
-                        classpath is read in."""
+                        WHY: the stale feature alone does not describe the defect -- there are two ways out, and which one applies depends on the contribution. Without the contributing class the operator cannot find the module that is asking for something the target cannot support.
+                        HOW: name the contributing class, and when several contribute, all of them sorted, so the message is byte-identical whatever order the classpath is read in."""
                         .formatted(variantClass, refusalMessage()))
                 .contains(variantClass);
     }
@@ -371,13 +308,9 @@ public class LegacyTargetRefusalSteps {
         // "both" is only meaningful against a known denominator.
         assertThat(contributedClassNames)
                 .as("""
-                        WHAT: this scenario compiled %d contributing module(s), not the two \
-                        it is about.
-                        WHY: this is a failure of the oracle's own substrate -- the \
-                        one-pass, all-problems-at-once promise cannot be observed with \
-                        fewer than two problems to collect.
-                        HOW: precede this step with two contributing modules; do not change \
-                        production code in response to this message."""
+                        WHAT: this scenario compiled %d contributing module(s), not the two it is about.
+                        WHY: this is a failure of the oracle's own substrate -- the one-pass, all-problems-at-once promise cannot be observed with fewer than two problems to collect.
+                        HOW: precede this step with two contributing modules; do not change production code in response to this message."""
                         .formatted(contributedClassNames.size()))
                 .hasSize(2);
 
@@ -387,16 +320,10 @@ public class LegacyTargetRefusalSteps {
         // a chain of refusals wrapped in each other.
         assertThat(secondaryRefusals())
                 .as("""
-                        WHAT: startup raised more than one refusal -- the extra one(s) being \
-                        %s. The first said:
+                        WHAT: startup raised more than one refusal -- the extra one(s) being %s. The first said:
                         %s
-                        WHY: the operator is fixing a half-finished upgrade, and every stale \
-                        target they have is independently actionable. A refusal that stops at \
-                        the first problem makes them recompile, restart, and meet the next \
-                        one -- one round trip per stale module -- instead of seeing the whole \
-                        job at once.
-                        HOW: collect EVERY stale-target problem while the catalog is built \
-                        and raise ONE FlagZenException listing them all."""
+                        WHY: the operator is fixing a half-finished upgrade, and every stale target they have is independently actionable. A refusal that stops at the first problem makes them recompile, restart, and meet the next one -- one round trip per stale module -- instead of seeing the whole job at once.
+                        HOW: collect EVERY stale-target problem while the catalog is built and raise ONE FlagZenException listing them all."""
                         .formatted(secondaryRefusals(), message))
                 .isEmpty();
 
@@ -404,15 +331,10 @@ public class LegacyTargetRefusalSteps {
         // population above is accounted for in that single message, none silently dropped.
         assertThat(message)
                 .as("""
-                        WHAT: the single refusal does not account for all %d contributions \
-                        %s. It said:
+                        WHAT: the single refusal does not account for all %d contributions %s. It said:
                         %s
-                        WHY: one message that names only some of the stale contributions is \
-                        the same defect as stopping at the first, just harder to notice: the \
-                        operator fixes what they were told about, restarts, and is refused \
-                        again for a problem that was already known.
-                        HOW: list every refused contribution in the one refusal, each \
-                        independently actionable."""
+                        WHY: one message that names only some of the stale contributions is the same defect as stopping at the first, just harder to notice: the operator fixes what they were told about, restarts, and is refused again for a problem that was already known.
+                        HOW: list every refused contribution in the one refusal, each independently actionable."""
                         .formatted(contributedClassNames.size(), contributedClassNames, message))
                 .contains(contributedClassNames);
     }
@@ -425,30 +347,19 @@ public class LegacyTargetRefusalSteps {
         // accident, and the scenario could not fail for the reason it exists.
         assertThat(contributedClassNames)
                 .as("""
-                        WHAT: the class path carries the contributions as %s, which is not \
-                        the reverse of the sorted order [%s, %s] this step asserts.
-                        WHY: this is a failure of the oracle's own substrate. The promise is \
-                        that the message does not depend on class-path order; observing it \
-                        against a class path that already happens to be in sorted order \
-                        would prove nothing.
-                        HOW: declare the contributing modules in the order that is the \
-                        reverse of their sorted class names; do not change production code in \
-                        response to this message."""
+                        WHAT: the class path carries the contributions as %s, which is not the reverse of the sorted order [%s, %s] this step asserts.
+                        WHY: this is a failure of the oracle's own substrate. The promise is that the message does not depend on class-path order; observing it against a class path that already happens to be in sorted order would prove nothing.
+                        HOW: declare the contributing modules in the order that is the reverse of their sorted class names; do not change production code in response to this message."""
                         .formatted(contributedClassNames, firstSorted, secondSorted))
                 .containsExactly(secondSorted, firstSorted);
 
         String message = refusalMessage();
         assertThat(message.indexOf(firstSorted))
                 .as("""
-                        WHAT: the refusal names '%s' after '%s', although sorted order puts \
-                        '%s' first. It said:
+                        WHAT: the refusal names '%s' after '%s', although sorted order puts '%s' first. It said:
                         %s
-                        WHY: the message is read, diffed and pasted into tickets by people \
-                        and by CI. Ordering it by whatever order the class path was read in \
-                        makes the same two stale modules produce two different texts on two \
-                        machines, and a diff that moves with the environment is not evidence.
-                        HOW: sort the refused contributions by contributing class name before \
-                        rendering them."""
+                        WHY: the message is read, diffed and pasted into tickets by people and by CI. Ordering it by whatever order the class path was read in makes the same two stale modules produce two different texts on two machines, and a diff that moves with the environment is not evidence.
+                        HOW: sort the refused contributions by contributing class name before rendering them."""
                         .formatted(firstSorted, secondSorted, firstSorted, message))
                 .isLessThan(message.indexOf(secondSorted));
     }
@@ -463,34 +374,22 @@ public class LegacyTargetRefusalSteps {
 
         assertThat(caughtException)
                 .as("""
-                        WHAT: with the SAME two contributing modules in the opposite \
-                        class-path order, startup was not refused at all -- it handed the \
-                        application %s. In the first order it was refused with:
+                        WHAT: with the SAME two contributing modules in the opposite class-path order, startup was not refused at all -- it handed the application %s. In the first order it was refused with:
                         %s
-                        WHY: java.util.ServiceLoader's provider order follows the class path, \
-                        which differs between a developer's machine, a shaded jar and CI. A \
-                        refusal that depends on it is a refusal that disappears somewhere.
-                        HOW: decide admission per (contribution, target) pair over the whole \
-                        discovered set, with no rule that depends on which provider was seen \
-                        first."""
+                        WHY: java.util.ServiceLoader's provider order follows the class path, which differs between a developer's machine, a shaded jar and CI. A refusal that depends on it is a refusal that disappears somewhere.
+                        HOW: decide admission per (contribution, target) pair over the whole discovered set, with no rule that depends on which provider was seen first."""
                         .formatted(describeOutcome(), firstMessage))
                 .isNotNull()
                 .isInstanceOf(FlagZenException.class);
         assertThat(caughtException.getMessage())
                 .as("""
-                        WHAT: the same two stale contributions produced two DIFFERENT refusal \
-                        texts depending on class-path order.
+                        WHAT: the same two stale contributions produced two DIFFERENT refusal texts depending on class-path order.
                         First order said:
                         %s
                         Opposite order said:
                         %s
-                        WHY: byte-identical is the promise, not merely 'equivalent'. These \
-                        messages are compared across runs and environments -- in CI logs, in \
-                        tickets, in golden output. A text that reorders with the class path \
-                        reports a change where nothing changed.
-                        HOW: render the refused contributions from a sorted list, so the \
-                        message is a function of WHAT is wrong and never of the order it was \
-                        discovered in."""
+                        WHY: byte-identical is the promise, not merely 'equivalent'. These messages are compared across runs and environments -- in CI logs, in tickets, in golden output. A text that reorders with the class path reports a change where nothing changed.
+                        HOW: render the refused contributions from a sorted list, so the message is a function of WHAT is wrong and never of the order it was discovered in."""
                         .formatted(firstMessage, caughtException.getMessage()))
                 .isEqualTo(firstMessage);
     }
@@ -520,17 +419,10 @@ public class LegacyTargetRefusalSteps {
         String message = refusalMessage();
         assertThat(message)
                 .as("""
-                        WHAT: the refusal does not report the version the target actually \
-                        reported ('version %d'). It said:
+                        WHAT: the refusal does not report the version the target actually reported ('version %d'). It said:
                         %s
-                        WHY: this is the measured fact the refusal rests on. Without it the \
-                        operator cannot tell this refusal from any other admission problem, \
-                        nor confirm afterwards that their recompile changed the thing that \
-                        was wrong.
-                        HOW: report the version the target's metadata reported, as \
-                        'version %d'. The remedy is asserted separately, as an action on the \
-                        owning module -- deliberately NOT as a release number, which this \
-                        oracle must never pin."""
+                        WHY: this is the measured fact the refusal rests on. Without it the operator cannot tell this refusal from any other admission problem, nor confirm afterwards that their recompile changed the thing that was wrong.
+                        HOW: report the version the target's metadata reported, as 'version %d'. The remedy is asserted separately, as an action on the owning module -- deliberately NOT as a release number, which this oracle must never pin."""
                         .formatted(reported, message, reported))
                 .containsIgnoringCase("version " + reported);
     }
@@ -539,17 +431,10 @@ public class LegacyTargetRefusalSteps {
     public void theRefusalSaysWhatTheTargetCannotReport() {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not say which facts the target cannot report. \
-                        It said:
+                        WHAT: the refusal does not say which facts the target cannot report. It said:
                         %s
-                        WHY: this is the WHY of the message. A version number is a symptom; \
-                        what makes the refusal reasonable rather than arbitrary is that the \
-                        target genuinely cannot state its declared variant values or its \
-                        value type, and those are precisely what the cross-module checks \
-                        read.
-                        HOW: state both facts the target cannot report. Each must be a \
-                        phrase the operator can recognise, not a bare word: assert on \
-                        'declared variant values' and 'value type'."""
+                        WHY: this is the WHY of the message. A version number is a symptom; what makes the refusal reasonable rather than arbitrary is that the target genuinely cannot state its declared variant values or its value type, and those are precisely what the cross-module checks read.
+                        HOW: state both facts the target cannot report. Each must be a phrase the operator can recognise, not a bare word: assert on 'declared variant values' and 'value type'."""
                         .formatted(refusalMessage()))
                 // Discriminating multi-word phrases: 'values' and 'type' occur throughout
                 // ordinary diagnostic prose and would pass on a message stating no reason.
@@ -561,17 +446,10 @@ public class LegacyTargetRefusalSteps {
     public void theRefusalSaysMergingWouldSkipEveryCheck() {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not say what admitting the contribution would \
-                        have meant. It said:
+                        WHAT: the refusal does not say what admitting the contribution would have meant. It said:
                         %s
-                        WHY: without it the refusal reads as pedantry about a version number. \
-                        The operator is being stopped because the alternative is a merge \
-                        that no cross-module check could look at -- that is the cost they are \
-                        being spared, and it is the reason to accept the refusal rather than \
-                        work around it.
-                        HOW: say that merging the contribution would accept it with none of \
-                        the cross-module checks run. Assert on the phrase \
-                        'none of the cross-module checks'."""
+                        WHY: without it the refusal reads as pedantry about a version number. The operator is being stopped because the alternative is a merge that no cross-module check could look at -- that is the cost they are being spared, and it is the reason to accept the refusal rather than work around it.
+                        HOW: say that merging the contribution would accept it with none of the cross-module checks run. Assert on the phrase 'none of the cross-module checks'."""
                         .formatted(refusalMessage()))
                 .containsIgnoringCase("none of the cross-module checks");
     }
@@ -580,17 +458,10 @@ public class LegacyTargetRefusalSteps {
     public void theRefusalWarnsAboutTheConditionOrderedConsequence() {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not name the worst consequence of admitting \
-                        the contribution. It said:
+                        WHAT: the refusal does not name the worst consequence of admitting the contribution. It said:
                         %s
-                        WHY: 'unchecked' sounds survivable; 'silently ignored' does not, and \
-                        on a condition-ordered feature that is exactly what happens -- the \
-                        target's own proxy never reads the merged variant map, so the \
-                        contributed variant never runs and nothing says so. An operator who \
-                        is not told this will reasonably assume the refusal is \
-                        over-cautious.
-                        HOW: state that consequence. Assert on the phrases \
-                        'silently ignored' and 'condition-ordered'."""
+                        WHY: 'unchecked' sounds survivable; 'silently ignored' does not, and on a condition-ordered feature that is exactly what happens -- the target's own proxy never reads the merged variant map, so the contributed variant never runs and nothing says so. An operator who is not told this will reasonably assume the refusal is over-cautious.
+                        HOW: state that consequence. Assert on the phrases 'silently ignored' and 'condition-ordered'."""
                         .formatted(refusalMessage()))
                 .containsIgnoringCase("silently ignored")
                 .containsIgnoringCase("condition-ordered");
@@ -602,16 +473,8 @@ public class LegacyTargetRefusalSteps {
                 .as("""
                         WHAT: the refusal does not tell the operator how to fix it. It said:
                         %s
-                        WHY: a refusal that states only what is wrong leaves the operator to \
-                        infer the remedy, and the plausible wrong inference here is to delete \
-                        the contribution -- losing the behaviour they were adding -- when the \
-                        actual fix is to finish the upgrade they started.
-                        HOW: state the remedy as an action on the owning module: 'recompile \
-                        the module owning <Feature> with FlagZen <release> or later'. This \
-                        oracle asserts the phrase 'recompile the module owning' and the \
-                        feature's own name, so the operator is told WHICH module -- and \
-                        deliberately asserts NO release number, because the release the \
-                        remedy names will change while the behaviour does not."""
+                        WHY: a refusal that states only what is wrong leaves the operator to infer the remedy, and the plausible wrong inference here is to delete the contribution -- losing the behaviour they were adding -- when the actual fix is to finish the upgrade they started.
+                        HOW: state the remedy as an action on the owning module: 'recompile the module owning <Feature> with FlagZen <release> or later'. This oracle asserts the phrase 'recompile the module owning' and the feature's own name, so the operator is told WHICH module -- and deliberately asserts NO release number, because the release the remedy names will change while the behaviour does not."""
                         .formatted(refusalMessage()))
                 // Multi-word phrase plus the feature name: 'recompile' alone would pass on a
                 // message that names no module to recompile.
@@ -623,25 +486,16 @@ public class LegacyTargetRefusalSteps {
     public void startupCompletesAndTheApplicationIsHandedAWorkingDispatcher() {
         assertThat(caughtException)
                 .as("""
-                        WHAT: startup was refused for a classpath where no module contributes \
-                        anything: %s
-                        WHY: this is the over-refusal guard, and it is the compatibility \
-                        promise to every application that has not upgraded. The rule is \
-                        evaluated per CONTRIBUTION, never per metadata: a feature compiled by \
-                        an older FlagZen that nobody contributes to is exactly as serviceable \
-                        as before. A rule keyed on the metadata instead would refuse startup \
-                        for every such application.
-                        HOW: reach the version check only from a discovered contribution, not \
-                        from the discovered metadata."""
+                        WHAT: startup was refused for a classpath where no module contributes anything: %s
+                        WHY: this is the over-refusal guard, and it is the compatibility promise to every application that has not upgraded. The rule is evaluated per CONTRIBUTION, never per metadata: a feature compiled by an older FlagZen that nobody contributes to is exactly as serviceable as before. A rule keyed on the metadata instead would refuse startup for every such application.
+                        HOW: reach the version check only from a discovered contribution, not from the discovered metadata."""
                         .formatted(caughtException == null ? "" : caughtException.getMessage()))
                 .isNull();
         assertThat(dispatcher)
                 .as("""
-                        WHAT: startup returned no dispatcher for a classpath carrying no \
-                        contribution at all.
+                        WHAT: startup returned no dispatcher for a classpath carrying no contribution at all.
                         WHY: the application cannot resolve a single feature without it.
-                        HOW: return the constructed dispatcher when no contribution is \
-                        refused.""")
+                        HOW: return the constructed dispatcher when no contribution is refused.""")
                 .isNotNull();
     }
 
@@ -667,16 +521,9 @@ public class LegacyTargetRefusalSteps {
         // "no refusal here" exactly as well as a correct one.
         assertThat(callResult)
                 .as("""
-                        WHAT: the published module's own variant did not answer '%s' for flag \
-                        value '%s'; the dispatch produced '%s'.
-                        WHY: two things are observed here at once. The feature compiled by an \
-                        older FlagZen must keep dispatching exactly as it did before -- that \
-                        is the compatibility promise -- and this call is also what \
-                        distinguishes 'startup read this classpath and found nothing to \
-                        refuse' from 'startup never read it at all'. Both leave the refusal \
-                        silent, and only one of them is correct.
-                        HOW: leave a target with no contribution entirely untouched: its own \
-                        variant map reaches its own proxy unchanged."""
+                        WHAT: the published module's own variant did not answer '%s' for flag value '%s'; the dispatch produced '%s'.
+                        WHY: two things are observed here at once. The feature compiled by an older FlagZen must keep dispatching exactly as it did before -- that is the compatibility promise -- and this call is also what distinguishes 'startup read this classpath and found nothing to refuse' from 'startup never read it at all'. Both leave the refusal silent, and only one of them is correct.
+                        HOW: leave a target with no contribution entirely untouched: its own variant map reaches its own proxy unchanged."""
                         .formatted(expectedAnswer, flagValue, callResult))
                 .isEqualTo(expectedAnswer);
     }
@@ -694,14 +541,9 @@ public class LegacyTargetRefusalSteps {
             return (FeatureMetadata<?>) instance;
         } catch (ReflectiveOperationException | IOException e) {
             throw new AssertionError("""
-                    WHAT: the published fixture module's registered metadata could not be \
-                    loaded from %s.
-                    WHY: this is a failure of the oracle's own fixture substrate, not an \
-                    observation about the product -- the scenario's premise about the \
-                    target's reported version is unread, so no verdict may be drawn.
-                    HOW: repair the declared fixture sources under \
-                    src/test/resources/crossmodule/legacy-target/ and this step class; do \
-                    not change production code in response to this message."""
+                    WHAT: the published fixture module's registered metadata could not be loaded from %s.
+                    WHY: this is a failure of the oracle's own fixture substrate, not an observation about the product -- the scenario's premise about the target's reported version is unread, so no verdict may be drawn.
+                    HOW: repair the declared fixture sources under src/test/resources/crossmodule/legacy-target/ and this step class; do not change production code in response to this message."""
                     .formatted(apiClasses), e);
         }
     }
@@ -717,30 +559,17 @@ public class LegacyTargetRefusalSteps {
         // carries. One entry, the hand-written one, is the shape an older FlagZen shipped.
         assertThat(registeredMetadataProviders())
                 .as("""
-                        WHAT: the published module registers %s as its metadata providers, \
-                        not the single hand-written one.
-                        WHY: this is a failure of the oracle's own fixture substrate. The \
-                        module must have the shape an older FlagZen produced -- exactly one \
-                        hand-written metadata, nothing generated. Two metadata claiming one \
-                        feature type is a different refusal entirely, and the scenario would \
-                        pass or fail for that reason instead.
-                        HOW: compile the published module with annotation processing OFF and \
-                        register only the hand-written metadata; do not change production \
-                        code in response to this message."""
+                        WHAT: the published module registers %s as its metadata providers, not the single hand-written one.
+                        WHY: this is a failure of the oracle's own fixture substrate. The module must have the shape an older FlagZen produced -- exactly one hand-written metadata, nothing generated. Two metadata claiming one feature type is a different refusal entirely, and the scenario would pass or fail for that reason instead.
+                        HOW: compile the published module with annotation processing OFF and register only the hand-written metadata; do not change production code in response to this message."""
                         .formatted(registeredMetadataProviders()))
                 .containsExactly("com.flagzen.acceptance.crossmodule.legacy.LegacyCheckoutMetadata");
         assertThat(Files.exists(apiClasses.resolve(
                 API_PACKAGE_PATH + featureName + "_FlagZenMetadata.class")))
                 .as("""
-                        WHAT: the published module came out with GENERATED metadata beside \
-                        its hand-written one.
-                        WHY: this is a failure of the oracle's own fixture substrate. The \
-                        module must have the shape an older FlagZen produced -- one \
-                        hand-written metadata, nothing generated. Two metadata claiming one \
-                        feature type is a different refusal entirely, and the scenario would \
-                        pass or fail for that reason instead.
-                        HOW: compile the published module with annotation processing OFF; do \
-                        not change production code in response to this message.""")
+                        WHAT: the published module came out with GENERATED metadata beside its hand-written one.
+                        WHY: this is a failure of the oracle's own fixture substrate. The module must have the shape an older FlagZen produced -- one hand-written metadata, nothing generated. Two metadata claiming one feature type is a different refusal entirely, and the scenario would pass or fail for that reason instead.
+                        HOW: compile the published module with annotation processing OFF; do not change production code in response to this message.""")
                 .isFalse();
     }
 
@@ -783,12 +612,8 @@ public class LegacyTargetRefusalSteps {
     private static String brokenFixture(String resource, String what) {
         return """
                 WHAT: the declared fixture file '%s' is unusable -- %s.
-                WHY: this is a failure of the oracle's own fixture substrate, not an \
-                observation about FlagZen's admission of contributed variants; no verdict \
-                about the product may be read from it.
-                HOW: repair the declared fixture sources under \
-                src/test/resources/crossmodule/legacy-target/ and their paths in this step \
-                class; do not change production code in response to this message."""
+                WHY: this is a failure of the oracle's own fixture substrate, not an observation about FlagZen's admission of contributed variants; no verdict about the product may be read from it.
+                HOW: repair the declared fixture sources under src/test/resources/crossmodule/legacy-target/ and their paths in this step class; do not change production code in response to this message."""
                 .formatted(resource, what);
     }
 
@@ -796,8 +621,7 @@ public class LegacyTargetRefusalSteps {
         assertThat(caughtException)
                 .as("""
                         WHAT: no refusal was raised, so there is no message to inspect.
-                        WHY: this step reads the refusal the preceding Then established; \
-                        reaching it with none means startup admitted the contribution.
+                        WHY: this step reads the refusal the preceding Then established; reaching it with none means startup admitted the contribution.
                         HOW: raise the stale-target refusal from the catalog at startup.""")
                 .isNotNull();
         return caughtException.getMessage();

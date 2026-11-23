@@ -125,13 +125,9 @@ public class CrossModuleRefusalSteps {
     public void theModuleContributesTheVariantForTheDeclaredValue(String module, String variantClass, String value) {
         assertThat(declaredValues)
                 .as("""
-                        WHAT: '%s' is not among the values feature %s declares (%s), so this \
-                        Given does not set up the stimulus it claims to.
-                        WHY: the duplicate-claim observation must use a value the feature \
-                        DECLARES, otherwise the undeclared-value rule could raise the refusal \
-                        instead and the scenario would pass for the wrong reason.
-                        HOW: use a value listed in the feature's declared values, or use the \
-                        earlier-edition step for an undeclared one."""
+                        WHAT: '%s' is not among the values feature %s declares (%s), so this Given does not set up the stimulus it claims to.
+                        WHY: the duplicate-claim observation must use a value the feature DECLARES, otherwise the undeclared-value rule could raise the refusal instead and the scenario would pass for the wrong reason.
+                        HOW: use a value listed in the feature's declared values, or use the earlier-edition step for an undeclared one."""
                         .formatted(value, featureName, declaredValues))
                 .contains(value);
         compileContributingModule(module, variantClass, value, currentApiClasses);
@@ -141,22 +137,15 @@ public class CrossModuleRefusalSteps {
     public void theModuleContributesTheVariantForTheValueOfItsOwnEdition(String module, String variantClass, String value) {
         assertThat(declaredValues)
                 .as("""
-                        WHAT: '%s' is among the values feature %s currently declares (%s), so \
-                        this Given does not produce an undeclared contribution.
-                        WHY: the undeclared-value observation needs a value the running \
-                        feature does NOT declare; a declared one would make the scenario \
-                        green without the admission rule existing.
-                        HOW: retire the value from the current edition and declare it only in \
-                        the earlier edition."""
+                        WHAT: '%s' is among the values feature %s currently declares (%s), so this Given does not produce an undeclared contribution.
+                        WHY: the undeclared-value observation needs a value the running feature does NOT declare; a declared one would make the scenario green without the admission rule existing.
+                        HOW: retire the value from the current edition and declare it only in the earlier edition."""
                         .formatted(value, featureName, declaredValues))
                 .doesNotContain(value);
         assertThat(earlierApiClasses)
                 .as("""
-                        WHAT: no earlier api edition was compiled, so there is nothing \
-                        declaring '%s' for this module to compile against.
-                        WHY: without the edition skew the contributing module would not \
-                        compile, and a compilation failure is a BROKEN substrate, never a \
-                        product observation.
+                        WHAT: no earlier api edition was compiled, so there is nothing declaring '%s' for this module to compile against.
+                        WHY: without the edition skew the contributing module would not compile, and a compilation failure is a BROKEN substrate, never a product observation.
                         HOW: precede this step with the earlier-edition Given."""
                         .formatted(value))
                 .isNotNull();
@@ -172,11 +161,8 @@ public class CrossModuleRefusalSteps {
     public void theApplicationStartsAgainInTheOppositeClasspathOrder() {
         assertThat(contributorClasspath)
                 .as("""
-                        WHAT: this scenario exposed %d contributing module(s), so there is no \
-                        second order to read the classpath in.
-                        WHY: the permuted run is what makes the determinism claim \
-                        falsifiable; with fewer than two contributors it would observe \
-                        nothing.
+                        WHAT: this scenario exposed %d contributing module(s), so there is no second order to read the classpath in.
+                        WHY: the permuted run is what makes the determinism claim falsifiable; with fewer than two contributors it would observe nothing.
                         HOW: contribute at least two modules before this step."""
                         .formatted(contributorClasspath.size()))
                 .hasSizeGreaterThan(1);
@@ -213,41 +199,24 @@ public class CrossModuleRefusalSteps {
     public void startupIsRefusedBeforeAnyFeatureProxyExists() {
         assertThat(caughtException)
                 .as("""
-                        WHAT: startup completed and handed back %s instead of refusing the \
-                        classpath this scenario assembled.
-                        WHY: the admission problems this scenario built are decidable the \
-                        moment the catalog is assembled, from the contributions and the \
-                        feature's declared values alone. Admitting them means the operator \
-                        learns nothing at startup and meets the consequence later, as a \
-                        dispatch that reaches an arbitrary one of two implementations or \
-                        none at all.
-                        HOW: fold every contribution into the catalog at build time, collect \
-                        the admission problems, and raise FlagZenException from the catalog \
-                        before any proxy is created."""
+                        WHAT: startup completed and handed back %s instead of refusing the classpath this scenario assembled.
+                        WHY: the admission problems this scenario built are decidable the moment the catalog is assembled, from the contributions and the feature's declared values alone. Admitting them means the operator learns nothing at startup and meets the consequence later, as a dispatch that reaches an arbitrary one of two implementations or none at all.
+                        HOW: fold every contribution into the catalog at build time, collect the admission problems, and raise FlagZenException from the catalog before any proxy is created."""
                         .formatted(describeOutcome()))
                 .isNotNull()
                 .isInstanceOf(FlagZenException.class);
         assertThat(caughtException)
                 .as("""
-                        WHAT: the failure is an UnmatchedVariantException -- the per-dispatch \
-                        symptom -- not a startup refusal: %s
-                        WHY: this is the discriminator between the promised behaviour and \
-                        today's. A conflict that surfaces only when some flag value happens \
-                        to be dispatched names the flag value, not the modules that \
-                        disagree, and arrives after the application is already serving.
-                        HOW: decide admission while the catalog is built, not on the \
-                        dispatch path."""
+                        WHAT: the failure is an UnmatchedVariantException -- the per-dispatch symptom -- not a startup refusal: %s
+                        WHY: this is the discriminator between the promised behaviour and today's. A conflict that surfaces only when some flag value happens to be dispatched names the flag value, not the modules that disagree, and arrives after the application is already serving.
+                        HOW: decide admission while the catalog is built, not on the dispatch path."""
                         .formatted(caughtException.getMessage()))
                 .isNotInstanceOf(UnmatchedVariantException.class);
         assertThat(dispatcher)
                 .as("""
-                        WHAT: a dispatcher was handed to the application even though startup \
-                        was refused.
-                        WHY: a refusal that still yields a usable dispatcher is not a \
-                        refusal; the application would run on a catalog already known to be \
-                        ambiguous.
-                        HOW: let the FlagZenException propagate out of the dispatcher \
-                        construction so no object is produced.""")
+                        WHAT: a dispatcher was handed to the application even though startup was refused.
+                        WHY: a refusal that still yields a usable dispatcher is not a refusal; the application would run on a catalog already known to be ambiguous.
+                        HOW: let the FlagZenException propagate out of the dispatcher construction so no object is produced.""")
                 .isNull();
     }
 
@@ -255,14 +224,10 @@ public class CrossModuleRefusalSteps {
     public void theRefusalNamesTheVariantValueOfFlag(String value, String key) {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not name both the variant value '%s' and the \
-                        flag key '%s'. It said:
+                        WHAT: the refusal does not name both the variant value '%s' and the flag key '%s'. It said:
                         %s
-                        WHY: the operator has to find the defect in a classpath of many \
-                        modules; a refusal that withholds which value of which flag is \
-                        disputed cannot be acted on.
-                        HOW: name the flag key and the disputed variant value in the \
-                        refusal."""
+                        WHY: the operator has to find the defect in a classpath of many modules; a refusal that withholds which value of which flag is disputed cannot be acted on.
+                        HOW: name the flag key and the disputed variant value in the refusal."""
                         .formatted(value, key, refusalMessage()))
                 .contains(value)
                 .contains(key);
@@ -275,25 +240,18 @@ public class CrossModuleRefusalSteps {
         String message = refusalMessage();
         assertThat(message)
                 .as("""
-                        WHAT: the refusal does not name both classes that claim the value \
-                        (%s and %s). It said:
+                        WHAT: the refusal does not name both classes that claim the value (%s and %s). It said:
                         %s
-                        WHY: naming only one leaves the operator to guess which of the two \
-                        modules to change; naming both is the whole remedy.
-                        HOW: carry the full set of claiming class names into the refusal, \
-                        sorted, so the message is byte-identical whatever order the \
-                        classpath is read in."""
+                        WHY: naming only one leaves the operator to guess which of the two modules to change; naming both is the whole remedy.
+                        HOW: carry the full set of claiming class names into the refusal, sorted, so the message is byte-identical whatever order the classpath is read in."""
                         .formatted(first, second, message))
                 .contains(first)
                 .contains(second);
         assertThat(message.indexOf(sorted.get(0)))
                 .as("""
-                        WHAT: the two claiming classes are not named in sorted order (%s \
-                        before %s). It said:
+                        WHAT: the two claiming classes are not named in sorted order (%s before %s). It said:
                         %s
-                        WHY: discovery order is classpath-dependent and unspecified, so an \
-                        order that follows it makes the refusal differ between environments \
-                        and between runs on one machine.
+                        WHY: discovery order is classpath-dependent and unspecified, so an order that follows it makes the refusal differ between environments and between runs on one machine.
                         HOW: sort the claiming class names before rendering them."""
                         .formatted(sorted.get(0), sorted.get(1), message))
                 .isLessThan(message.indexOf(sorted.get(1)));
@@ -305,30 +263,20 @@ public class CrossModuleRefusalSteps {
         // -- the declared order and its reverse permutation, nothing else.
         assertThat(refusals)
                 .as("""
-                        WHAT: this scenario raised %d refusal(s), not the two the \
-                        determinism comparison needs.
-                        WHY: the two runs differ only in the order the contributing modules \
-                        are read; without both there is nothing to compare and the \
-                        order-independence claim is unobserved.
+                        WHAT: this scenario raised %d refusal(s), not the two the determinism comparison needs.
+                        WHY: the two runs differ only in the order the contributing modules are read; without both there is nothing to compare and the order-independence claim is unobserved.
                         HOW: let both startups refuse, then compare their messages."""
                         .formatted(refusals.size()))
                 .hasSize(2);
         assertThat(refusals.get(1))
                 .as("""
-                        WHAT: the refusal changed when the two contributing modules were \
-                        read in the opposite order.
+                        WHAT: the refusal changed when the two contributing modules were read in the opposite order.
                         Declared order said:
                         %s
                         Reversed order said:
                         %s
-                        WHY: this is the falsifier for order-independence. ServiceLoader \
-                        provider order follows the classpath and is unspecified across \
-                        environments, so a refusal rendered in discovery order gives two \
-                        operators on one defect two different messages -- and makes the \
-                        message unusable as a fixed, searchable diagnostic.
-                        HOW: fold contributions into a set keyed by (feature, variant value) \
-                        and render the claiming class names sorted, so the refusal is a \
-                        function of the classpath's CONTENT and never of its order."""
+                        WHY: this is the falsifier for order-independence. ServiceLoader provider order follows the classpath and is unspecified across environments, so a refusal rendered in discovery order gives two operators on one defect two different messages -- and makes the message unusable as a fixed, searchable diagnostic.
+                        HOW: fold contributions into a set keyed by (feature, variant value) and render the claiming class names sorted, so the refusal is a function of the classpath's CONTENT and never of its order."""
                         .formatted(refusals.get(0), refusals.get(1)))
                 .isEqualTo(refusals.get(0));
     }
@@ -339,8 +287,7 @@ public class CrossModuleRefusalSteps {
                 .as("""
                         WHAT: the refusal does not name the contributing class %s. It said:
                         %s
-                        WHY: the value alone does not locate the defect -- the operator needs \
-                        the class, and therefore the module, that contributed it.
+                        WHY: the value alone does not locate the defect -- the operator needs the class, and therefore the module, that contributed it.
                         HOW: name the contributing class in the refusal."""
                         .formatted(variantClass, refusalMessage()))
                 .contains(variantClass);
@@ -351,15 +298,10 @@ public class CrossModuleRefusalSteps {
         List<String> expected = splitValues(values);
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not report the feature's declared values %s. \
-                        It said:
+                        WHAT: the refusal does not report the feature's declared values %s. It said:
                         %s
-                        WHY: this is the population the rejected value was judged against. \
-                        Without it the operator cannot tell a typo in the contribution from a \
-                        value that was retired from the feature, and the two have opposite \
-                        fixes.
-                        HOW: report the feature's declared values alongside the rejected \
-                        one, in the order the feature declares them."""
+                        WHY: this is the population the rejected value was judged against. Without it the operator cannot tell a typo in the contribution from a value that was retired from the feature, and the two have opposite fixes.
+                        HOW: report the feature's declared values alongside the rejected one, in the order the feature declares them."""
                         .formatted(expected, refusalMessage()))
                 .contains(expected);
         // The WHOLE declared sequence, pairwise: first-before-last alone would admit
@@ -370,18 +312,10 @@ public class CrossModuleRefusalSteps {
         for (int index = 1; index < expected.size(); index++) {
             assertThat(positions.get(index))
                     .as("""
-                            WHAT: the refusal reports the declared values out of declaration \
-                            order: '%s' is expected to follow '%s', but does not. Expected \
-                            sequence %s. It said:
+                            WHAT: the refusal reports the declared values out of declaration order: '%s' is expected to follow '%s', but does not. Expected sequence %s. It said:
                             %s
-                            WHY: declaration order is the order the operator reads in the \
-                            feature's own Variant enum, and it is the only order that is a \
-                            function of the source rather than of a collection's iteration. \
-                            Alphabetical or hash order makes the refusal disagree with the \
-                            source the operator is about to edit, and with the wording the \
-                            compiler already uses for the same mistake.
-                            HOW: carry the declared values as an ordered list taken from the \
-                            enum's declaration order and render them in that order."""
+                            WHY: declaration order is the order the operator reads in the feature's own Variant enum, and it is the only order that is a function of the source rather than of a collection's iteration. Alphabetical or hash order makes the refusal disagree with the source the operator is about to edit, and with the wording the compiler already uses for the same mistake.
+                            HOW: carry the declared values as an ordered list taken from the enum's declaration order and render them in that order."""
                             .formatted(expected.get(index), expected.get(index - 1), expected, message))
                     .isGreaterThan(positions.get(index - 1));
         }
@@ -391,16 +325,10 @@ public class CrossModuleRefusalSteps {
     public void theRefusalTellsTheOperatorToRemoveOneContributionOrRename() {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not tell the operator what to do about the \
-                        competing claims. It said:
+                        WHAT: the refusal does not tell the operator what to do about the competing claims. It said:
                         %s
-                        WHY: a refusal that states only what went wrong leaves the operator \
-                        to infer the remedy; for competing claims the remedy is a choice \
-                        between two actions and the message must say so.
-                        HOW: state both remedies -- remove one of the contributions, or give \
-                        one of them a distinct variant value. Each remedy must be a phrase \
-                        the operator can act on, not a bare verb: assert on \
-                        'remove one of the contributions' and 'a distinct variant value'."""
+                        WHY: a refusal that states only what went wrong leaves the operator to infer the remedy; for competing claims the remedy is a choice between two actions and the message must say so.
+                        HOW: state both remedies -- remove one of the contributions, or give one of them a distinct variant value. Each remedy must be a phrase the operator can act on, not a bare verb: assert on 'remove one of the contributions' and 'a distinct variant value'."""
                         .formatted(refusalMessage()))
                 // Discriminating multi-word phrases: a single word such as "remove" or
                 // "distinct" matches incidental prose and would pass on a message that
@@ -413,17 +341,10 @@ public class CrossModuleRefusalSteps {
     public void theRefusalTellsTheOperatorToDeclareOrCorrect() {
         assertThat(refusalMessage())
                 .as("""
-                        WHAT: the refusal does not tell the operator what to do about the \
-                        undeclared value. It said:
+                        WHAT: the refusal does not tell the operator what to do about the undeclared value. It said:
                         %s
-                        WHY: the defect has two legitimate fixes -- the feature should have \
-                        declared the value, or the contribution named the wrong one -- and \
-                        only the operator knows which was intended.
-                        HOW: state both remedies -- add the value to the feature's Variant \
-                        enum, or correct the contribution. Each remedy must be a phrase the \
-                        operator can act on, not a bare verb: assert on \
-                        'add the value to the Variant enum' and \
-                        'correct the contribution'."""
+                        WHY: the defect has two legitimate fixes -- the feature should have declared the value, or the contribution named the wrong one -- and only the operator knows which was intended.
+                        HOW: state both remedies -- add the value to the feature's Variant enum, or correct the contribution. Each remedy must be a phrase the operator can act on, not a bare verb: assert on 'add the value to the Variant enum' and 'correct the contribution'."""
                         .formatted(refusalMessage()))
                 // Discriminating multi-word phrases: "add" and "correct" occur in ordinary
                 // prose and in words such as "address", so neither discriminates a stated
@@ -445,38 +366,25 @@ public class CrossModuleRefusalSteps {
         // of the first empty and go unseen.
         assertThat(refusals)
                 .as("""
-                        WHAT: this scenario's startup raised %d refusal(s), not the single \
-                        one the promise names. It raised:
+                        WHAT: this scenario's startup raised %d refusal(s), not the single one the promise names. It raised:
                         %s
-                        WHY: the promise is ONE refusal per startup carrying every assembled \
-                        problem. More than one means the catalog stops at the first problem \
-                        class it meets, so the operator pays one startup cycle per defect; \
-                        none means the classpath was admitted.
-                        HOW: collect every admission problem in a single fold over the merged \
-                        catalog and raise exactly one FlagZenException from it."""
+                        WHY: the promise is ONE refusal per startup carrying every assembled problem. More than one means the catalog stops at the first problem class it meets, so the operator pays one startup cycle per defect; none means the classpath was admitted.
+                        HOW: collect every admission problem in a single fold over the merged catalog and raise exactly one FlagZenException from it."""
                         .formatted(refusals.size(), refusals))
                 .hasSize(1);
         assertThat(caughtException.getSuppressed())
                 .as("""
-                        WHAT: startup raised more than one refusal (%d suppressed alongside \
-                        the first).
-                        WHY: the promise is ONE refusal listing every problem, so the \
-                        operator fixes an assembled classpath in one pass instead of \
-                        restarting once per defect.
-                        HOW: collect the admission problems in a single fold and raise one \
-                        FlagZenException listing them."""
+                        WHAT: startup raised more than one refusal (%d suppressed alongside the first).
+                        WHY: the promise is ONE refusal listing every problem, so the operator fixes an assembled classpath in one pass instead of restarting once per defect.
+                        HOW: collect the admission problems in a single fold and raise one FlagZenException listing them."""
                         .formatted(caughtException.getSuppressed().length))
                 .isEmpty();
         assertThat(numberedProblemCount())
                 .as("""
-                        WHAT: the single refusal lists %d numbered problems, not the %d this \
-                        scenario assembled. It said:
+                        WHAT: the single refusal lists %d numbered problems, not the %d this scenario assembled. It said:
                         %s
-                        WHY: reporting the first problem and stopping hands the operator one \
-                        startup cycle per defect and hides how many remain; reporting more \
-                        than were constructed means a problem was counted twice.
-                        HOW: number each independent admission problem in the one refusal, \
-                        ordered by feature type, then variant value, then kind."""
+                        WHY: reporting the first problem and stopping hands the operator one startup cycle per defect and hides how many remain; reporting more than were constructed means a problem was counted twice.
+                        HOW: number each independent admission problem in the one refusal, ordered by feature type, then variant value, then kind."""
                         .formatted(numberedProblemCount(), problemCount, refusalMessage()))
                 .isEqualTo(problemCount);
     }
@@ -486,51 +394,30 @@ public class CrossModuleRefusalSteps {
         List<String> entries = problemEntries();
         assertThat(entries)
                 .as("""
-                        WHAT: the refusal lists %d numbered problem entries, so there is no \
-                        entry at position %d. It said:
+                        WHAT: the refusal lists %d numbered problem entries, so there is no entry at position %d. It said:
                         %s
-                        WHY: the reported order is itself part of the promise -- without a \
-                        numbered entry at this position there is nothing whose order can be \
-                        read.
-                        HOW: render each admission problem as its own numbered entry, one per \
-                        line, ordered by feature type name, then variant value, then problem \
-                        kind."""
+                        WHY: the reported order is itself part of the promise -- without a numbered entry at this position there is nothing whose order can be read.
+                        HOW: render each admission problem as its own numbered entry, one per line, ordered by feature type name, then variant value, then problem kind."""
                         .formatted(entries.size(), position, refusalMessage()))
                 .hasSizeGreaterThanOrEqualTo(position);
         String entry = entries.get(position - 1);
         assertThat(entry)
                 .as("""
-                        WHAT: numbered problem %d is not the problem for variant value '%s'. \
-                        That position reads:
+                        WHAT: numbered problem %d is not the problem for variant value '%s'. That position reads:
                         %s
                         The whole refusal said:
                         %s
-                        WHY: with both problems belonging to one feature type, the order is \
-                        decided by variant value, so '%s' must occupy this position. An order \
-                        that instead follows the fold's iteration or the classpath makes the \
-                        same two defects produce different refusals in different \
-                        environments, and the message stops being a fixed, searchable \
-                        diagnostic.
-                        HOW: sort the collected problems by feature type name, then variant \
-                        value, then problem kind before numbering them."""
+                        WHY: with both problems belonging to one feature type, the order is decided by variant value, so '%s' must occupy this position. An order that instead follows the fold's iteration or the classpath makes the same two defects produce different refusals in different environments, and the message stops being a fixed, searchable diagnostic.
+                        HOW: sort the collected problems by feature type name, then variant value, then problem kind before numbering them."""
                         .formatted(position, variantValue, entry, refusalMessage(), variantValue))
                 .contains(variantValue);
         for (String className : splitValues(classNames)) {
             assertThat(entry)
                     .as("""
-                            WHAT: numbered problem %d, the problem for variant value '%s', \
-                            does not name the contributing class %s. That position reads:
+                            WHAT: numbered problem %d, the problem for variant value '%s', does not name the contributing class %s. That position reads:
                             %s
-                            WHY: the class names are what locate this problem's defect; if \
-                            they sit in a different entry than the value they dispute, the \
-                            operator reads one problem's remedy against another problem's \
-                            classes. Naming them here is also the discriminator that the \
-                            entry at this position really is this problem, rather than one \
-                            that merely mentions the value while reporting the feature's \
-                            declared values.
-                            HOW: render each problem as a self-contained entry carrying its \
-                            own variant value, its own contributing class names sorted, and \
-                            its own remedy."""
+                            WHY: the class names are what locate this problem's defect; if they sit in a different entry than the value they dispute, the operator reads one problem's remedy against another problem's classes. Naming them here is also the discriminator that the entry at this position really is this problem, rather than one that merely mentions the value while reporting the feature's declared values.
+                            HOW: render each problem as a self-contained entry carrying its own variant value, its own contributing class names sorted, and its own remedy."""
                             .formatted(position, variantValue, className, entry))
                     .contains(className);
         }
@@ -540,22 +427,16 @@ public class CrossModuleRefusalSteps {
     public void startupCompletesAndHandsTheApplicationADispatcher() {
         assertThat(caughtException)
                 .as("""
-                        WHAT: startup was refused for a classpath that carries no admission \
-                        problem: %s
-                        WHY: admission must refuse exactly the ambiguous and undeclared \
-                        claims. A rule that also refuses a well-assembled classpath would \
-                        break every module that contributes a variant correctly.
-                        HOW: raise the refusal only for a value claimed by two differently \
-                        named classes, or for a contributed value the feature's declared \
-                        values exclude."""
+                        WHAT: startup was refused for a classpath that carries no admission problem: %s
+                        WHY: admission must refuse exactly the ambiguous and undeclared claims. A rule that also refuses a well-assembled classpath would break every module that contributes a variant correctly.
+                        HOW: raise the refusal only for a value claimed by two differently named classes, or for a contributed value the feature's declared values exclude."""
                         .formatted(caughtException == null ? "" : caughtException.getMessage()))
                 .isNull();
         assertThat(dispatcher)
                 .as("""
                         WHAT: startup returned no dispatcher for a well-assembled classpath.
                         WHY: the application cannot resolve a single feature without it.
-                        HOW: return the constructed dispatcher when admission finds no \
-                        problem.""")
+                        HOW: return the constructed dispatcher when admission finds no problem.""")
                 .isNotNull();
     }
 
@@ -576,14 +457,9 @@ public class CrossModuleRefusalSteps {
         // "no refusal here" exactly as well as a correct one.
         assertThat(callResult)
                 .as("""
-                        WHAT: the admitted contribution %s did not handle the call for flag \
-                        value '%s'; the dispatch produced '%s'.
-                        WHY: this observation is what distinguishes "admission looked at this \
-                        classpath and found it sound" from "admission never read it at all". \
-                        Both leave the other scenarios silent, and only one of them is \
-                        correct.
-                        HOW: admit a sound contribution into the feature's merged variant map \
-                        unchanged; the admission rule adds refusals and removes no variant."""
+                        WHAT: the admitted contribution %s did not handle the call for flag value '%s'; the dispatch produced '%s'.
+                        WHY: this observation is what distinguishes "admission looked at this classpath and found it sound" from "admission never read it at all". Both leave the other scenarios silent, and only one of them is correct.
+                        HOW: admit a sound contribution into the feature's merged variant map unchanged; the admission rule adds refusals and removes no variant."""
                         .formatted(variantClass, flagValue, callResult))
                 .isEqualTo(variantClass);
     }
@@ -644,8 +520,7 @@ public class CrossModuleRefusalSteps {
         assertThat(caughtException)
                 .as("""
                         WHAT: no refusal was raised, so there is no message to inspect.
-                        WHY: this step reads the refusal the preceding Then established; \
-                        reaching it with none means startup admitted the classpath.
+                        WHY: this step reads the refusal the preceding Then established; reaching it with none means startup admitted the classpath.
                         HOW: raise the admission refusal from the catalog at startup.""")
                 .isNotNull();
         return caughtException.getMessage();

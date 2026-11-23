@@ -118,9 +118,7 @@ public class CrossModuleDeclarationSteps {
         assertThat(compileDeclaredValues)
                 .as("""
                         WHAT: this scenario names no declared variant value for feature %s.
-                        WHY: the behaviour under test is about the declared values a \
-                        compilation cannot see an implementation for; with none declared \
-                        there is nothing for the compiler to defer.
+                        WHY: the behaviour under test is about the declared values a compilation cannot see an implementation for; with none declared there is nothing for the compiler to defer.
                         HOW: name at least one variant value in the Given."""
                         .formatted(name))
                 .isNotEmpty();
@@ -133,13 +131,9 @@ public class CrossModuleDeclarationSteps {
         // feature whose implementations live in modules this compilation cannot see.
         assertThat(declaredOnInterface || declaredByBuild)
                 .as("""
-                        WHAT: a declaration channel was already chosen before this step \
-                        established that the compilation implements nothing.
-                        WHY: the steps would then read in an order where the stimulus is \
-                        assembled after it is declared, and a later reader could not tell \
-                        which fact the scenario is actually varying.
-                        HOW: keep this step before the step that declares the feature \
-                        cross-module.""")
+                        WHAT: a declaration channel was already chosen before this step established that the compilation implements nothing.
+                        WHY: the steps would then read in an order where the stimulus is assembled after it is declared, and a later reader could not tell which fact the scenario is actually varying.
+                        HOW: keep this step before the step that declares the feature cross-module.""")
                 .isFalse();
     }
 
@@ -166,20 +160,10 @@ public class CrossModuleDeclarationSteps {
     public void theModuleCompiles() {
         assertThat(compilation.status())
                 .as("""
-                        WHAT: the module that publishes REQUIRED feature '%s' was refused by \
-                        the compiler even though it declares that its variants arrive from \
-                        other modules. javac said:
+                        WHAT: the module that publishes REQUIRED feature '%s' was refused by the compiler even though it declares that its variants arrive from other modules. javac said:
                         %s
-                        WHY: a REQUIRED feature promises that every declared value has an \
-                        implementation. While the implementations are compiled elsewhere, \
-                        the feature's own compilation can no longer see them, so holding the \
-                        author to a proof they cannot produce makes the whole cross-module \
-                        arrangement uncompilable -- the declared values are not missing, \
-                        they are simply not here.
-                        HOW: read the declaration (either '%s' on the @Feature interface or \
-                        the project-wide '%s') and, for a feature that carries it, downgrade \
-                        the REQUIRED coverage ERROR to a warning instead of refusing the \
-                        compilation.
+                        WHY: a REQUIRED feature promises that every declared value has an implementation. While the implementations are compiled elsewhere, the feature's own compilation can no longer see them, so holding the author to a proof they cannot produce makes the whole cross-module arrangement uncompilable -- the declared values are not missing, they are simply not here.
+                        HOW: read the declaration (either '%s' on the @Feature interface or the project-wide '%s') and, for a feature that carries it, downgrade the REQUIRED coverage ERROR to a warning instead of refusing the compilation.
                         """
                         .formatted(compileFlagKey, renderDiagnostics(), DECLARATION_KEY,
                                 DECLARATION_OPTION))
@@ -192,29 +176,17 @@ public class CrossModuleDeclarationSteps {
         assertThat(compilation.generatedSourceFile(metadataClass))
                 .as("""
                         WHAT: the compilation produced no %s. It generated: %s
-                        WHY: this is the discriminator between a downgrade that WARNS AND \
-                        CONTINUES and one that warns and then stops. Stopping leaves the \
-                        module with no metadata and no service registration at all, so the \
-                        feature is invisible to startup discovery -- the completeness check \
-                        this value defers to startup could never run, and the author would \
-                        have traded a loud compile error for a feature that silently does \
-                        not exist.
-                        HOW: emit the warning and fall through into code generation, exactly \
-                        as a complete feature does.
+                        WHY: this is the discriminator between a downgrade that WARNS AND CONTINUES and one that warns and then stops. Stopping leaves the module with no metadata and no service registration at all, so the feature is invisible to startup discovery -- the completeness check this value defers to startup could never run, and the author would have traded a loud compile error for a feature that silently does not exist.
+                        HOW: emit the warning and fall through into code generation, exactly as a complete feature does.
                         """
                         .formatted(metadataClass, generatedFileNames()))
                 .isPresent();
         assertThat(compilation.generatedFile(StandardLocation.CLASS_OUTPUT, "",
                         "META-INF/services/com.flagzen.spi.FeatureMetadata"))
                 .as("""
-                        WHAT: the compilation registered no FeatureMetadata service entry. \
-                        It generated: %s
-                        WHY: generated metadata that no service file names is never \
-                        discovered at startup, so the feature would be as absent at runtime \
-                        as if nothing had been generated.
-                        HOW: register the generated metadata in \
-                        META-INF/services/com.flagzen.spi.FeatureMetadata, as for any other \
-                        feature.
+                        WHAT: the compilation registered no FeatureMetadata service entry. It generated: %s
+                        WHY: generated metadata that no service file names is never discovered at startup, so the feature would be as absent at runtime as if nothing had been generated.
+                        HOW: register the generated metadata in META-INF/services/com.flagzen.spi.FeatureMetadata, as for any other feature.
                         """
                         .formatted(generatedFileNames()))
                 .isPresent();
@@ -229,60 +201,36 @@ public class CrossModuleDeclarationSteps {
                 .toList();
         assertThat(deferrals)
                 .as("""
-                        WHAT: the compilation of REQUIRED feature '%s' produced no warning \
-                        naming that flag key and its REQUIRED fallback. javac said:
+                        WHAT: the compilation of REQUIRED feature '%s' produced no warning naming that flag key and its REQUIRED fallback. javac said:
                         %s
-                        WHY: silence here is the one outcome worse than either the error or \
-                        the warning. REQUIRED is a promise of totality, and the author has \
-                        just been allowed to compile without proving it; they must learn \
-                        that the promise now rests on a startup check, not on javac. A \
-                        suppression key that quietly removed the guarantee would let them \
-                        suppress noise and lose something they never agreed to give up.
-                        HOW: for a feature that declares itself cross-module, print one \
-                        WARNING naming the flag key, its REQUIRED fallback, the declared \
-                        values with no implementation here, and the deferral of the check to \
-                        startup.
+                        WHY: silence here is the one outcome worse than either the error or the warning. REQUIRED is a promise of totality, and the author has just been allowed to compile without proving it; they must learn that the promise now rests on a startup check, not on javac. A suppression key that quietly removed the guarantee would let them suppress noise and lose something they never agreed to give up.
+                        HOW: for a feature that declares itself cross-module, print one WARNING naming the flag key, its REQUIRED fallback, the declared values with no implementation here, and the deferral of the check to startup.
                         """
                         .formatted(flagKey, renderDiagnostics()))
                 .hasSize(1);
         String deferral = deferrals.get(0);
         assertThat(deferral)
                 .as("""
-                        WHAT: the deferral warning for '%s' does not name every declared \
-                        value left unimplemented (%s). It said:
+                        WHAT: the deferral warning for '%s' does not name every declared value left unimplemented (%s). It said:
                         %s
-                        WHY: these are exactly the values whose implementations the author \
-                        now has to place in some other module. A warning that says the \
-                        feature is incomplete without saying which values are missing tells \
-                        them a gap exists without telling them what to write.
-                        HOW: name each declared value with no implementation in this \
-                        compilation.
+                        WHY: these are exactly the values whose implementations the author now has to place in some other module. A warning that says the feature is incomplete without saying which values are missing tells them a gap exists without telling them what to write.
+                        HOW: name each declared value with no implementation in this compilation.
                         """
                         .formatted(flagKey, owed, deferral))
                 .contains(owed);
         assertThat(deferral)
                 .as("""
-                        WHAT: the deferral warning for '%s' does not say that the coverage \
-                        check moved to startup. It said:
+                        WHAT: the deferral warning for '%s' does not say that the coverage check moved to startup. It said:
                         %s
-                        WHY: WHAT and WHY without HOW leaves the author reading a warning \
-                        about a REQUIRED feature that compiled anyway, with no way to tell \
-                        whether the guarantee still exists. It does -- it is now checked \
-                        when the application starts -- and that is the single fact this \
-                        warning exists to carry.
-                        HOW: state the deferral in a phrase the author can act on, such as \
-                        'checked at startup' or 'when the application starts'; a bare word \
-                        such as 'startup' alone is not asserted here, but neither is silence \
-                        accepted.
+                        WHY: WHAT and WHY without HOW leaves the author reading a warning about a REQUIRED feature that compiled anyway, with no way to tell whether the guarantee still exists. It does -- it is now checked when the application starts -- and that is the single fact this warning exists to carry.
+                        HOW: state the deferral in a phrase the author can act on, such as 'checked at startup' or 'when the application starts'; a bare word such as 'startup' alone is not asserted here, but neither is silence accepted.
                         """
                         .formatted(flagKey, deferral))
                 .containsPattern("(?i)at startup|when the application starts");
         assertThat(messagesOf(compilation.errors()))
                 .as("""
                         WHAT: the compilation also reported errors: %s
-                        WHY: the downgrade replaces the REQUIRED coverage error; an error \
-                        alongside the warning means the author still cannot build, and the \
-                        warning is then decoration on a refusal.
+                        WHY: the downgrade replaces the REQUIRED coverage error; an error alongside the warning means the author still cannot build, and the warning is then decoration on a refusal.
                         HOW: report the deferral as a WARNING only.
                         """
                         .formatted(messagesOf(compilation.errors())))
@@ -293,20 +241,10 @@ public class CrossModuleDeclarationSteps {
     public void theCompilerDoesNotWarnAboutUnusedVariants() {
         assertThat(messagesOf(compilation.warnings()))
                 .as("""
-                        WHAT: the compilation of declared cross-module feature '%s' still \
-                        reported the '%s' warning for a declared value with no implementation \
-                        here. javac said:
+                        WHAT: the compilation of declared cross-module feature '%s' still reported the '%s' warning for a declared value with no implementation here. javac said:
                         %s
-                        WHY: that warning tells the author a declared value is implemented by \
-                        nobody and is probably dead. For a feature that has just declared that \
-                        its implementations arrive from other modules, it reports the normal \
-                        arrangement as a mistake -- once per declared value, in the one \
-                        compilation that can never see them. Noise of that kind is what makes \
-                        an author suppress warnings wholesale and lose the deferral warning \
-                        along with it.
-                        HOW: for a feature carrying the cross-module declaration, suppress the \
-                        '%s' warning; keep its ADR-029 severity and wording unchanged for \
-                        every other feature.
+                        WHY: that warning tells the author a declared value is implemented by nobody and is probably dead. For a feature that has just declared that its implementations arrive from other modules, it reports the normal arrangement as a mistake -- once per declared value, in the one compilation that can never see them. Noise of that kind is what makes an author suppress warnings wholesale and lose the deferral warning along with it.
+                        HOW: for a feature carrying the cross-module declaration, suppress the '%s' warning; keep its ADR-029 severity and wording unchanged for every other feature.
                         """
                         .formatted(compileFlagKey, UNUSED_VARIANT_KEY, renderDiagnostics(),
                                 UNUSED_VARIANT_KEY))
@@ -326,18 +264,10 @@ public class CrossModuleDeclarationSteps {
         List<String> errors = messagesOf(mixed.errors());
         assertThat(mixed.status())
                 .as("""
-                        WHAT: a compilation containing BOTH declared cross-module feature '%s' \
-                        and a second REQUIRED feature '%s' that declares nothing succeeded. \
-                        javac said:
+                        WHAT: a compilation containing BOTH declared cross-module feature '%s' and a second REQUIRED feature '%s' that declares nothing succeeded. javac said:
                         %s
-                        WHY: the declaration is made per FEATURE, on the interface that owns \
-                        the promise. A reading that applies it to the whole compilation lets \
-                        one author's declaration silently remove another feature's \
-                        compile-time totality -- the sibling in the same module never said its \
-                        variants live elsewhere, and its REQUIRED promise is still provable \
-                        right here.
-                        HOW: read '%s' off the @Feature interface being validated, never off \
-                        the compilation or the round.
+                        WHY: the declaration is made per FEATURE, on the interface that owns the promise. A reading that applies it to the whole compilation lets one author's declaration silently remove another feature's compile-time totality -- the sibling in the same module never said its variants live elsewhere, and its REQUIRED promise is still provable right here.
+                        HOW: read '%s' off the @Feature interface being validated, never off the compilation or the round.
                         """
                         .formatted(compileFlagKey, secondKey, renderDiagnostics(mixed),
                                 DECLARATION_KEY))
@@ -345,29 +275,20 @@ public class CrossModuleDeclarationSteps {
         for (String value : splitValues(values)) {
             assertThat(errors)
                     .as("""
-                            WHAT: the refusal of undeclared feature '%s' does not name its \
-                            uncovered value '%s'. javac said:
+                            WHAT: the refusal of undeclared feature '%s' does not name its uncovered value '%s'. javac said:
                             %s
-                            WHY: the sibling's error must be exactly today's REQUIRED coverage \
-                            error, value by value; a refusal that lost that detail is an \
-                            unagreed change riding along with this one.
-                            HOW: leave the undeclared feature's coverage error untouched when \
-                            another feature in the same compilation carries the declaration.
+                            WHY: the sibling's error must be exactly today's REQUIRED coverage error, value by value; a refusal that lost that detail is an unagreed change riding along with this one.
+                            HOW: leave the undeclared feature's coverage error untouched when another feature in the same compilation carries the declaration.
                             """
                             .formatted(secondKey, value, renderDiagnostics(mixed)))
                     .anyMatch(message -> message.contains(value));
         }
         assertThat(errors)
                 .as("""
-                        WHAT: this compilation also reported an ERROR naming the DECLARED \
-                        feature '%s'. javac said:
+                        WHAT: this compilation also reported an ERROR naming the DECLARED feature '%s'. javac said:
                         %s
-                        WHY: the declared feature's own coverage error is the thing this value \
-                        removes. Sharing a compilation with an undeclared sibling must not \
-                        bring it back, or a cross-module module becomes uncompilable again as \
-                        soon as any neighbour is incomplete.
-                        HOW: decide the severity per feature, from that feature's own \
-                        declaration.
+                        WHY: the declared feature's own coverage error is the thing this value removes. Sharing a compilation with an undeclared sibling must not bring it back, or a cross-module module becomes uncompilable again as soon as any neighbour is incomplete.
+                        HOW: decide the severity per feature, from that feature's own declaration.
                         """
                         .formatted(compileFlagKey, renderDiagnostics(mixed)))
                 .noneMatch(message -> message.contains(compileFlagKey));
@@ -381,33 +302,20 @@ public class CrossModuleDeclarationSteps {
         Compilation undeclared = compileFeatureModule(false, false);
         assertThat(undeclared.status())
                 .as("""
-                        WHAT: a REQUIRED feature that declares NOTHING about cross-module \
-                        variants compiled even though this compilation implements none of \
-                        its declared values. javac said:
+                        WHAT: a REQUIRED feature that declares NOTHING about cross-module variants compiled even though this compilation implements none of its declared values. javac said:
                         %s
-                        WHY: this is the discriminator between a declaration that is read and \
-                        a downgrade that fires for everyone. An author who never said their \
-                        variants live elsewhere still gets compile-time totality from \
-                        REQUIRED -- it is the strongest guarantee this library offers, and \
-                        losing it silently is exactly what the dedicated declaration key \
-                        exists to prevent.
-                        HOW: downgrade the error only for a feature that carries the \
-                        declaration, through '%s' or the project-wide '%s'.
+                        WHY: this is the discriminator between a declaration that is read and a downgrade that fires for everyone. An author who never said their variants live elsewhere still gets compile-time totality from REQUIRED -- it is the strongest guarantee this library offers, and losing it silently is exactly what the dedicated declaration key exists to prevent.
+                        HOW: downgrade the error only for a feature that carries the declaration, through '%s' or the project-wide '%s'.
                         """
                         .formatted(renderDiagnostics(undeclared), DECLARATION_KEY, DECLARATION_OPTION))
                 .isEqualTo(Compilation.Status.FAILURE);
         for (String value : splitValues(values)) {
             assertThat(messagesOf(undeclared.errors()))
                     .as("""
-                            WHAT: the refusal of the undeclared feature does not name the \
-                            uncovered value '%s'. javac said:
+                            WHAT: the refusal of the undeclared feature does not name the uncovered value '%s'. javac said:
                             %s
-                            WHY: today's error names each uncovered declared value, and this \
-                            value changes only the DECLARED case. An undeclared feature whose \
-                            refusal lost that detail is an unagreed behaviour change riding \
-                            along with this one.
-                            HOW: leave the undeclared REQUIRED coverage error exactly as it \
-                            is.
+                            WHY: today's error names each uncovered declared value, and this value changes only the DECLARED case. An undeclared feature whose refusal lost that detail is an unagreed behaviour change riding along with this one.
+                            HOW: leave the undeclared REQUIRED coverage error exactly as it is.
                             """
                             .formatted(value, renderDiagnostics(undeclared)))
                     .anyMatch(message -> message.contains(value));
@@ -418,15 +326,10 @@ public class CrossModuleDeclarationSteps {
     public void theCompilerDoesNotReportTheOptionAsUnrecognised() {
         assertThat(messagesOf(compilation.diagnostics()))
                 .as("""
-                        WHAT: javac reported the build-wide declaration '%s' as an option no \
-                        processor recognises. It said:
+                        WHAT: javac reported the build-wide declaration '%s' as an option no processor recognises. It said:
                         %s
-                        WHY: an option nothing claims is an option nothing reads. The warning \
-                        is javac telling the build that this declaration had no effect, and \
-                        a build that is cross-module throughout would be configuring \
-                        something nobody listens to.
-                        HOW: declare the option name on the processor's supported options, so \
-                        the processor is its reader.
+                        WHY: an option nothing claims is an option nothing reads. The warning is javac telling the build that this declaration had no effect, and a build that is cross-module throughout would be configuring something nobody listens to.
+                        HOW: declare the option name on the processor's supported options, so the processor is its reader.
                         """
                         .formatted(DECLARATION_OPTION, renderDiagnostics()))
                 .noneMatch(message -> message.contains(UNRECOGNISED_OPTION_PHRASE));
@@ -450,11 +353,8 @@ public class CrossModuleDeclarationSteps {
         List<String> declared = declaredByKey.get(flagKey);
         assertThat(declared)
                 .as("""
-                        WHAT: '%s' is not among the declared values of '%s' (%s), so this \
-                        Given leaves nothing unimplemented.
-                        WHY: the admission this scenario observes is only meaningful while a \
-                        declared value genuinely has no @Variant anywhere; without one, \
-                        startup would have nothing to decide about.
+                        WHAT: '%s' is not among the declared values of '%s' (%s), so this Given leaves nothing unimplemented.
+                        WHY: the admission this scenario observes is only meaningful while a declared value genuinely has no @Variant anywhere; without one, startup would have nothing to decide about.
                         HOW: name a declared value no module implements."""
                         .formatted(uncoveredValue, flagKey, declared))
                 .contains(uncoveredValue);
@@ -471,9 +371,7 @@ public class CrossModuleDeclarationSteps {
         assertThat(declared)
                 .as("""
                         WHAT: '%s' is not among the values '%s' declares (%s).
-                        WHY: a contributed value outside the declared set is refused at \
-                        startup by the admission rule, so this scenario would observe that \
-                        refusal instead of the completeness rule it is about.
+                        WHY: a contributed value outside the declared set is refused at startup by the admission rule, so this scenario would observe that refusal instead of the completeness rule it is about.
                         HOW: contribute a value the feature declares."""
                         .formatted(value, flagKey, declared))
                 .contains(value);
@@ -512,29 +410,17 @@ public class CrossModuleDeclarationSteps {
     public void startupIsRefusedBeforeAnyProxyIsHandedOut() {
         assertThat(startupFailure)
                 .as("""
-                        WHAT: startup completed for a REQUIRED feature that declared itself \
-                        cross-module and whose declared value no module on the assembled \
-                        classpath implements.
-                        WHY: REQUIRED is a promise that every declared value can be served. \
-                        Compiling that feature was allowed only because the proof moved to \
-                        startup -- so if startup does not make it, the promise has been \
-                        dropped entirely, and the operator meets it instead as a dispatch \
-                        that fails for whoever first sets that flag value in production.
-                        HOW: after merging contributions, raise FlagZenException from the \
-                        catalog build when a feature's fallback is REQUIRED, it declared \
-                        itself cross-module, no default variant survives the merge, and a \
-                        declared value has no implementation.
+                        WHAT: startup completed for a REQUIRED feature that declared itself cross-module and whose declared value no module on the assembled classpath implements.
+                        WHY: REQUIRED is a promise that every declared value can be served. Compiling that feature was allowed only because the proof moved to startup -- so if startup does not make it, the promise has been dropped entirely, and the operator meets it instead as a dispatch that fails for whoever first sets that flag value in production.
+                        HOW: after merging contributions, raise FlagZenException from the catalog build when a feature's fallback is REQUIRED, it declared itself cross-module, no default variant survives the merge, and a declared value has no implementation.
                         """)
                 .isNotNull()
                 .isInstanceOf(FlagZenException.class);
         assertThat(dispatcher)
                 .as("""
                         WHAT: startup both refused and handed back a dispatcher.
-                        WHY: the refusal is meant to arrive before anything can be resolved. \
-                        A dispatcher that exists after a refusal would let the application \
-                        serve traffic from a catalog that was judged unusable.
-                        HOW: let the FlagZenException propagate out of the dispatcher \
-                        construction, before any proxy is built.
+                        WHY: the refusal is meant to arrive before anything can be resolved. A dispatcher that exists after a refusal would let the application serve traffic from a catalog that was judged unusable.
+                        HOW: let the FlagZenException propagate out of the dispatcher construction, before any proxy is built.
                         """)
                 .isNull();
     }
@@ -544,15 +430,10 @@ public class CrossModuleDeclarationSteps {
         String qualifiedFeature = API_PACKAGE + "." + featureNameFor(flagKey);
         assertThat(refusal())
                 .as("""
-                        WHAT: the refusal does not name both flag key '%s' and its feature \
-                        interface %s. It said:
+                        WHAT: the refusal does not name both flag key '%s' and its feature interface %s. It said:
                         %s
-                        WHY: the operator fixes this by editing a type, not a flag key; a \
-                        refusal that names only the key leaves them searching a classpath of \
-                        many modules for which interface declares it. A refusal that names \
-                        neither is a stopped application with no address.
-                        HOW: name the flag key and the feature's fully qualified interface \
-                        name in the message.
+                        WHY: the operator fixes this by editing a type, not a flag key; a refusal that names only the key leaves them searching a classpath of many modules for which interface declares it. A refusal that names neither is a stopped application with no address.
+                        HOW: name the flag key and the feature's fully qualified interface name in the message.
                         """
                         .formatted(flagKey, qualifiedFeature, refusal()))
                 .contains(flagKey)
@@ -567,13 +448,9 @@ public class CrossModuleDeclarationSteps {
         String gapSection = gapSection();
         assertThat(gapSection)
                 .as("""
-                        WHAT: the refusal does not name every declared value left \
-                        unimplemented (%s). Before '%s' it said:
+                        WHAT: the refusal does not name every declared value left unimplemented (%s). Before '%s' it said:
                         %s
-                        WHY: these are exactly the values that make the REQUIRED promise \
-                        unkeepable, and the whole list is the work the operator has to close. \
-                        A refusal naming one of two leaves them fixing half the problem and \
-                        meeting the same stopped startup again.
+                        WHY: these are exactly the values that make the REQUIRED promise unkeepable, and the whole list is the work the operator has to close. A refusal naming one of two leaves them fixing half the problem and meeting the same stopped startup again.
                         HOW: name each declared value absent from the merged variant map.
                         """
                         .formatted(missing, IMPLEMENTED_MARKER, gapSection))
@@ -584,28 +461,18 @@ public class CrossModuleDeclarationSteps {
     public void theRefusalListsThoseValuesInDeclarationOrder() {
         assertThat(expectedMissing)
                 .as("""
-                        WHAT: no expected missing values were established, so there is no \
-                        sequence whose order can be read.
+                        WHAT: no expected missing values were established, so there is no sequence whose order can be read.
                         WHY: this step reads the list the preceding Then named.
-                        HOW: precede this step with the step naming the unimplemented \
-                        values.""")
+                        HOW: precede this step with the step naming the unimplemented values.""")
                 .hasSizeGreaterThan(1);
         String gapSection = gapSection();
         for (int index = 1; index < expectedMissing.size(); index++) {
             assertThat(gapSection.indexOf(expectedMissing.get(index)))
                     .as("""
-                            WHAT: the refusal lists the unimplemented values out of the \
-                            feature's declaration order: '%s' is expected to follow '%s'. \
-                            Expected sequence %s. Before '%s' it said:
+                            WHAT: the refusal lists the unimplemented values out of the feature's declaration order: '%s' is expected to follow '%s'. Expected sequence %s. Before '%s' it said:
                             %s
-                            WHY: declaration order is the order the operator reads in the \
-                            feature's own Variant enum, and the only order that is a function \
-                            of the source rather than of a map's iteration or of classpath \
-                            order. This feature declares its values in an order alphabetical \
-                            sorting does NOT reproduce, so a sorted or hash-ordered render \
-                            fails here and the claim is genuinely falsifiable.
-                            HOW: carry the declared values as the ordered list the metadata \
-                            reports and filter it, preserving that order.
+                            WHY: declaration order is the order the operator reads in the feature's own Variant enum, and the only order that is a function of the source rather than of a map's iteration or of classpath order. This feature declares its values in an order alphabetical sorting does NOT reproduce, so a sorted or hash-ordered render fails here and the claim is genuinely falsifiable.
+                            HOW: carry the declared values as the ordered list the metadata reports and filter it, preserving that order.
                             """
                             .formatted(expectedMissing.get(index), expectedMissing.get(index - 1),
                                     expectedMissing, IMPLEMENTED_MARKER, gapSection))
@@ -619,15 +486,8 @@ public class CrossModuleDeclarationSteps {
                 .as("""
                         WHAT: the refusal does not state '%s'. It said:
                         %s
-                        WHY: this is the discriminator between a refusal computed from the \
-                        ASSEMBLED catalog and one computed from the feature's own metadata. \
-                        A cross-module feature's own generated variant map is empty -- every \
-                        implementation arrives from another module -- so a refusal that read \
-                        the raw metadata would name every declared value missing and find \
-                        nothing implemented. It would refuse exactly the arrangement this \
-                        whole feature exists to support.
-                        HOW: judge completeness after the contributions are merged, and \
-                        render the merged map's declared keys behind '%s'.
+                        WHY: this is the discriminator between a refusal computed from the ASSEMBLED catalog and one computed from the feature's own metadata. A cross-module feature's own generated variant map is empty -- every implementation arrives from another module -- so a refusal that read the raw metadata would name every declared value missing and find nothing implemented. It would refuse exactly the arrangement this whole feature exists to support.
+                        HOW: judge completeness after the contributions are merged, and render the merged map's declared keys behind '%s'.
                         """
                         .formatted(implementedClause, refusal(), IMPLEMENTED_MARKER))
                 .contains(implementedClause);
@@ -638,11 +498,8 @@ public class CrossModuleDeclarationSteps {
         List<String> declared = declaredByKey.get(flagKey);
         assertThat(declared)
                 .as("""
-                        WHAT: feature '%s' declares %s, not the %d values this step counts \
-                        against.
-                        WHY: the declared values are the population the refusal partitions; \
-                        a different population makes the conservation law below mean \
-                        something else.
+                        WHAT: feature '%s' declares %s, not the %d values this step counts against.
+                        WHY: the declared values are the population the refusal partitions; a different population makes the conservation law below mean something else.
                         HOW: name the declared count this scenario set up."""
                         .formatted(flagKey, declared, declaredCount))
                 .hasSize(declaredCount);
@@ -666,27 +523,19 @@ public class CrossModuleDeclarationSteps {
         // is the exact defect this conservation law catches.
         assertThat(named)
                 .as("""
-                        WHAT: the refusal accounts for %s, not for all %d values '%s' \
-                        declares (%s). It said:
+                        WHAT: the refusal accounts for %s, not for all %d values '%s' declares (%s). It said:
                         %s
-                        WHY: the declared values are the whole the refusal partitions into \
-                        "missing" and "implemented". A value in neither half has vanished \
-                        from the operator's view at the very moment the application stopped \
-                        for it.
-                        HOW: partition the full declared list, so every declared value lands \
-                        in exactly one half of the message.
+                        WHY: the declared values are the whole the refusal partitions into "missing" and "implemented". A value in neither half has vanished from the operator's view at the very moment the application stopped for it.
+                        HOW: partition the full declared list, so every declared value lands in exactly one half of the message.
                         """
                         .formatted(named, declaredCount, flagKey, declared, message))
                 .containsExactlyInAnyOrderElementsOf(declared);
         assertThat(inBoth)
                 .as("""
-                        WHAT: the refusal names %s as BOTH unimplemented and implemented. It \
-                        said:
+                        WHAT: the refusal names %s as BOTH unimplemented and implemented. It said:
                         %s
-                        WHY: the two halves are meant to be disjoint; a value in both tells \
-                        the operator opposite things about the same value in one sentence.
-                        HOW: derive the missing half as the declared values minus the merged \
-                        map's keys, and the implemented half as their complement.
+                        WHY: the two halves are meant to be disjoint; a value in both tells the operator opposite things about the same value in one sentence.
+                        HOW: derive the missing half as the declared values minus the merged map's keys, and the implemented half as their complement.
                         """
                         .formatted(inBoth, message))
                 .isEmpty();
@@ -696,18 +545,10 @@ public class CrossModuleDeclarationSteps {
     public void theRefusalTellsTheOperatorHowToCloseTheGap() {
         assertThat(refusal())
                 .as("""
-                        WHAT: the refusal does not tell the operator what to do about the \
-                        gap. It said:
+                        WHAT: the refusal does not tell the operator what to do about the gap. It said:
                         %s
-                        WHY: this refusal stops the application. A message that states only \
-                        what is missing leaves the operator to infer the remedy, and here \
-                        there are three legitimate ones -- only they know which was intended.
-                        HOW: state all three remedies in phrases the operator can act on, \
-                        not bare verbs -- '@Variant in any module', '@DefaultVariant' and \
-                        'remove the value from the Variant enum' -- the same wording the \
-                        startup completeness warning already uses for the same rule. Single \
-                        common words such as 'add' or 'remove' match incidental prose and \
-                        would pass on a message that states no remedy at all.
+                        WHY: this refusal stops the application. A message that states only what is missing leaves the operator to infer the remedy, and here there are three legitimate ones -- only they know which was intended.
+                        HOW: state all three remedies in phrases the operator can act on, not bare verbs -- '@Variant in any module', '@DefaultVariant' and 'remove the value from the Variant enum' -- the same wording the startup completeness warning already uses for the same rule. Single common words such as 'add' or 'remove' match incidental prose and would pass on a message that states no remedy at all.
                         """
                         .formatted(refusal()))
                 .containsIgnoringCase("@Variant in any module")
@@ -719,17 +560,10 @@ public class CrossModuleDeclarationSteps {
     public void theRefusalSaysNothingAboutTheNonRequiredFeature(String flagKey) {
         assertThat(refusal())
                 .as("""
-                        WHAT: the refusal also names '%s', a feature with the identical gap \
-                        whose fallback is not REQUIRED. It said:
+                        WHAT: the refusal also names '%s', a feature with the identical gap whose fallback is not REQUIRED. It said:
                         %s
-                        WHY: this is the discriminator between a refusal that keys on the \
-                        REQUIRED promise and one that keys on the cross-module declaration \
-                        alone. A non-REQUIRED feature promised no totality: its unimplemented \
-                        declared value is reported as a warning and the application starts. \
-                        Refusing it would stop every application that has a declared value \
-                        still awaiting implementation.
-                        HOW: refuse only when the feature's fallback is REQUIRED; otherwise \
-                        log the completeness warning and continue.
+                        WHY: this is the discriminator between a refusal that keys on the REQUIRED promise and one that keys on the cross-module declaration alone. A non-REQUIRED feature promised no totality: its unimplemented declared value is reported as a warning and the application starts. Refusing it would stop every application that has a declared value still awaiting implementation.
+                        HOW: refuse only when the feature's fallback is REQUIRED; otherwise log the completeness warning and continue.
                         """
                         .formatted(flagKey, refusal()))
                 .doesNotContain(flagKey);
@@ -742,14 +576,8 @@ public class CrossModuleDeclarationSteps {
         assertThat(startupFailure)
                 .as("""
                         WHAT: startup was refused: %s
-                        WHY: this REQUIRED cross-module feature CAN serve every value it \
-                        declares on this classpath, so there is no unkept promise to refuse \
-                        for. A refusal here would make the declaration unusable: it would \
-                        stop exactly the arrangement it exists to permit.
-                        HOW: judge completeness against the MERGED catalog, and treat a \
-                        surviving default variant as the answer for every value no @Variant \
-                        claims -- the same rule the compile-time coverage check already \
-                        follows.
+                        WHY: this REQUIRED cross-module feature CAN serve every value it declares on this classpath, so there is no unkept promise to refuse for. A refusal here would make the declaration unusable: it would stop exactly the arrangement it exists to permit.
+                        HOW: judge completeness against the MERGED catalog, and treat a surviving default variant as the answer for every value no @Variant claims -- the same rule the compile-time coverage check already follows.
                         """
                         .formatted(startupFailure == null ? "" : startupFailure.getMessage()))
                 .isNull();
@@ -757,8 +585,7 @@ public class CrossModuleDeclarationSteps {
                 .as("""
                         WHAT: startup produced no dispatcher.
                         WHY: the application cannot resolve a single feature without one.
-                        HOW: return the constructed dispatcher once the catalog is judged \
-                        complete.
+                        HOW: return the constructed dispatcher once the catalog is judged complete.
                         """)
                 .isNotNull();
     }
@@ -768,15 +595,9 @@ public class CrossModuleDeclarationSteps {
         String expectedClass = variantClassByValueKey.get(flagKey + "/" + value);
         assertThat(dispatchResultFor(flagKey, value))
                 .as("""
-                        WHAT: the variant %s contributed from another module did not handle \
-                        the call for flag '%s' value '%s'.
-                        WHY: the discriminator for this scenario's admission -- it proves the \
-                        two modules really did complete the feature between them, rather than \
-                        startup having admitted a catalog in which nothing was merged and so \
-                        nothing looked missing.
-                        HOW: the REQUIRED completeness check is a judgement on the merged \
-                        catalog; it must leave the merged variant map and dispatch exactly as \
-                        they were.
+                        WHAT: the variant %s contributed from another module did not handle the call for flag '%s' value '%s'.
+                        WHY: the discriminator for this scenario's admission -- it proves the two modules really did complete the feature between them, rather than startup having admitted a catalog in which nothing was merged and so nothing looked missing.
+                        HOW: the REQUIRED completeness check is a judgement on the merged catalog; it must leave the merged variant map and dispatch exactly as they were.
                         """
                         .formatted(expectedClass, flagKey, value))
                 .isEqualTo(expectedClass);
@@ -787,15 +608,9 @@ public class CrossModuleDeclarationSteps {
         String expectedClass = "Default" + featureNameFor(flagKey);
         assertThat(dispatchResultFor(flagKey, value))
                 .as("""
-                        WHAT: flag '%s' set to the unimplemented declared value '%s' was not \
-                        served by the feature's own default variant %s.
-                        WHY: the discriminator for this scenario's admission -- it proves the \
-                        default genuinely answers for the value no module implements, which is \
-                        the whole reason startup has nothing to refuse here. Without it, a \
-                        startup that admitted the catalog by skipping the check entirely would \
-                        look identical.
-                        HOW: the completeness judgement is additive; it must leave the default \
-                        slot and dispatch exactly as they were.
+                        WHAT: flag '%s' set to the unimplemented declared value '%s' was not served by the feature's own default variant %s.
+                        WHY: the discriminator for this scenario's admission -- it proves the default genuinely answers for the value no module implements, which is the whole reason startup has nothing to refuse here. Without it, a startup that admitted the catalog by skipping the check entirely would look identical.
+                        HOW: the completeness judgement is additive; it must leave the default slot and dispatch exactly as they were.
                         """
                         .formatted(flagKey, value, expectedClass))
                 .isEqualTo(expectedClass);
@@ -818,11 +633,8 @@ public class CrossModuleDeclarationSteps {
     private String refusal() {
         assertThat(startupFailure)
                 .as("""
-                        WHAT: this startup was not refused, so there is no refusal message to \
-                        read.
-                        WHY: every observation below describes the message a refused startup \
-                        gives the operator; with no refusal they would all pass or fail for \
-                        the wrong reason.
+                        WHAT: this startup was not refused, so there is no refusal message to read.
+                        WHY: every observation below describes the message a refused startup gives the operator; with no refusal they would all pass or fail for the wrong reason.
                         HOW: precede these steps with the step that observes the refusal.""")
                 .isNotNull();
         return String.valueOf(startupFailure.getMessage());
@@ -838,14 +650,10 @@ public class CrossModuleDeclarationSteps {
         int marker = message.indexOf(IMPLEMENTED_MARKER);
         assertThat(marker)
                 .as("""
-                        WHAT: the refusal does not contain the literal '%s', so the values it \
-                        names cannot be read as a gap and an implemented set. It said:
+                        WHAT: the refusal does not contain the literal '%s', so the values it names cannot be read as a gap and an implemented set. It said:
                         %s
-                        WHY: the two halves mean opposite things to the operator; a message \
-                        that runs them together cannot be acted on, and this oracle cannot \
-                        tell them apart either.
-                        HOW: render the found implementations behind the literal '%s', as the \
-                        startup completeness warning already does for the same rule.
+                        WHY: the two halves mean opposite things to the operator; a message that runs them together cannot be acted on, and this oracle cannot tell them apart either.
+                        HOW: render the found implementations behind the literal '%s', as the startup completeness warning already does for the same rule.
                         """
                         .formatted(IMPLEMENTED_MARKER, message, IMPLEMENTED_MARKER))
                 .isGreaterThanOrEqualTo(0);
@@ -938,17 +746,10 @@ public class CrossModuleDeclarationSteps {
         // and not as a broken oracle.
         assertThat(outcome.exitCode())
                 .as("""
-                        WHAT: the published module for %s feature '%s', which declares itself \
-                        cross-module, did not compile. javac said:
+                        WHAT: the published module for %s feature '%s', which declares itself cross-module, did not compile. javac said:
                         %s
-                        WHY: this scenario is about what STARTUP decides for such a feature, \
-                        and it cannot be asked until the feature's own module can be built at \
-                        all. That is the same promise the compile-time scenarios of this \
-                        feature observe: a REQUIRED feature that declares its variants arrive \
-                        from other modules compiles, with a warning.
-                        HOW: read the declaration '%s' on the @Feature interface and downgrade \
-                        the REQUIRED coverage ERROR to a warning, continuing into code \
-                        generation.
+                        WHY: this scenario is about what STARTUP decides for such a feature, and it cannot be asked until the feature's own module can be built at all. That is the same promise the compile-time scenarios of this feature observe: a REQUIRED feature that declares its variants arrive from other modules compiles, with a warning.
+                        HOW: read the declaration '%s' on the @Feature interface and downgrade the REQUIRED coverage ERROR to a warning, continuing into code generation.
                         """
                         .formatted(fallback, flagKey, outcome.output(), DECLARATION_KEY))
                 .isZero();

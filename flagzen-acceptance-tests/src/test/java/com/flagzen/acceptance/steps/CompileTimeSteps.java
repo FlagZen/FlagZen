@@ -607,8 +607,7 @@ public class CompileTimeSteps {
     @Then("a warning names CheckoutFlow.Variant.PREMIUM and lists the implemented values")
     public void aWarningNamesPremiumAndListsTheImplementedValues() {
         assertThat(compilation).hadWarningContaining(
-                FLAGZEN_WARNING_MARKER + " CheckoutFlow.Variant.PREMIUM has no @Variant implementation "
-                        + "(implemented: CLASSIC, STREAMLINED)");
+                FLAGZEN_WARNING_MARKER + " CheckoutFlow.Variant.PREMIUM has no @Variant implementation (implemented: CLASSIC, STREAMLINED)");
     }
 
     @Then("no flagzen warning is emitted")

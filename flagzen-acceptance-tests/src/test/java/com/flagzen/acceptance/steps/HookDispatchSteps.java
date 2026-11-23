@@ -424,8 +424,7 @@ public class HookDispatchSteps {
                 DispatchOutcomeObservation hooked = dispatchCase.dispatchWith(combination);
                 propertyComparisons++;
                 if (!hookFree.equals(hooked)) {
-                    propertyMismatches.add(dispatchCase.description() + " under " + combination
-                            + ": hook-free=" + hookFree + " hooked=" + hooked);
+                    propertyMismatches.add(dispatchCase.description() + " under " + combination + ": hook-free=" + hookFree + " hooked=" + hooked);
                 }
             }
         }

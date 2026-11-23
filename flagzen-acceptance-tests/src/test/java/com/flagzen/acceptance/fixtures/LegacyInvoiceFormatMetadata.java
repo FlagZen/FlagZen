@@ -47,9 +47,7 @@ public class LegacyInvoiceFormatMetadata implements FeatureMetadata<LegacyInvoic
                                            Map<String, Supplier<LegacyInvoiceFormat>> variants,
                                            Supplier<LegacyInvoiceFormat> defaultVariant) {
         throw new UnsupportedOperationException(
-                "LegacyInvoiceFormat is an inventory-only fixture; no scenario dispatches it."
-                        + " To dispatch it, first implement a real proxy in"
-                        + " LegacyInvoiceFormatMetadata.createProxy");
+                "LegacyInvoiceFormat is an inventory-only fixture; no scenario dispatches it. To dispatch it, first implement a real proxy in LegacyInvoiceFormatMetadata.createProxy");
     }
 
     @Override

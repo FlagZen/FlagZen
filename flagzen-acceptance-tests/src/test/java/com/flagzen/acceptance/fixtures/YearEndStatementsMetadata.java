@@ -47,9 +47,7 @@ public class YearEndStatementsMetadata implements FeatureMetadata<YearEndStateme
                                          Map<String, Supplier<YearEndStatements>> variants,
                                          Supplier<YearEndStatements> defaultVariant) {
         throw new UnsupportedOperationException(
-                "YearEndStatements is an inventory-only fixture; no scenario dispatches it."
-                        + " To dispatch it, first implement a real proxy in"
-                        + " YearEndStatementsMetadata.createProxy");
+                "YearEndStatements is an inventory-only fixture; no scenario dispatches it. To dispatch it, first implement a real proxy in YearEndStatementsMetadata.createProxy");
     }
 
     @Override

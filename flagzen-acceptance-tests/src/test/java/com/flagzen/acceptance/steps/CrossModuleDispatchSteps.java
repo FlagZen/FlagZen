@@ -36,15 +36,9 @@ public class CrossModuleDispatchSteps {
         // interface and the FlagZen processor, and contains no @Variant class.
         assertThat(CrossModuleCheckout.class.getName())
                 .as("""
-                        WHAT: the cross-module feature fixture is not the one this oracle \
-                        was written against.
-                        WHY: the promise is that a feature compiled in its OWN module \
-                        dispatches to a variant from another module; a feature loaded from \
-                        the acceptance module itself would prove nothing about module \
-                        boundaries.
-                        HOW: keep the @Feature interface in \
-                        flagzen-acceptance-tests/fixtures-api under \
-                        com.flagzen.acceptance.crossmodule.api.""")
+                        WHAT: the cross-module feature fixture is not the one this oracle was written against.
+                        WHY: the promise is that a feature compiled in its OWN module dispatches to a variant from another module; a feature loaded from the acceptance module itself would prove nothing about module boundaries.
+                        HOW: keep the @Feature interface in flagzen-acceptance-tests/fixtures-api under com.flagzen.acceptance.crossmodule.api.""")
                 .isEqualTo("com.flagzen.acceptance.crossmodule.api.CrossModuleCheckout");
     }
 
@@ -54,15 +48,9 @@ public class CrossModuleDispatchSteps {
         String variantSource = codeSourceOf(variantClass(variantName));
         assertThat(variantSource)
                 .as("""
-                        WHAT: the variant %s and the feature CrossModuleCheckout were loaded \
-                        from the same compilation output (%s).
-                        WHY: this oracle only observes cross-module dispatch if the two are \
-                        genuinely separate modules; same-module variants are already covered \
-                        by in-module dispatch and would make this scenario pass for the \
-                        wrong reason.
-                        HOW: keep the variant in \
-                        flagzen-acceptance-tests/fixtures-impl-a, a Gradle subproject that \
-                        depends on fixtures-api and is never merged into it."""
+                        WHAT: the variant %s and the feature CrossModuleCheckout were loaded from the same compilation output (%s).
+                        WHY: this oracle only observes cross-module dispatch if the two are genuinely separate modules; same-module variants are already covered by in-module dispatch and would make this scenario pass for the wrong reason.
+                        HOW: keep the variant in flagzen-acceptance-tests/fixtures-impl-a, a Gradle subproject that depends on fixtures-api and is never merged into it."""
                         .formatted(variantName, featureSource))
                 .isNotEqualTo(featureSource);
     }
@@ -74,13 +62,9 @@ public class CrossModuleDispatchSteps {
                 .toList();
         assertThat(declared)
                 .as("""
-                        WHAT: %s is not a declared variant value of CrossModuleCheckout \
-                        (declared: %s).
-                        WHY: the refusal scenario must use a value the feature DECLARES but \
-                        no module implements; an undeclared value would test a different \
-                        rule.
-                        HOW: declare %s in CrossModuleCheckout.Variant and leave it without \
-                        any @Variant implementation in any module."""
+                        WHAT: %s is not a declared variant value of CrossModuleCheckout (declared: %s).
+                        WHY: the refusal scenario must use a value the feature DECLARES but no module implements; an undeclared value would test a different rule.
+                        HOW: declare %s in CrossModuleCheckout.Variant and leave it without any @Variant implementation in any module."""
                         .formatted(declaredValue, declared, declaredValue))
                 .contains(declaredValue);
     }
@@ -112,17 +96,9 @@ public class CrossModuleDispatchSteps {
     public void theVariantHandlesTheCrossModuleCall(String variantName) {
         assertThat(callResult)
                 .as("""
-                        WHAT: the call on CrossModuleCheckout was not handled by %s; the \
-                        dispatch %s.
-                        WHY: a @Variant compiled in another module must reach the feature's \
-                        merged variant map; if it does not, the feature's own module \
-                        generated an empty variant map and the contributing module \
-                        announced nothing, so the variant is unreachable for every consumer.
-                        HOW: generate one VariantContribution per (variant, feature) pair in \
-                        the variant's own package, register it in \
-                        META-INF/services/com.flagzen.spi.VariantContribution, and have the \
-                        catalog merge those contributions into the variant map handed to \
-                        createProxy."""
+                        WHAT: the call on CrossModuleCheckout was not handled by %s; the dispatch %s.
+                        WHY: a @Variant compiled in another module must reach the feature's merged variant map; if it does not, the feature's own module generated an empty variant map and the contributing module announced nothing, so the variant is unreachable for every consumer.
+                        HOW: generate one VariantContribution per (variant, feature) pair in the variant's own package, register it in META-INF/services/com.flagzen.spi.VariantContribution, and have the catalog merge those contributions into the variant map handed to createProxy."""
                         .formatted(variantName, outcomeDescription()))
                 .isEqualTo(variantName);
     }
@@ -131,23 +107,16 @@ public class CrossModuleDispatchSteps {
     public void theCrossModuleRefusalReportsAsUnmatched(String flagValue, String flagKey) {
         assertThat(caughtException)
                 .as("""
-                        WHAT: no refusal was raised for the unimplemented declared value \
-                        '%s'; the call returned '%s' instead.
-                        WHY: cross-module merging must ADD the contributed variants, never \
-                        make every value dispatch to something; an unimplemented declared \
-                        value must still fail fast under the EXCEPTION fallback.
-                        HOW: merge contributions into the variant map only under their own \
-                        canonical keys and leave the proxy's unmatched branch intact."""
+                        WHAT: no refusal was raised for the unimplemented declared value '%s'; the call returned '%s' instead.
+                        WHY: cross-module merging must ADD the contributed variants, never make every value dispatch to something; an unimplemented declared value must still fail fast under the EXCEPTION fallback.
+                        HOW: merge contributions into the variant map only under their own canonical keys and leave the proxy's unmatched branch intact."""
                         .formatted(flagValue, callResult))
                 .isInstanceOf(UnmatchedVariantException.class);
         assertThat(caughtException.getMessage())
                 .as("""
-                        WHAT: the refusal message does not name the unmatched value '%s' and \
-                        its key '%s'.
-                        WHY: a refusal that hides which value and key failed cannot be acted \
-                        on by the developer who set the flag.
-                        HOW: keep the UnmatchedVariantException(flagKey, flagValue, \
-                        knownVariants) construction on the unmatched branch."""
+                        WHAT: the refusal message does not name the unmatched value '%s' and its key '%s'.
+                        WHY: a refusal that hides which value and key failed cannot be acted on by the developer who set the flag.
+                        HOW: keep the UnmatchedVariantException(flagKey, flagValue, knownVariants) construction on the unmatched branch."""
                         .formatted(flagValue, flagKey))
                 .contains(flagValue)
                 .contains(flagKey);
@@ -157,23 +126,16 @@ public class CrossModuleDispatchSteps {
     public void theCrossModuleRefusalListsAmongTheKnownVariants(String contributedValue) {
         assertThat(caughtException.getMessage())
                 .as("""
-                        WHAT: the refusal message does not list '%s' among the known \
-                        variants: %s
-                        WHY: this is the discriminator between a merged catalog that \
-                        genuinely found no implementation for the requested value, and a \
-                        catalog that discovered NOTHING at all. Without it, an empty \
-                        variant map would look identical to a correct refusal.
-                        HOW: the known-variant set reported by the proxy is the key set of \
-                        the merged map, so the cross-module contribution for '%s' must be \
-                        present in it."""
+                        WHAT: the refusal message does not list '%s' among the known variants: %s
+                        WHY: this is the discriminator between a merged catalog that genuinely found no implementation for the requested value, and a catalog that discovered NOTHING at all. Without it, an empty variant map would look identical to a correct refusal.
+                        HOW: the known-variant set reported by the proxy is the key set of the merged map, so the cross-module contribution for '%s' must be present in it."""
                         .formatted(contributedValue, caughtException.getMessage(), contributedValue))
                 .contains(contributedValue);
     }
 
     private String outcomeDescription() {
         if (caughtException != null) {
-            return "was refused with " + caughtException.getClass().getSimpleName()
-                    + ": " + caughtException.getMessage();
+            return "was refused with " + caughtException.getClass().getSimpleName() + ": " + caughtException.getMessage();
         }
         return "returned '" + callResult + "'";
     }
@@ -183,12 +145,9 @@ public class CrossModuleDispatchSteps {
             return Class.forName("com.flagzen.acceptance.crossmodule.impl." + variantName);
         } catch (ClassNotFoundException e) {
             throw new AssertionError("""
-                    WHAT: the cross-module variant class %s is absent from the test runtime \
-                    classpath.
-                    WHY: without the contributing module on the classpath this oracle cannot \
-                    observe cross-module dispatch at all.
-                    HOW: keep flagzen-acceptance-tests/fixtures-impl-a on the \
-                    testImplementation classpath of flagzen-acceptance-tests."""
+                    WHAT: the cross-module variant class %s is absent from the test runtime classpath.
+                    WHY: without the contributing module on the classpath this oracle cannot observe cross-module dispatch at all.
+                    HOW: keep flagzen-acceptance-tests/fixtures-impl-a on the testImplementation classpath of flagzen-acceptance-tests."""
                     .formatted(variantName), e);
         }
     }

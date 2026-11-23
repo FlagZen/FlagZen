@@ -297,12 +297,8 @@ final class IsolatedModuleCompiler implements AutoCloseable {
         if (value == null || value.isBlank()) {
             throw new AssertionError("""
                     WHAT: the declared input system property '%s' is absent from this test JVM.
-                    WHY: this oracle compiles fixture modules of its own, and both the \
-                    compiler class path and the work directory must be DECLARED by the build. \
-                    Reading java.class.path instead would be an ambient read that silently \
-                    breaks when Gradle shortens the worker class path to a manifest-only jar.
-                    HOW: set '%s' as a systemProperty on the Test task in \
-                    flagzen-acceptance-tests/build.gradle.kts."""
+                    WHY: this oracle compiles fixture modules of its own, and both the compiler class path and the work directory must be DECLARED by the build. Reading java.class.path instead would be an ambient read that silently breaks when Gradle shortens the worker class path to a manifest-only jar.
+                    HOW: set '%s' as a systemProperty on the Test task in flagzen-acceptance-tests/build.gradle.kts."""
                     .formatted(name, name));
         }
         return value;
@@ -315,12 +311,8 @@ final class IsolatedModuleCompiler implements AutoCloseable {
     private static String brokenSubstrate(String what) {
         return """
                 WHAT: %s
-                WHY: this is a failure of the oracle's own fixture substrate, not an \
-                observation about FlagZen's admission of contributed variants -- no verdict \
-                about the product may be read from it.
-                HOW: repair the acceptance support -- this class and the fixture sources in \
-                the calling step class -- and re-run; do not change production code in \
-                response to this message."""
+                WHY: this is a failure of the oracle's own fixture substrate, not an observation about FlagZen's admission of contributed variants -- no verdict about the product may be read from it.
+                HOW: repair the acceptance support -- this class and the fixture sources in the calling step class -- and re-run; do not change production code in response to this message."""
                 .formatted(what);
     }
 }

@@ -143,30 +143,10 @@ public class SameModulePackagePrivateSteps {
                 .orElse("the package-private variant");
         assertThat(buildOutcome.exitCode())
                 .as("""
-                        WHAT: the module publishing '%s' and implementing one of its declared \
-                        values with the top-level package-private class %s, in another package \
-                        of that SAME module, did not build. javac said:
+                        WHAT: the module publishing '%s' and implementing one of its declared values with the top-level package-private class %s, in another package of that SAME module, did not build. javac said:
                         %s
-                        WHY: this is the arrangement a library author reaches for first — an \
-                        api package and an impl package in one module — and it is the only \
-                        placement of a package-private variant that cannot be built. Nothing \
-                        the author wrote is illegal: the uncompilable reference is one FlagZen \
-                        generated, a supplier for a class it placed in the FEATURE'S package, \
-                        where that class is not visible. The author meets it as a compiler \
-                        error inside code they never wrote and cannot edit, and their only \
-                        remedies are to widen the class to public — publishing an \
-                        implementation detail every consumer can then import and subclass — or \
-                        to move it into the feature's own package.
-                        HOW: make the variant's effective accessibility an INPUT to metadata \
-                        generation, so the reference is never emitted. Emit a supplier and its \
-                        class name into the feature's own metadata only for a variant that \
-                        package can reference: one whose package equals the feature's, or whose \
-                        own type and every enclosing type are public. Filter BOTH the supplier \
-                        map and the class-name map by that same predicate, so they stay keyed \
-                        alike. The variant stays reachable through the contribution generated \
-                        in its OWN package, which already compiles today — do not add a \
-                        validation, a diagnostic or a refusal for a shape the author is \
-                        entitled to write.
+                        WHY: this is the arrangement a library author reaches for first — an api package and an impl package in one module — and it is the only placement of a package-private variant that cannot be built. Nothing the author wrote is illegal: the uncompilable reference is one FlagZen generated, a supplier for a class it placed in the FEATURE'S package, where that class is not visible. The author meets it as a compiler error inside code they never wrote and cannot edit, and their only remedies are to widen the class to public — publishing an implementation detail every consumer can then import and subclass — or to move it into the feature's own package.
+                        HOW: make the variant's effective accessibility an INPUT to metadata generation, so the reference is never emitted. Emit a supplier and its class name into the feature's own metadata only for a variant that package can reference: one whose package equals the feature's, or whose own type and every enclosing type are public. Filter BOTH the supplier map and the class-name map by that same predicate, so they stay keyed alike. The variant stays reachable through the contribution generated in its OWN package, which already compiles today — do not add a validation, a diagnostic or a refusal for a shape the author is entitled to write.
                         """
                         .formatted(featureName, packagePrivate, buildOutcome.output()))
                 .isZero();
@@ -189,14 +169,9 @@ public class SameModulePackagePrivateSteps {
                 boolean shouldBePublic = publicVariants.contains(simpleName);
                 assertThat(Modifier.isPublic(variant.getModifiers()))
                         .as("""
-                                WHAT: the compiled variant %s is %s, but this scenario \
-                                declared it %s (modifiers: %s).
-                                WHY: the two variants are this oracle's contrast pair — one \
-                                package-private, one public, in the same package. If the \
-                                package-private one came out public, the promise under test \
-                                would be untested and the scenario green for free.
-                                HOW: repair the fixture source in this step class; do not \
-                                change production code for this message."""
+                                WHAT: the compiled variant %s is %s, but this scenario declared it %s (modifiers: %s).
+                                WHY: the two variants are this oracle's contrast pair — one package-private, one public, in the same package. If the package-private one came out public, the promise under test would be untested and the scenario green for free.
+                                HOW: repair the fixture source in this step class; do not change production code for this message."""
                                 .formatted(simpleName,
                                         Modifier.isPublic(variant.getModifiers()) ? "PUBLIC" : "package-private",
                                         shouldBePublic ? "public" : "package-private",
@@ -205,44 +180,30 @@ public class SameModulePackagePrivateSteps {
                 assertThat(variant.getEnclosingClass())
                         .as("""
                                 WHAT: the compiled variant %s is a nested class.
-                                WHY: a nested variant is a different, separately refused \
-                                shape; only the TOP-LEVEL case is promised here.
+                                WHY: a nested variant is a different, separately refused shape; only the TOP-LEVEL case is promised here.
                                 HOW: repair the fixture source in this step class."""
                                 .formatted(simpleName))
                         .isNull();
                 assertThat(variant.getPackageName())
                         .as("""
-                                WHAT: the compiled variant %s shares the feature's package \
-                                %s, so this scenario is no longer observing a variant in \
-                                ANOTHER package of the module.
-                                WHY: same-package placement already works today — it is the \
-                                guard scenario further down, not this one. A fixture that \
-                                drifted into the feature's package would make this scenario \
-                                pass without the behaviour existing.
+                                WHAT: the compiled variant %s shares the feature's package %s, so this scenario is no longer observing a variant in ANOTHER package of the module.
+                                WHY: same-package placement already works today — it is the guard scenario further down, not this one. A fixture that drifted into the feature's package would make this scenario pass without the behaviour existing.
                                 HOW: repair the fixture source in this step class."""
                                 .formatted(simpleName, feature.getPackageName()))
                         .isNotEqualTo(feature.getPackageName());
                 assertThat(codeSourceOf(variant))
                         .as("""
-                                WHAT: the compiled variant %s and its feature %s do not come \
-                                from one code source (%s versus %s).
-                                WHY: 'another package of the feature's OWN module' is the \
-                                whole point of this scenario. Two code sources would make it \
-                                the cross-module scenario, which already works, and the \
-                                driving case would go unobserved.
-                                HOW: repair the fixture substrate so both halves compile into \
-                                one class output directory."""
+                                WHAT: the compiled variant %s and its feature %s do not come from one code source (%s versus %s).
+                                WHY: 'another package of the feature's OWN module' is the whole point of this scenario. Two code sources would make it the cross-module scenario, which already works, and the driving case would go unobserved.
+                                HOW: repair the fixture substrate so both halves compile into one class output directory."""
                                 .formatted(simpleName, featureName, codeSourceOf(variant), codeSourceOf(feature)))
                         .isEqualTo(codeSourceOf(feature));
             }
         } catch (IOException | ClassNotFoundException | RuntimeException e) {
             throw new AssertionError("""
-                    WHAT: the compiled fixture classes of the same-module scenario could not \
-                    be introspected (%s).
-                    WHY: this is a failure of the oracle's own substrate, not an observation \
-                    about FlagZen — no verdict about the product may be read from it.
-                    HOW: repair this step class and its fixture sources; do not change \
-                    production code in response to this message."""
+                    WHAT: the compiled fixture classes of the same-module scenario could not be introspected (%s).
+                    WHY: this is a failure of the oracle's own substrate, not an observation about FlagZen — no verdict about the product may be read from it.
+                    HOW: repair this step class and its fixture sources; do not change production code in response to this message."""
                     .formatted(e), e);
         }
     }
@@ -256,22 +217,10 @@ public class SameModulePackagePrivateSteps {
         String observed = dispatchResultFor(value);
         assertThat(observed)
                 .as("""
-                        WHAT: flag '%s' set to '%s' was not handled by the package-private \
-                        variant %s, declared in another package of the feature's own module. \
-                        The dispatch %s.
-                        WHY: building such a module is only half the promise. If the supplier \
-                        is withheld from the feature's own metadata and nothing else carries \
-                        the variant, the developer trades a compiler error for a worse \
-                        outcome: a module that builds and then refuses the value at runtime, \
-                        in production, for whoever first sets that flag. The variant must \
-                        still answer.
-                        WHY (reachability): the contribution generated in the VARIANT'S own \
-                        package can hold a compiled %s::new method reference, because there \
-                        the class is visible. That is the route that must carry it.
-                        HOW: keep generating the per-(variant, feature) contribution in the \
-                        variant's own package and merging it into the feature's variant map at \
-                        startup. Withholding the supplier from the feature's metadata must \
-                        remove the uncompilable reference and nothing else.
+                        WHAT: flag '%s' set to '%s' was not handled by the package-private variant %s, declared in another package of the feature's own module. The dispatch %s.
+                        WHY: building such a module is only half the promise. If the supplier is withheld from the feature's own metadata and nothing else carries the variant, the developer trades a compiler error for a worse outcome: a module that builds and then refuses the value at runtime, in production, for whoever first sets that flag. The variant must still answer.
+                        WHY (reachability): the contribution generated in the VARIANT'S own package can hold a compiled %s::new method reference, because there the class is visible. That is the route that must carry it.
+                        HOW: keep generating the per-(variant, feature) contribution in the variant's own package and merging it into the feature's variant map at startup. Withholding the supplier from the feature's metadata must remove the uncompilable reference and nothing else.
                         """
                         .formatted(flagKey, value, className, "returned '" + observed + "'", className))
                 .isEqualTo(behaviourByValue.get(value));
@@ -282,19 +231,9 @@ public class SameModulePackagePrivateSteps {
         String observed = dispatchResultFor(value);
         assertThat(observed)
                 .as("""
-                        WHAT: flag '%s' set to '%s' was not handled by %s, the PUBLIC variant \
-                        sitting in the very same package as the package-private one. The \
-                        dispatch %s.
-                        WHY: the narrowed filter must not cost the public out-of-package \
-                        variant its dispatch. The two declared values %s are the population \
-                        here, and BOTH must still be served, by whichever route the merge \
-                        carries them. This observation alone does not discriminate an \
-                        over-broad fix — every variant also reaches the merge through its own \
-                        generated contribution, so a fix that dropped every out-of-package \
-                        variant from the feature's own metadata would still serve this value. \
-                        The step below is that falsifier.
-                        HOW: merge the feature's own metadata with the contributions and \
-                        serve each declared value from the merged map.
+                        WHAT: flag '%s' set to '%s' was not handled by %s, the PUBLIC variant sitting in the very same package as the package-private one. The dispatch %s.
+                        WHY: the narrowed filter must not cost the public out-of-package variant its dispatch. The two declared values %s are the population here, and BOTH must still be served, by whichever route the merge carries them. This observation alone does not discriminate an over-broad fix — every variant also reaches the merge through its own generated contribution, so a fix that dropped every out-of-package variant from the feature's own metadata would still serve this value. The step below is that falsifier.
+                        HOW: merge the feature's own metadata with the contributions and serve each declared value from the merged map.
                         """
                         .formatted(flagKey, value, className, "returned '" + observed + "'", declaredValues))
                 .isEqualTo(behaviourByValue.get(value));
@@ -315,32 +254,16 @@ public class SameModulePackagePrivateSteps {
                 .orElse(null);
         assertThat(metadata)
                 .as("""
-                        WHAT: the module built for feature '%s' publishes no FeatureMetadata \
-                        for that feature type at all.
-                        WHY: the feature's own metadata is the route that must KEEP carrying \
-                        every variant its package can reference. If it is missing entirely, \
-                        the module lost its generated metadata rather than narrowing it.
-                        HOW: keep generating one metadata per @Feature interface and keep \
-                        registering it; only its variant maps change."""
+                        WHAT: the module built for feature '%s' publishes no FeatureMetadata for that feature type at all.
+                        WHY: the feature's own metadata is the route that must KEEP carrying every variant its package can reference. If it is missing entirely, the module lost its generated metadata rather than narrowing it.
+                        HOW: keep generating one metadata per @Feature interface and keep registering it; only its variant maps change."""
                         .formatted(featureName))
                 .isNotNull();
         assertThat(metadata.variantSuppliers().keySet())
                 .as("""
-                        WHAT: the generated metadata of feature '%s' no longer carries a \
-                        supplier for value '%s', implemented by the PUBLIC variant %s. It \
-                        carries %s.
-                        WHY: this is the oracle's falsifier against an over-broad fix. \
-                        Dropping every variant that merely lives outside the feature's \
-                        package would make the module compile and every dispatch observation \
-                        above still pass, because each variant also arrives through its own \
-                        contribution — and it would silently empty the feature's own metadata \
-                        of variants it could always reference, leaving the whole feature \
-                        dependent on a service file that shading routinely drops.
-                        HOW: key the filter on the PROPERTY — can the feature's package \
-                        reference this type — never on the package differing. A public \
-                        top-level type with public enclosing types is referenceable from \
-                        anywhere and must stay in the feature's own metadata, together with \
-                        its entry in the class-name map."""
+                        WHAT: the generated metadata of feature '%s' no longer carries a supplier for value '%s', implemented by the PUBLIC variant %s. It carries %s.
+                        WHY: this is the oracle's falsifier against an over-broad fix. Dropping every variant that merely lives outside the feature's package would make the module compile and every dispatch observation above still pass, because each variant also arrives through its own contribution — and it would silently empty the feature's own metadata of variants it could always reference, leaving the whole feature dependent on a service file that shading routinely drops.
+                        HOW: key the filter on the PROPERTY — can the feature's package reference this type — never on the package differing. A public top-level type with public enclosing types is referenceable from anywhere and must stay in the feature's own metadata, together with its entry in the class-name map."""
                         .formatted(featureName, value, className, metadata.variantSuppliers().keySet()))
                 .contains(value);
     }
@@ -349,28 +272,17 @@ public class SameModulePackagePrivateSteps {
     public void theSameModuleStartupRaisedNoRefusal() {
         assertThat(startupFailure)
                 .as("""
-                        WHAT: starting the application over that module raised %s instead of \
-                        handing back a dispatcher.
-                        WHY: this distinguishes a variant that merely moved routes from one \
-                        that broke the merge. A same-module variant's value arrives TWICE — \
-                        once from the feature's own metadata, once from that variant's own \
-                        generated contribution — and for the package-private one the metadata \
-                        half is now deliberately absent. A merge that refused either the \
-                        duplicate or the newly one-sided value would stop every application \
-                        built this way.
-                        HOW: merge by (feature, variant value) with class-name equality, so an \
-                        identical contributing class name deduplicates to one entry and a \
-                        value carried by only one route is admitted unchanged.
+                        WHAT: starting the application over that module raised %s instead of handing back a dispatcher.
+                        WHY: this distinguishes a variant that merely moved routes from one that broke the merge. A same-module variant's value arrives TWICE — once from the feature's own metadata, once from that variant's own generated contribution — and for the package-private one the metadata half is now deliberately absent. A merge that refused either the duplicate or the newly one-sided value would stop every application built this way.
+                        HOW: merge by (feature, variant value) with class-name equality, so an identical contributing class name deduplicates to one entry and a value carried by only one route is admitted unchanged.
                         """
                         .formatted(describeFailure()))
                 .isNull();
         assertThat(dispatcher)
                 .as("""
                         WHAT: startup over that module produced no dispatcher.
-                        WHY: the application cannot resolve a single feature without one, so \
-                        every observation above would be reading nothing.
-                        HOW: return the constructed dispatcher once the merged catalog is \
-                        judged usable.
+                        WHY: the application cannot resolve a single feature without one, so every observation above would be reading nothing.
+                        HOW: return the constructed dispatcher once the merged catalog is judged usable.
                         """)
                 .isNotNull();
     }
@@ -380,11 +292,8 @@ public class SameModulePackagePrivateSteps {
     private void declareVariant(String value, String className, boolean isPublic) {
         assertThat(declaredValues)
                 .as("""
-                        WHAT: '%s' is not among the values feature '%s' declares (%s), so this \
-                        Given describes a variant the feature never names.
-                        WHY: an undeclared variant value is refused by rules this scenario is \
-                        not about, and the scenario would then observe that refusal instead of \
-                        the placement promise it exists for.
+                        WHAT: '%s' is not among the values feature '%s' declares (%s), so this Given describes a variant the feature never names.
+                        WHY: an undeclared variant value is refused by rules this scenario is not about, and the scenario would then observe that refusal instead of the placement promise it exists for.
                         HOW: implement a value the feature's Variant enum declares."""
                         .formatted(value, featureName, declaredValues))
                 .contains(value);
