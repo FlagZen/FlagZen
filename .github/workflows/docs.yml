@@ -12,12 +12,16 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version alias to deploy (e.g., 1.1, dev)'
+        description: 'Version to deploy (e.g., 2.0, dev)'
         required: false
         default: 'dev'
+      alias:
+        description: 'Optional alias; "latest" also makes it the default version'
+        required: false
+        default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: "docs"
@@ -26,10 +30,16 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # The deploy key is an environment secret: only main and v* tags may use the
+    # environment, so a workflow on any other branch cannot read the key.
+    environment: docs
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # Pushes to gh-pages go over SSH with the deploy key, the only identity
+          # (besides admins) the gh-pages ruleset lets update the branch.
+          ssh-key: ${{ secrets.DOCS_DEPLOY_KEY }}
 
       - uses: actions/setup-python@v5
         with:
@@ -65,8 +75,14 @@ jobs:
 
       - name: Deploy manual version
         if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.version }}
+          ALIAS: ${{ inputs.alias }}
         run: |
-          mike deploy --push "${{ github.event.inputs.version }}"
+          mike deploy --push --update-aliases "$VERSION" ${ALIAS:+"$ALIAS"}
+          if [ "$ALIAS" = "latest" ]; then
+            mike set-default --push latest
+          fi
 
       - name: Publish root sitemap and robots.txt
         run: |
