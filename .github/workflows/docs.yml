@@ -30,16 +30,23 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # The deploy key is an environment secret: only main and v* tags may use the
-    # environment, so a workflow on any other branch cannot read the key.
+    # The app key is an environment secret: only main and v* tags may use the
+    # environment, so a workflow on any other branch cannot read it.
     environment: docs
     steps:
+      # Pushes to gh-pages use a short-lived token of the docs-deploy GitHub App,
+      # the only identity (besides admins) the gh-pages ruleset lets update it.
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          client-id: ${{ vars.DOCS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          # Pushes to gh-pages go over SSH with the deploy key, the only identity
-          # (besides admins) the gh-pages ruleset lets update the branch.
-          ssh-key: ${{ secrets.DOCS_DEPLOY_KEY }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - uses: actions/setup-python@v5
         with:
