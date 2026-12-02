@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -873,6 +873,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1336,6 +1448,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What &#34;Zero Reflection&#34; Means">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-it-does-not-mean" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does not mean
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1678,6 +1807,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What &#34;Zero Reflection&#34; Means">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-it-does-not-mean" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does not mean
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1934,7 +2080,16 @@
 <li>Hardcoded variant-to-factory mappings (not <code>Class.forName()</code> lookups)</li>
 <li>Direct polymorphic dispatch (not dynamic proxy creation)</li>
 </ul>
-<p>At runtime, the generated proxy is already compiled Java bytecode. No reflection happens.</p>
+<p>At runtime, the generated proxy is already compiled Java bytecode. No reflection happens on the dispatch path.</p>
+<h3 id="what-it-does-not-mean">What it does not mean<a class="headerlink" href="#what-it-does-not-mean" title="Permanent link">&para;</a></h3>
+<p>"Zero reflection" is a claim about the dispatch path, and it is worth stating precisely rather than generously.</p>
+<p>FlagZen discovers generated metadata -- and, since 2.0.0, cross-module variant contributions -- through <code>java.util.ServiceLoader</code>, which instantiates its provider classes reflectively inside the JDK. That has always been true of <code>FeatureMetadata</code>; the contribution service uses the same mechanism and adds no new kind of runtime behaviour.</p>
+<p>The distinction that matters in practice:</p>
+<ul>
+<li><strong>Startup, once</strong>: service discovery, which is reflective inside the JDK and is handled at build time by GraalVM native image.</li>
+<li><strong>Every dispatch</strong>: a map lookup and a compiled <code>X::new</code> supplier call. No <code>Class.forName</code>, no <code>Constructor.newInstance</code>, no generated reflective lookup.</li>
+</ul>
+<p>So the performance and debuggability arguments below concern the second line, which is the one executed millions of times.</p>
 <h2 id="the-performance-argument">The Performance Argument<a class="headerlink" href="#the-performance-argument" title="Permanent link">&para;</a></h2>
 <h3 id="reflection-is-measurable-overhead">Reflection is Measurable Overhead<a class="headerlink" href="#reflection-is-measurable-overhead" title="Permanent link">&para;</a></h3>
 <p>Let's compare two approaches for a simple flag resolution:</p>
@@ -2081,7 +2236,9 @@
 <p><strong>Generated approach</strong>: The annotation processor must run at build time. New variants require recompilation.</p>
 <p>This is not a problem in CI/CD (recompilation is standard), but for truly dynamic plugin systems, it is limiting.</p>
 <h3 id="3-cross-module-variants">3. Cross-Module Variants<a class="headerlink" href="#3-cross-module-variants" title="Permanent link">&para;</a></h3>
-<p>If feature A is defined in module 1 and variant B is defined in module 2 (compiled separately), reflection-based approaches can discover the variant at runtime. FlagZen's annotation processor runs per-compilation-unit, so cross-module variant discovery is deferred to Release 2 (via startup validation).</p>
+<p>If feature A is defined in module 1 and variant B is defined in module 2 (compiled separately), reflection-based approaches can discover the variant at runtime. FlagZen's annotation processor runs per-compilation-unit, so it cannot see across that boundary at compile time.</p>
+<p>Since 2.0.0 the variant announces itself instead. The processor generates a <code>VariantContribution</code> in the variant's own module, registered as a service, and the contributions are discovered once at startup and merged into the feature's variant map when its proxy is first created. The variant is still instantiated through a compiled <code>X::new</code> supplier, so the dispatch path stays exactly as it was. This covers features whose variants are selected by value; a feature that dispatches by condition order does not accept contributions from other modules.</p>
+<p>The remaining limitation is a build-time one: the feature's own compilation still cannot verify that every declared value has an implementation somewhere, because it cannot see the modules that will supply them.</p>
 <h2 id="when-reflection-makes-sense">When Reflection Makes Sense<a class="headerlink" href="#when-reflection-makes-sense" title="Permanent link">&para;</a></h2>
 <p>Not all use cases benefit from zero reflection. FlagZen's choice is the right one for <strong>backend systems, services, and GraalVM targets</strong>, where:</p>
 <ul>
@@ -2152,7 +2309,7 @@
 <tr>
 <td>Cross-module variants</td>
 <td>Possible</td>
-<td>Deferred to Release 2</td>
+<td>Supported since 2.0.0</td>
 </tr>
 </tbody>
 </table>
@@ -2210,7 +2367,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -2254,7 +2411,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

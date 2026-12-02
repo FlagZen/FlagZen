@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -1050,6 +1050,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1699,13 +1811,13 @@
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-add-the-dependency">1. Add the dependency<a class="headerlink" href="#1-add-the-dependency" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>dependencies {
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    implementation("com.flagzen:flagzen-env:1.1.0")
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    annotationProcessor("com.flagzen:flagzen-core:1.1.0")
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    implementation("com.flagzen:flagzen-env:2.0.0")
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    annotationProcessor("com.flagzen:flagzen-core:2.0.0")
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>}
 </code></pre></div>
 <h3 id="2-create-the-provider-default-configuration">2. Create the provider (default configuration)<a class="headerlink" href="#2-create-the-provider-default-configuration" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">EnvironmentVariableFlagProvider</span><span class="p">();</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">provider</span><span class="p">);</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">));</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
 </code></pre></div>
 <p>The default provider:</p>
@@ -1733,16 +1845,17 @@
 <p>Now the provider reads <code>MYAPP_CHECKOUT_FLOW</code> instead of <code>FLAGZEN_CHECKOUT_FLOW</code>.</p>
 <h3 id="5-optional-use-a-custom-parser-or-formatter">5. (Optional) Use a custom parser or formatter<a class="headerlink" href="#5-optional-use-a-custom-parser-or-formatter" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EnvironmentVariableFlagProvider</span><span class="p">.</span><span class="na">builder</span><span class="p">()</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="p">.</span><span class="na">parser</span><span class="p">(</span><span class="n">FlagKeyParsers</span><span class="p">.</span><span class="na">camelCase</span><span class="p">())</span><span class="w">        </span><span class="c1">// MyAppCheckoutFlow</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="p">.</span><span class="na">formatter</span><span class="p">(</span><span class="n">FlagKeyFormats</span><span class="p">.</span><span class="na">screamingSnakeCase</span><span class="p">(</span><span class="s">"APP"</span><span class="p">))</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="p">.</span><span class="na">parser</span><span class="p">(</span><span class="n">FlagKeyParsers</span><span class="p">.</span><span class="na">camelCase</span><span class="p">(</span><span class="s">"myApp"</span><span class="p">))</span><span class="w">   </span><span class="c1">// myAppCheckoutFlow -&gt; [checkout, flow]</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="p">.</span><span class="na">formatter</span><span class="p">(</span><span class="n">FlagKeyFormats</span><span class="p">.</span><span class="na">dotCase</span><span class="p">())</span><span class="w">         </span><span class="c1">// [checkout, flow] -&gt; checkout.flow</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="p">.</span><span class="na">build</span><span class="p">();</span>
 </code></pre></div>
+<p><code>FlagKeyFormats</code> offers <code>kebabCase()</code>, <code>snakeCase()</code>, <code>camelCase()</code>, <code>pascalCase()</code>, <code>dotCase()</code> and <code>colonCase()</code>.</p>
 <h3 id="6-optional-handle-conflicting-environment-variables">6. (Optional) Handle conflicting environment variables<a class="headerlink" href="#6-optional-handle-conflicting-environment-variables" title="Permanent link">&para;</a></h3>
 <p>If multiple environment variables map to the same flag key, the provider warns by default. To change behavior:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">com.flagzen.keymapping.ConflictStrategy</span><span class="p">;</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EnvironmentVariableFlagProvider</span><span class="p">.</span><span class="na">builder</span><span class="p">()</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="p">.</span><span class="na">onConflict</span><span class="p">(</span><span class="n">ConflictStrategy</span><span class="p">.</span><span class="na">ERROR</span><span class="p">)</span><span class="w">  </span><span class="c1">// Throw on conflict</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="p">.</span><span class="na">onConflict</span><span class="p">(</span><span class="n">ConflictStrategy</span><span class="p">.</span><span class="na">ERROR</span><span class="p">)</span><span class="w">  </span><span class="c1">// build() throws IllegalStateException on conflict</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="p">.</span><span class="na">warningConsumer</span><span class="p">(</span><span class="n">logger</span><span class="p">::</span><span class="n">warn</span><span class="p">)</span><span class="w">        </span><span class="c1">// Custom warning handler</span>
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="p">.</span><span class="na">build</span><span class="p">();</span>
 </code></pre></div>
@@ -1793,7 +1906,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -1837,7 +1950,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

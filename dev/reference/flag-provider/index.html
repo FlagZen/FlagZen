@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -873,6 +873,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1236,17 +1348,6 @@
   
     <nav class="md-nav" aria-label="Discovery and Registration">
       <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#serviceloader-discovery" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ServiceLoader Discovery
-      
-    </span>
-  </a>
-  
-</li>
         
           <li class="md-nav__item">
   <a href="#programmatic-registration" class="md-nav__link">
@@ -1915,17 +2016,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#serviceloader-discovery" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        ServiceLoader Discovery
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#programmatic-registration" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2268,20 +2358,10 @@
 <a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a><span class="p">}</span>
 </code></pre></div>
 <h2 id="discovery-and-registration">Discovery and Registration<a class="headerlink" href="#discovery-and-registration" title="Permanent link">&para;</a></h2>
-<h3 id="serviceloader-discovery">ServiceLoader Discovery<a class="headerlink" href="#serviceloader-discovery" title="Permanent link">&para;</a></h3>
-<p>Implementations are discovered via <code>java.util.ServiceLoader</code>:</p>
-<ol>
-<li>Create a <code>META-INF/services/com.flagzen.spi.FlagProvider</code> file in your JAR</li>
-<li>List one fully qualified class name per line</li>
-<li>The file is discovered automatically when the provider module is on the classpath</li>
-</ol>
-<p>Example <code>META-INF/services/com.flagzen.spi.FlagProvider</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>com.flagzen.env.EnvironmentVariableFlagProvider
-</code></pre></div>
 <h3 id="programmatic-registration">Programmatic Registration<a class="headerlink" href="#programmatic-registration" title="Permanent link">&para;</a></h3>
-<p>Register a provider explicitly when constructing <code>FeatureDispatcher</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MyFlagProvider</span><span class="p">();</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">provider</span><span class="p">);</span>
+<p>FlagZen does not discover <code>FlagProvider</code> implementations through <code>ServiceLoader</code>. Pass the provider explicitly when you create the dispatcher:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MyFlagProvider</span><span class="p">();</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">));</span>
 </code></pre></div>
 <h2 id="exception-handling">Exception Handling<a class="headerlink" href="#exception-handling" title="Permanent link">&para;</a></h2>
 <h3 id="should-not-throw">Should Not Throw<a class="headerlink" href="#should-not-throw" title="Permanent link">&para;</a></h3>
@@ -2349,7 +2429,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -2393,7 +2473,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

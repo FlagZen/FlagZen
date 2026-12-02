@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -860,6 +860,118 @@
     
   
     Use Evaluation Context for Targeting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
   
 
     
@@ -2694,6 +2806,800 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#providers-adr-021-through-adr-023" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Providers (ADR-021 through ADR-023)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Providers (ADR-021 through ADR-023)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-021-launchdarkly-absence-detection-and-long-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-021: LaunchDarkly Absence Detection and Long Handling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-021: LaunchDarkly Absence Detection and Long Handling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-022-togglz-string-value-strategy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-022: Togglz String Value Strategy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-022: Togglz String Value Strategy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-023-togglz-evaluationcontext-limitation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-023: Togglz EvaluationContext Limitation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-023: Togglz EvaluationContext Limitation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dispatch-hooks-adr-024-through-adr-030" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dispatch Hooks (ADR-024 through ADR-030)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dispatch Hooks (ADR-024 through ADR-030)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-024-dispatch-hook-spi-and-proxy-emission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-024: Dispatch Hook SPI and Proxy Emission
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-024: Dispatch Hook SPI and Proxy Emission">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-025-featuremetadata-spi-evolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-025: FeatureMetadata SPI Evolution
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-025: FeatureMetadata SPI Evolution">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-026-dispatch-event-taxonomy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-026: Dispatch Event Taxonomy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-026: Dispatch Event Taxonomy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-027-hook-failure-isolation-and-surfacing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-027: Hook Failure Isolation and Surfacing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-027: Hook Failure Isolation and Surfacing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-028-flagzen-hooks-module-and-statistics-memory-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-028: flagzen-hooks Module and Statistics Memory Model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-028: flagzen-hooks Module and Statistics Memory Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-029-unused-variant-warning-scope-and-suppression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-029: Unused-Variant Warning Scope and Suppression
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-029: Unused-Variant Warning Scope and Suppression">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-030-jmh-guardrail-methodology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-030: JMH Guardrail Methodology
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-030: JMH Guardrail Methodology">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#amendment-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cross-module-variants-adr-031-through-adr-032" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-Module Variants (ADR-031 through ADR-032)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cross-Module Variants (ADR-031 through ADR-032)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-031-cross-module-variant-contribution-and-merge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-031: Cross-Module Variant Contribution and Merge
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-031: Cross-Module Variant Contribution and Merge">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-032-cross-module-compile-time-declaration-and-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-032: Cross-Module Compile-Time Declaration and Diagnostics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-032: Cross-Module Compile-Time Declaration and Diagnostics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#theme-simple-first-complexity-earned" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4157,6 +5063,800 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#providers-adr-021-through-adr-023" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Providers (ADR-021 through ADR-023)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Providers (ADR-021 through ADR-023)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-021-launchdarkly-absence-detection-and-long-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-021: LaunchDarkly Absence Detection and Long Handling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-021: LaunchDarkly Absence Detection and Long Handling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-022-togglz-string-value-strategy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-022: Togglz String Value Strategy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-022: Togglz String Value Strategy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-023-togglz-evaluationcontext-limitation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-023: Togglz EvaluationContext Limitation
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-023: Togglz EvaluationContext Limitation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dispatch-hooks-adr-024-through-adr-030" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dispatch Hooks (ADR-024 through ADR-030)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dispatch Hooks (ADR-024 through ADR-030)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-024-dispatch-hook-spi-and-proxy-emission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-024: Dispatch Hook SPI and Proxy Emission
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-024: Dispatch Hook SPI and Proxy Emission">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-025-featuremetadata-spi-evolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-025: FeatureMetadata SPI Evolution
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-025: FeatureMetadata SPI Evolution">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-026-dispatch-event-taxonomy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-026: Dispatch Event Taxonomy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-026: Dispatch Event Taxonomy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-027-hook-failure-isolation-and-surfacing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-027: Hook Failure Isolation and Surfacing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-027: Hook Failure Isolation and Surfacing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-028-flagzen-hooks-module-and-statistics-memory-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-028: flagzen-hooks Module and Statistics Memory Model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-028: flagzen-hooks Module and Statistics Memory Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-029-unused-variant-warning-scope-and-suppression" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-029: Unused-Variant Warning Scope and Suppression
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-029: Unused-Variant Warning Scope and Suppression">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-030-jmh-guardrail-methodology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-030: JMH Guardrail Methodology
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-030: JMH Guardrail Methodology">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#amendment-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cross-module-variants-adr-031-through-adr-032" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cross-Module Variants (ADR-031 through ADR-032)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Cross-Module Variants (ADR-031 through ADR-032)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adr-031-cross-module-variant-contribution-and-merge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-031: Cross-Module Variant Contribution and Merge
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-031: Cross-Module Variant Contribution and Merge">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#adr-032-cross-module-compile-time-declaration-and-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ADR-032: Cross-Module Compile-Time Declaration and Diagnostics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ADR-032: Cross-Module Compile-Time Declaration and Diagnostics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#problem_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#alternatives-considered_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives Considered
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#consequence_31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequence
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#theme-simple-first-complexity-earned" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4223,7 +5923,7 @@
 <h1 id="design-decisions-explained">Design Decisions Explained<a class="headerlink" href="#design-decisions-explained" title="Permanent link">&para;</a></h1>
 <p>Summary of FlagZen's major architectural decisions and the reasoning behind them.</p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p>FlagZen's design reflects a series of intentional choices, each made to solve a specific problem or optimize for a particular quality attribute. This document summarizes the decisions codified in ADRs 001-020 and explains the trade-offs.</p>
+<p>FlagZen's design reflects a series of intentional choices, each made to solve a specific problem or optimize for a particular quality attribute. This document summarizes the decisions codified in ADRs 001-032 and explains the trade-offs.</p>
 <h2 id="decision-index">Decision Index<a class="headerlink" href="#decision-index" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4333,6 +6033,66 @@
 <td>ADR-020</td>
 <td>OpenFeature absence detection strategy</td>
 <td>Proposed</td>
+</tr>
+<tr>
+<td>ADR-021</td>
+<td>LaunchDarkly absence by reason kind, long via JSON</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>ADR-022</td>
+<td>Togglz string value via strategy parameter</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>ADR-023</td>
+<td>Togglz ignores <code>EvaluationContext</code></td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>ADR-024</td>
+<td>Dispatch hook SPI emitted from generated proxy</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>ADR-025</td>
+<td><code>FeatureMetadata</code> evolution via default methods</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>ADR-026</td>
+<td>Dispatch event taxonomy</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>ADR-027</td>
+<td>Hook failure isolation and surfacing</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>ADR-028</td>
+<td><code>flagzen-hooks</code> module and bounded statistics</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>ADR-029</td>
+<td>Unused-variant warning scope and suppression</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>ADR-030</td>
+<td>JMH guardrail methodology</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>ADR-031</td>
+<td>Cross-module variant contribution and merge</td>
+<td>Accepted</td>
+</tr>
+<tr>
+<td>ADR-032</td>
+<td>Cross-module compile-time declaration and diagnostics</td>
+<td>Accepted</td>
 </tr>
 </tbody>
 </table>
@@ -4839,6 +6599,190 @@
 <h4 id="consequence_19">Consequence<a class="headerlink" href="#consequence_19" title="Permanent link">&para;</a></h4>
 <p>The adapter correctly handles all flag value types. Relies on OpenFeature providers correctly implementing the <code>reason</code> field as specified (not a concern in practice, but documents a dependency).</p>
 <hr />
+<h2 id="providers-adr-021-through-adr-023">Providers (ADR-021 through ADR-023)<a class="headerlink" href="#providers-adr-021-through-adr-023" title="Permanent link">&para;</a></h2>
+<h3 id="adr-021-launchdarkly-absence-detection-and-long-handling">ADR-021: LaunchDarkly Absence Detection and Long Handling<a class="headerlink" href="#adr-021-launchdarkly-absence-detection-and-long-handling" title="Permanent link">&para;</a></h3>
+<h4 id="problem_20">Problem<a class="headerlink" href="#problem_20" title="Permanent link">&para;</a></h4>
+<p><code>LaunchDarklyFlagProvider</code> must tell "flag absent" from "flag resolved". LaunchDarkly has no <code>longVariationDetail</code> method, so <code>getLong</code> needs its own route. Both must stay correct, complete, and consistent with the reason-based approach of ADR-020.</p>
+<h4 id="alternatives-considered_20">Alternatives Considered<a class="headerlink" href="#alternatives-considered_20" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Variation index check</strong> -- the index can be <code>-1</code> on paths that still return a value; not the documented primary signal</li>
+<li><strong>Treat <code>OFF</code> as absent</strong> -- discards the off-variation value the flag administrator chose on purpose</li>
+<li><strong><code>intVariationDetail</code> plus widening</strong> -- truncates values outside the <code>int</code> range</li>
+<li><strong><code>doubleVariationDetail</code> plus cast</strong> -- loses precision above 2^53</li>
+</ol>
+<h4 id="decision_20">Decision<a class="headerlink" href="#decision_20" title="Permanent link">&para;</a></h4>
+<p>Detect absence by reason kind. A result is absent when the kind is <code>ERROR</code> or <code>PREREQUISITE_FAILED</code>. <code>OFF</code>, <code>FALLTHROUGH</code>, <code>TARGET_MATCH</code>, and <code>RULE_MATCH</code> are real resolutions. For <code>getLong</code>, call <code>jsonValueVariationDetail</code> with a null default, apply the same check, require <code>LDValue.isNumber()</code>, and read <code>LDValue.longValue()</code>.</p>
+<h4 id="consequence_20">Consequence<a class="headerlink" href="#consequence_20" title="Permanent link">&para;</a></h4>
+<p>Absence detection follows LaunchDarkly's documented signal, and the full <code>long</code> range works. Treating <code>PREREQUISITE_FAILED</code> as absent is debatable; the ADR accepts it because the evaluation was incomplete. The JSON route adds one type-check path.</p>
+<h3 id="adr-022-togglz-string-value-strategy">ADR-022: Togglz String Value Strategy<a class="headerlink" href="#adr-022-togglz-string-value-strategy" title="Permanent link">&para;</a></h3>
+<h4 id="problem_21">Problem<a class="headerlink" href="#problem_21" title="Permanent link">&para;</a></h4>
+<p>Togglz is a boolean toggle library. <code>FeatureManager.isActive</code> returns <code>boolean</code>, and there is no string value API. FlagZen dispatch relies on <code>getString</code>.</p>
+<h4 id="alternatives-considered_21">Alternatives Considered<a class="headerlink" href="#alternatives-considered_21" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Boolean only</strong> -- <code>getString</code> returns only <code>"true"</code> or <code>"false"</code>; no string variant dispatch</li>
+<li><strong>Custom <code>FeatureState</code> subclass</strong> -- breaks compatibility with standard Togglz state repositories</li>
+<li><strong>Use the strategy ID as the value</strong> -- the strategy ID names how a flag is evaluated, not what value it has</li>
+</ol>
+<h4 id="decision_21">Decision<a class="headerlink" href="#decision_21" title="Permanent link">&para;</a></h4>
+<p>Read a well-known activation strategy parameter named <code>value</code>. If it is non-null and non-empty, return it. Otherwise return the enabled state as a string.</p>
+<h4 id="consequence_21">Consequence<a class="headerlink" href="#consequence_21" title="Permanent link">&para;</a></h4>
+<p>The convention works with every existing Togglz state repository. Boolean-only users need no configuration. String and numeric users add one parameter. The name <code>value</code> is a FlagZen convention; a misspelling silently falls back to the enabled state.</p>
+<h3 id="adr-023-togglz-evaluationcontext-limitation">ADR-023: Togglz EvaluationContext Limitation<a class="headerlink" href="#adr-023-togglz-evaluationcontext-limitation" title="Permanent link">&para;</a></h3>
+<h4 id="problem_22">Problem<a class="headerlink" href="#problem_22" title="Permanent link">&para;</a></h4>
+<p><code>FlagProvider</code> passes an explicit <code>EvaluationContext</code> per call. Togglz reads the current user from a thread-local <code>UserProvider</code> that the application sets per request. The two models do not match.</p>
+<h4 id="alternatives-considered_22">Alternatives Considered<a class="headerlink" href="#alternatives-considered_22" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Set a thread-local <code>UserProvider</code> per call</strong> -- visible side effect on the thread; unsafe with virtual threads; needs <code>FeatureManager</code> reconfiguration</li>
+<li><strong>Accept a Togglz <code>FeatureUser</code> in a new method</strong> -- couples the SPI to one provider</li>
+<li><strong>Ignore the context silently</strong> -- context-sensitive tests pass when they should fail</li>
+</ol>
+<h4 id="decision_22">Decision<a class="headerlink" href="#decision_22" title="Permanent link">&para;</a></h4>
+<p>The context-aware overloads delegate to their non-context counterparts and ignore the context. The first context-aware call logs one INFO message that points to the Togglz <code>UserProvider</code>. An <code>AtomicBoolean</code> guards the log.</p>
+<h4 id="consequence_22">Consequence<a class="headerlink" href="#consequence_22" title="Permanent link">&para;</a></h4>
+<p>The adapter has no side effects, and the limitation is visible. Users who need targeting must configure Togglz's <code>UserProvider</code> instead. This leaves a feature parity gap with the LaunchDarkly and OpenFeature adapters.</p>
+<hr />
+<h2 id="dispatch-hooks-adr-024-through-adr-030">Dispatch Hooks (ADR-024 through ADR-030)<a class="headerlink" href="#dispatch-hooks-adr-024-through-adr-030" title="Permanent link">&para;</a></h2>
+<h3 id="adr-024-dispatch-hook-spi-and-proxy-emission">ADR-024: Dispatch Hook SPI and Proxy Emission<a class="headerlink" href="#adr-024-dispatch-hook-spi-and-proxy-emission" title="Permanent link">&para;</a></h3>
+<h4 id="problem_23">Problem<a class="headerlink" href="#problem_23" title="Permanent link">&para;</a></h4>
+<p>Every dispatch must emit an event with the feature key, the selected variant, and the outcome. Only the generated proxy's <code>resolveVariant()</code> knows the outcome. <code>FeatureDispatcher.resolve()</code> returns a cached proxy, so dispatcher-level interception cannot see per-call events.</p>
+<h4 id="alternatives-considered_23">Alternatives Considered<a class="headerlink" href="#alternatives-considered_23" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Decorate <code>FlagProvider</code></strong> -- sees only the key and raw value, not the variant or outcome</li>
+<li><strong>Wrap the proxy with <code>java.lang.reflect.Proxy</code></strong> -- violates the zero-reflection rule</li>
+<li><strong>Inline the hook loop in generated code</strong> -- duplicates isolation logic into every user build</li>
+</ol>
+<h4 id="decision_23">Decision<a class="headerlink" href="#decision_23" title="Permanent link">&para;</a></h4>
+<p>Emit from the generated proxy through one hand-written collaborator, <code>DispatchHookNotifier</code>. The SPI (<code>DispatchHook</code>, <code>DispatchEvent</code>, <code>DispatchOutcome</code>, <code>HookFailureHandler</code>) lives in <code>flagzen-core</code>. Hooks are observe-only and return <code>void</code>. <code>ProxyGenerator</code> adds one notifier call at each <code>resolveVariant()</code> exit path. Without hooks, the dispatcher passes a static <code>NOOP</code> notifier. Hooks register through <code>FlagZenConfiguration.hook(DispatchHook)</code>.</p>
+<h4 id="consequence_23">Consequence<a class="headerlink" href="#consequence_23" title="Permanent link">&para;</a></h4>
+<p>Every outcome is observable, and isolation lives in one class. The <code>ProxyGenerator</code> gains about ten emission sites. Hooks run synchronously, so a slow hook slows dispatch.</p>
+<h3 id="adr-025-featuremetadata-spi-evolution">ADR-025: FeatureMetadata SPI Evolution<a class="headerlink" href="#adr-025-featuremetadata-spi-evolution" title="Permanent link">&para;</a></h3>
+<h4 id="problem_24">Problem<a class="headerlink" href="#problem_24" title="Permanent link">&para;</a></h4>
+<p>Proxies now need a notifier. They are built through <code>FeatureMetadata.createProxy</code>, implemented by generated classes inside user artifacts. Jars built with FlagZen 1.1.x must keep working when only the runtime jar upgrades.</p>
+<h4 id="alternatives-considered_24">Alternatives Considered<a class="headerlink" href="#alternatives-considered_24" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Change the abstract <code>createProxy</code> signature</strong> -- <code>AbstractMethodError</code> for every pre-built jar</li>
+<li><strong>Static notifier holder</strong> -- global state breaks per-dispatcher isolation and parallel tests</li>
+<li><strong>Reflection-based capability detection</strong> -- violates the zero-reflection rule</li>
+</ol>
+<h4 id="decision_24">Decision<a class="headerlink" href="#decision_24" title="Permanent link">&para;</a></h4>
+<p>Evolve the SPI with default methods. A new four-argument <code>createProxy</code> delegates to the old one and ignores the notifier. <code>metadataVersion()</code> returns 1 by default; newly generated metadata returns 2. If hooks are registered and a feature reports a version below 2, the dispatcher reports that the feature needs a recompile.</p>
+<h4 id="consequence_24">Consequence<a class="headerlink" href="#consequence_24" title="Permanent link">&para;</a></h4>
+<p>Old generated code keeps working. Hooks stay inactive for stale code until the project recompiles, and the dispatcher says so. <code>FeatureMetadata</code> keeps a delegating pair of default methods until a major release.</p>
+<h3 id="adr-026-dispatch-event-taxonomy">ADR-026: Dispatch Event Taxonomy<a class="headerlink" href="#adr-026-dispatch-event-taxonomy" title="Permanent link">&para;</a></h3>
+<h4 id="problem_25">Problem<a class="headerlink" href="#problem_25" title="Permanent link">&para;</a></h4>
+<p>The hook SPI needs a frozen public event shape. It must cover every outcome the runtime produces, and emitted values must equal the annotation values verbatim.</p>
+<h4 id="alternatives-considered_25">Alternatives Considered<a class="headerlink" href="#alternatives-considered_25" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Sealed interface with one record per outcome</strong> -- six or more frozen public types for no extra information</li>
+<li><strong>Include <code>PROVIDER_ERROR</code> now</strong> -- needs a generated try/catch that changes v1.1.x exception flow</li>
+<li><strong>Carry a timestamp in the event</strong> -- a clock read on every dispatch, paid even by hooks that do not need it</li>
+</ol>
+<h4 id="decision_25">Decision<a class="headerlink" href="#decision_25" title="Permanent link">&para;</a></h4>
+<p>One immutable <code>DispatchEvent</code> and one <code>DispatchOutcome</code> enum with five constants: <code>RESOLVED</code>, <code>DEFAULT_VARIANT</code>, <code>NOOP_FALLBACK</code>, <code>UNMATCHED_VALUE</code>, and <code>FLAG_MISSING</code>. The payload is <code>featureKey</code>, <code>outcome</code>, <code>variantValue</code>, and <code>rawFlagValue</code>. <code>rawFlagValue</code> has unbounded cardinality, so consumers must never key aggregations on it. The enum may gain constants in minor releases, and hooks must tolerate unknown kinds.</p>
+<h4 id="consequence_25">Consequence<a class="headerlink" href="#consequence_25" title="Permanent link">&para;</a></h4>
+<p>The taxonomy maps one-to-one to the existing exit paths. Operators cannot observe provider failures through hooks in v1. Every hook author must handle unknown enum values.</p>
+<h3 id="adr-027-hook-failure-isolation-and-surfacing">ADR-027: Hook Failure Isolation and Surfacing<a class="headerlink" href="#adr-027-hook-failure-isolation-and-surfacing" title="Permanent link">&para;</a></h3>
+<h4 id="problem_26">Problem<a class="headerlink" href="#problem_26" title="Permanent link">&para;</a></h4>
+<p>A hook that throws must never break, alter, or delay dispatch, and it must not silence other hooks. <code>flagzen-core</code> has no external runtime dependencies, so the default failure sink cannot be a logging library.</p>
+<h4 id="alternatives-considered_26">Alternatives Considered<a class="headerlink" href="#alternatives-considered_26" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Deliver failures as meta-events to other hooks</strong> -- circular, with no sink for the last hook</li>
+<li><strong>SLF4J as the default sink</strong> -- an external dependency in core</li>
+<li><strong>Async delivery with a queue and worker thread</strong> -- the library would own a thread and need a drop policy</li>
+<li><strong>Per-hook timeouts</strong> -- unenforceable without owning threads</li>
+</ol>
+<h4 id="decision_26">Decision<a class="headerlink" href="#decision_26" title="Permanent link">&para;</a></h4>
+<p><code>DispatchHookNotifier</code> wraps each hook call and catches <code>Throwable</code>. It rethrows only <code>VirtualMachineError</code>. Remaining hooks still receive the event. Failures go to a <code>HookFailureHandler</code>; the default logs a WARNING through JDK <code>System.Logger</code>. Delivery is synchronous, in registration order, with no timeouts and no deduplication. A 2026-10-27 amendment makes <code>reportContained</code> rethrow a <code>VirtualMachineError</code> thrown by the handler itself.</p>
+<h4 id="consequence_26">Consequence<a class="headerlink" href="#consequence_26" title="Permanent link">&para;</a></h4>
+<p>A broken hook, including a linkage error, cannot change resolution. A hook that fails on every event produces one WARNING per dispatch. A deliberately slow hook slows dispatch.</p>
+<h3 id="adr-028-flagzen-hooks-module-and-statistics-memory-model">ADR-028: flagzen-hooks Module and Statistics Memory Model<a class="headerlink" href="#adr-028-flagzen-hooks-module-and-statistics-memory-model" title="Permanent link">&para;</a></h3>
+<h4 id="problem_27">Problem<a class="headerlink" href="#problem_27" title="Permanent link">&para;</a></h4>
+<p>The shipped hook consumers (usage statistics, dead-flag report, hotspot ranking) need a home and a memory model. Core must stay a minimal kernel, and long-running services must not accumulate unbounded state.</p>
+<h4 id="alternatives-considered_27">Alternatives Considered<a class="headerlink" href="#alternatives-considered_27" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Everything in <code>flagzen-core</code></strong> -- optional consumers do not belong in the dispatch kernel</li>
+<li><strong>Separate <code>flagzen-hooks-api</code> module</strong> -- core would depend on it, which inverts the dependency rule of ADR-005</li>
+<li><strong><code>synchronized</code> aggregation</strong> -- serializes the hot path under concurrency</li>
+<li><strong>Ring-buffer event log</strong> -- memory grows with traffic or loses events on eviction</li>
+</ol>
+<h4 id="decision_27">Decision<a class="headerlink" href="#decision_27" title="Permanent link">&para;</a></h4>
+<p>SPI types stay in <code>flagzen-core</code>. Consumers live in a new <code>flagzen-hooks</code> module that depends only on core. The <code>UsageStatisticsCollector</code> keeps a <code>ConcurrentHashMap</code> of feature key to stats. Per-variant <code>LongAdder</code> counters are keyed only by matched <code>@Variant</code> values. The raw flag value is never a map key.</p>
+<h4 id="consequence_27">Consequence<a class="headerlink" href="#consequence_27" title="Permanent link">&para;</a></h4>
+<p>Memory is bounded by features times declared variants, both fixed at compile time. Counts stay exact under contention. The module is one more artifact to version, and distinct unmatched values cannot be counted.</p>
+<h3 id="adr-029-unused-variant-warning-scope-and-suppression">ADR-029: Unused-Variant Warning Scope and Suppression<a class="headerlink" href="#adr-029-unused-variant-warning-scope-and-suppression" title="Permanent link">&para;</a></h3>
+<h4 id="problem_28">Problem<a class="headerlink" href="#problem_28" title="Permanent link">&para;</a></h4>
+<p>With <code>FallbackStrategy.NOOP</code> or <code>EXCEPTION</code>, a <code>Variant</code> enum value with no implementation compiles silently and ships a gap. The processor already detects this gap, but reports it only as an error under <code>REQUIRED</code>. Teams that stage enum values on purpose need a way to suppress the report.</p>
+<h4 id="alternatives-considered_28">Alternatives Considered<a class="headerlink" href="#alternatives-considered_28" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>New <code>@Feature</code> attribute to disable the warning</strong> -- permanent annotation API for a diagnostics concern</li>
+<li><strong>Global processor option only</strong> -- one intentional gap forces the switch off project-wide</li>
+<li><strong>Warn even when <code>@DefaultVariant</code> covers the value</strong> -- fires on intentional designs and drives suppression churn</li>
+</ol>
+<h4 id="decision_28">Decision<a class="headerlink" href="#decision_28" title="Permanent link">&para;</a></h4>
+<p>Warn when an enum value has no <code>@Variant</code>, no <code>@DefaultVariant</code> exists, and the fallback is not <code>REQUIRED</code>. Suppress with <code>@SuppressWarnings("flagzen:unused-variant")</code> on the <code>@Feature</code> interface, or with <code>-Aflagzen.warn.unusedVariant=off</code>. The <code>REQUIRED</code> error is unchanged. Detection of shadowed or unreachable variants is out of scope.</p>
+<h4 id="consequence_28">Consequence<a class="headerlink" href="#consequence_28" title="Permanent link">&para;</a></h4>
+<p>The silent-gap bug class becomes a named build-time warning. Staged enum values need a one-line suppression. Shadowed variants stay undetected.</p>
+<h3 id="adr-030-jmh-guardrail-methodology">ADR-030: JMH Guardrail Methodology<a class="headerlink" href="#adr-030-jmh-guardrail-methodology" title="Permanent link">&para;</a></h3>
+<h4 id="problem_29">Problem<a class="headerlink" href="#problem_29" title="Permanent link">&para;</a></h4>
+<p>Hook-free dispatch must not regress against the v1.1.x baseline. No JMH harness or committed baseline existed, so the fast-path claim of ADR-024 was an assertion.</p>
+<h4 id="alternatives-considered_29">Alternatives Considered<a class="headerlink" href="#alternatives-considered_29" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Absolute nanosecond gates</strong> -- shared CI hardware causes false reds</li>
+<li><strong>Gate hook-free dispatch only</strong> -- leaves the slow-hook failure mode without a quantified expectation</li>
+<li><strong>Benchmarks in the <code>flagzen-core</code> test source set</strong> -- mixes GPL-2.0 with Classpath Exception tooling into a published module</li>
+</ol>
+<h4 id="decision_29">Decision<a class="headerlink" href="#decision_29" title="Permanent link">&para;</a></h4>
+<p>Add a non-publishable <code>flagzen-benchmarks</code> module that uses JMH. Commit a baseline measured on v1.1.x code before any hook change lands. The gate is relative: hook-free v2.0 must show no statistically significant regression. One no-op hook adding at most 50 ns per dispatch is informational and provisional, not gating.</p>
+<h4 id="consequence_29">Consequence<a class="headerlink" href="#consequence_29" title="Permanent link">&para;</a></h4>
+<p>The hot-path claim is measured instead of trusted. CI runs get longer, so the job can run on a schedule. The baseline is hardware-specific and must be regenerated against a v1.1.x checkout on new hardware.</p>
+<h4 id="amendment-2026-12-02">Amendment (2026-12-02)<a class="headerlink" href="#amendment-2026-12-02" title="Permanent link">&para;</a></h4>
+<p>The 2.0.0 check measured a real hook-free overhead of about 0.6 ns per proxy call (+12% to +15%), and the overhead was accepted. The gate now compares against the v1.1.x baseline commit re-run in the same environment. It allows at most 1 ns/op of hook-free overhead per proxy call.</p>
+<hr />
+<h2 id="cross-module-variants-adr-031-through-adr-032">Cross-Module Variants (ADR-031 through ADR-032)<a class="headerlink" href="#cross-module-variants-adr-031-through-adr-032" title="Permanent link">&para;</a></h2>
+<h3 id="adr-031-cross-module-variant-contribution-and-merge">ADR-031: Cross-Module Variant Contribution and Merge<a class="headerlink" href="#adr-031-cross-module-variant-contribution-and-merge" title="Permanent link">&para;</a></h3>
+<h4 id="problem_30">Problem<a class="headerlink" href="#problem_30" title="Permanent link">&para;</a></h4>
+<p>A <code>@Feature</code> published by an api module cannot dispatch to a <code>@Variant</code> compiled in another module. The processor generates nothing for a module that holds only variants. The feature's own module generates an empty variant map. The developer sees no diagnostic, only silence. The api module cannot see its contributors, so the feature's compilation can never list them.</p>
+<h4 id="alternatives-considered_30">Alternatives Considered<a class="headerlink" href="#alternatives-considered_30" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Reflective discovery at startup</strong> -- reintroduces reflection and needs <code>reflect-config.json</code> entries for native image</li>
+<li><strong>The feature's module declares its contributors</strong> -- impossible against the dependency direction</li>
+<li><strong>One contribution per variant class</strong> -- one class can be a <code>@Variant</code> for two features, so the pair is the generation unit</li>
+<li><strong>Replace the feature's own map with contributions</strong> -- a shaded jar that drops the service file then dispatches to nothing, silently</li>
+</ol>
+<h4 id="decision_30">Decision<a class="headerlink" href="#decision_30" title="Permanent link">&para;</a></h4>
+<p>The variant announces itself through new SPIs: <code>VariantContribution</code> and <code>DefaultVariantContribution</code>. The processor generates one per variant-and-feature pair, in the variant's own package, registered under <code>META-INF/services/</code>. A single <code>FeatureCatalog</code> owns discovery and the merge. The merge is a union keyed by contributing class name, so it does not depend on classpath order. The merge runs on the proxy-cache miss path, and the dispatch path is unchanged. At catalog build, startup refuses these cases in one numbered <code>FlagZenException</code>:</p>
+<ul>
+<li>two differently named classes claim one value or one default slot;</li>
+<li>a contributed value is not declared by the feature;</li>
+<li>a contributed key is not in the canonical form of the declared type (<code>VariantKey</code>);</li>
+<li>a contribution targets a condition-ordered feature that cannot evaluate it;</li>
+<li>a contribution targets metadata below contract version 3.</li>
+</ul>
+<p>New default methods on <code>FeatureMetadata</code> report the facts these checks need. <code>@WhenTrue</code> and <code>@WhenFalse</code> are announced too.</p>
+<h4 id="consequence_30">Consequence<a class="headerlink" href="#consequence_30" title="Permanent link">&para;</a></h4>
+<p>A feature is extensible by a module it cannot see, through compiled <code>X::new</code> suppliers only, with no reflection. Each variant adds one generated class and a second service file. Two <code>@DefaultVariant</code> classes in one compilation, once a silent source-order pick, now fail startup. Hand-written metadata that claims version 3 without implementing it stays admitted, and its author owns that risk.</p>
+<h3 id="adr-032-cross-module-compile-time-declaration-and-diagnostics">ADR-032: Cross-Module Compile-Time Declaration and Diagnostics<a class="headerlink" href="#adr-032-cross-module-compile-time-declaration-and-diagnostics" title="Permanent link">&para;</a></h3>
+<h4 id="problem_31">Problem<a class="headerlink" href="#problem_31" title="Permanent link">&para;</a></h4>
+<p>ADR-031 covers the runtime half. This ADR covers the build-time half: which cross-module mistakes a module's own compilation can refuse, and where the line between a compile error and a startup refusal falls. An api module can never see its contributors.</p>
+<h4 id="alternatives-considered_31">Alternatives Considered<a class="headerlink" href="#alternatives-considered_31" title="Permanent link">&para;</a></h4>
+<ol>
+<li><strong>Compile-time gate for the api-versus-contributor default conflict</strong> -- it covers one of three conflict shapes, so a green build would falsely suggest no default dispute</li>
+<li><strong>Carry the default's class name on <code>GeneratedFeatureDescriptor</code></strong> -- the mechanism the first option needs, with the same objection</li>
+</ol>
+<h4 id="decision_31">Decision<a class="headerlink" href="#decision_31" title="Permanent link">&para;</a></h4>
+<ul>
+<li>The contributing module's build refuses what it can read off the api jar: a <code>@Variant</code> value that does not match the target's declared type, and a <code>@DefaultVariant</code> class that does not implement the feature.</li>
+<li>No compile-time gate covers the default-slot conflict. The startup rule of ADR-031 names all three shapes.</li>
+<li>The feature's author declares cross-module contribution, never inferred. Use <code>@SuppressWarnings("flagzen:cross-module-variants")</code> on the <code>@Feature</code> interface, or <code>-Aflagzen.crossModuleVariants=on</code>.</li>
+<li>The declaration has its own key, so <code>flagzen:unused-variant</code> keeps its ADR-029 meaning.</li>
+<li>For a declared <code>REQUIRED</code> feature, the coverage error becomes a warning and code generation continues. A <code>BOOLEAN</code> feature keeps the error.</li>
+<li>The declaration travels on <code>FeatureMetadata.crossModuleDeclared()</code>, and generated metadata now stamps version 3.</li>
+<li>Startup refuses when the fallback is <code>REQUIRED</code>, the feature is declared, no default survives the merge, and a declared value has no implementation.</li>
+<li><code>GeneratedFeatureDescriptor</code> is designed but not built.</li>
+</ul>
+<h4 id="consequence_31">Consequence<a class="headerlink" href="#consequence_31" title="Permanent link">&para;</a></h4>
+<p>The build refuses exactly what one module's classpath can prove. A default dispute between an api module and one contributor surfaces at startup, not at build. A declared <code>REQUIRED</code> feature proves its totality at the first startup of the assembled classpath, not in javac.</p>
+<hr />
 <h2 id="theme-simple-first-complexity-earned">Theme: "Simple First, Complexity Earned"<a class="headerlink" href="#theme-simple-first-complexity-earned" title="Permanent link">&para;</a></h2>
 <p>Across all decisions, FlagZen follows a principle: <strong>choose the simplest solution that solves the problem, and accept complexity only when it is necessary.</strong></p>
 <p>Examples:</p>
@@ -4864,7 +6808,7 @@
 <h2 id="future-decisions">Future Decisions<a class="headerlink" href="#future-decisions" title="Permanent link">&para;</a></h2>
 <p>These ADRs are not immutable. As FlagZen evolves:</p>
 <ul>
-<li><strong>Cross-module variants</strong> (ADR mentioned as Release 2 item) may lead to runtime startup validation</li>
+<li><strong>Compile-time cross-module diagnostics</strong> may arrive through the designed-but-unbuilt <code>GeneratedFeatureDescriptor</code> (ADR-032); startup refusals cover those cases today</li>
 <li><strong>Configuration properties</strong> (Spring) may be added for fine-tuning</li>
 <li><strong>Multi-value providers</strong> (handling flags with multiple dimensions) may require new SPI methods</li>
 </ul>
@@ -4891,6 +6835,18 @@
 <li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-018-variant-array-migration-strategy.md">ADR-018</a> -- Variant Array Migration (full rationale)</li>
 <li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-019-proxy-bean-registration-strategy.md">ADR-019</a> -- Spring Bean Registration (full rationale)</li>
 <li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-020-absent-flag-detection-strategy.md">ADR-020</a> -- OpenFeature Absence Detection (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-021-launchdarkly-absence-and-long-handling.md">ADR-021</a> -- LaunchDarkly Absence and Long Handling (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-022-togglz-string-value-strategy.md">ADR-022</a> -- Togglz String Value Strategy (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-023-togglz-context-limitation.md">ADR-023</a> -- Togglz Context Limitation (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-024-dispatch-hook-spi-and-proxy-emission.md">ADR-024</a> -- Dispatch Hook SPI and Proxy Emission (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-025-featuremetadata-spi-evolution.md">ADR-025</a> -- FeatureMetadata SPI Evolution (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-026-dispatch-event-taxonomy.md">ADR-026</a> -- Dispatch Event Taxonomy (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-027-hook-failure-isolation.md">ADR-027</a> -- Hook Failure Isolation (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-028-hooks-module-and-statistics-memory-model.md">ADR-028</a> -- Hooks Module and Statistics Memory Model (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-029-unused-variant-warning-strategy.md">ADR-029</a> -- Unused-Variant Warning Strategy (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-030-jmh-guardrail-methodology.md">ADR-030</a> -- JMH Guardrail Methodology (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-031-cross-module-variant-contribution-and-merge.md">ADR-031</a> -- Cross-Module Variant Contribution and Merge (full rationale)</li>
+<li><a href="https://github.com/FlagZen/FlagZen/blob/main/docs/adrs/ADR-032-cross-module-compile-time-declaration-and-diagnostics.md">ADR-032</a> -- Cross-Module Compile-Time Declaration and Diagnostics (full rationale)</li>
 <li><a href="../architecture/">Architecture Explanation</a> -- how all these decisions fit together</li>
 </ul>
 
@@ -4931,7 +6887,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -4975,7 +6931,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

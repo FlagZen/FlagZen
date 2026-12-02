@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -1100,6 +1100,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1801,58 +1913,79 @@
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-add-the-dependency">1. Add the dependency<a class="headerlink" href="#1-add-the-dependency" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>dependencies {
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    implementation("com.flagzen:flagzen-togglz:1.2.0")
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>}
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    implementation("com.flagzen:flagzen-togglz:2.0.0")
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    implementation("org.togglz:togglz-core:4.4.0")
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>}
 </code></pre></div>
-<p>Togglz Core is included transitively.</p>
+<p><code>flagzen-togglz</code> does not expose Togglz to your compile classpath. Keep your own Togglz dependency (the adapter is built against Togglz Core 4.4.0).</p>
 <h3 id="2-set-up-your-togglz-features">2. Set up your Togglz features<a class="headerlink" href="#2-set-up-your-togglz-features" title="Permanent link">&para;</a></h3>
 <p>Define features as Togglz enums (if you haven't already):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kd">public</span><span class="w"> </span><span class="kd">enum</span><span class="w"> </span><span class="n">MyFeatures</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Feature</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="n">DARK_MODE</span><span class="p">,</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="n">CHECKOUT_FLOW</span><span class="p">;</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">org.togglz.core.Feature</span><span class="p">;</span><span class="w">   </span><span class="c1">// Togglz's Feature, not com.flagzen.Feature</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kd">public</span><span class="w"> </span><span class="kd">enum</span><span class="w"> </span><span class="n">MyFeatures</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Feature</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="n">DARK_MODE</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="n">CHECKOUT_FLOW</span><span class="p">;</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">}</span>
+</code></pre></div>
+<p>The FlagZen feature uses the Togglz feature name as its flag key:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@Feature</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"DARK_MODE"</span><span class="p">,</span><span class="w"> </span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureType</span><span class="p">.</span><span class="na">BOOLEAN</span><span class="p">)</span><span class="w">   </span><span class="c1">// com.flagzen.Feature</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">DarkMode</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">theme</span><span class="p">();</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">}</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nd">@WhenTrue</span><span class="p">(</span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DarkMode</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">DarkTheme</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">DarkMode</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nd">@Override</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">theme</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"dark"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">}</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="nd">@WhenFalse</span><span class="p">(</span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DarkMode</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">LightTheme</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">DarkMode</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="nd">@Override</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">theme</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"light"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="3-bridge-to-flagzen">3. Bridge to FlagZen<a class="headerlink" href="#3-bridge-to-flagzen" title="Permanent link">&para;</a></h3>
 <p>Wrap your <code>FeatureManager</code> with <code>TogglzFlagProvider</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">FeatureManager</span><span class="w"> </span><span class="n">featureManager</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="c1">// your existing FeatureManager</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TogglzFlagProvider</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">featureManager</span><span class="p">);</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">provider</span><span class="p">);</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">DarkMode</span><span class="w"> </span><span class="n">darkMode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">DarkMode</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">FeatureManager</span><span class="w"> </span><span class="n">featureManager</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="c1">// your existing FeatureManager</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TogglzFlagProvider</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">featureManager</span><span class="p">);</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">));</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">DarkMode</span><span class="w"> </span><span class="n">darkMode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">DarkMode</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
 </code></pre></div>
 <h3 id="4-resolve-boolean-flags">4. Resolve boolean flags<a class="headerlink" href="#4-resolve-boolean-flags" title="Permanent link">&para;</a></h3>
-<p>Boolean flags map directly to Togglz's enabled/disabled state:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">Optional</span><span class="o">&lt;</span><span class="n">Boolean</span><span class="o">&gt;</span><span class="w"> </span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">provider</span><span class="p">.</span><span class="na">getBoolean</span><span class="p">(</span><span class="s">"DARK_MODE"</span><span class="p">);</span>
+<p>Boolean flags resolve through <code>FeatureManager.isActive</code>, so activation strategies (username, gradual rollout) and your configured <code>UserProvider</code> are honoured:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">Optional</span><span class="o">&lt;</span><span class="n">Boolean</span><span class="o">&gt;</span><span class="w"> </span><span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">provider</span><span class="p">.</span><span class="na">getBoolean</span><span class="p">(</span><span class="s">"DARK_MODE"</span><span class="p">);</span>
 </code></pre></div>
-<p>Feature key lookup is case-insensitive: <code>"dark_mode"</code>, <code>"Dark_Mode"</code>, and <code>"DARK_MODE"</code> all resolve to the same Togglz feature.</p>
+<p>Feature key lookup is case-insensitive: <code>"dark_mode"</code>, <code>"Dark_Mode"</code>, and <code>"DARK_MODE"</code> all resolve to the same Togglz feature. Lookup also maps <code>-</code> to <code>_</code>, so the kebab-case key <code>"dark-mode"</code> resolves to <code>DARK_MODE</code>.</p>
 <h3 id="5-use-string-values-via-strategy-parameters-optional">5. Use string values via strategy parameters (optional)<a class="headerlink" href="#5-use-string-values-via-strategy-parameters-optional" title="Permanent link">&para;</a></h3>
-<p>Togglz is primarily a boolean toggle system, but you can attach string values using activation strategy parameters. Set a parameter named <code>"value"</code> on the feature state:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">FeatureState</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FeatureState</span><span class="p">(</span><span class="n">MyFeatures</span><span class="p">.</span><span class="na">CHECKOUT_FLOW</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">state</span><span class="p">.</span><span class="na">setStrategyId</span><span class="p">(</span><span class="s">"custom-strategy"</span><span class="p">);</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">state</span><span class="p">.</span><span class="na">setParameter</span><span class="p">(</span><span class="s">"value"</span><span class="p">,</span><span class="w"> </span><span class="s">"PREMIUM"</span><span class="p">);</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">featureManager</span><span class="p">.</span><span class="na">setFeatureState</span><span class="p">(</span><span class="n">state</span><span class="p">);</span>
+<p>Togglz is primarily a boolean toggle system, but you can attach string values using parameters on the feature state. Set a parameter named <code>"value"</code> on an enabled feature:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">FeatureState</span><span class="w"> </span><span class="n">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FeatureState</span><span class="p">(</span><span class="n">MyFeatures</span><span class="p">.</span><span class="na">CHECKOUT_FLOW</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">state</span><span class="p">.</span><span class="na">setParameter</span><span class="p">(</span><span class="s">"value"</span><span class="p">,</span><span class="w"> </span><span class="s">"PREMIUM"</span><span class="p">);</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">featureManager</span><span class="p">.</span><span class="na">setFeatureState</span><span class="p">(</span><span class="n">state</span><span class="p">);</span>
 </code></pre></div>
 <p>Then resolve it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">Optional</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">variant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">provider</span><span class="p">.</span><span class="na">getString</span><span class="p">(</span><span class="s">"CHECKOUT_FLOW"</span><span class="p">);</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1">// Returns Optional.of("PREMIUM")</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">Optional</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">variant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">provider</span><span class="p">.</span><span class="na">getString</span><span class="p">(</span><span class="s">"CHECKOUT_FLOW"</span><span class="p">);</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1">// Returns Optional.of("PREMIUM")</span>
 </code></pre></div>
-<p>If no <code>"value"</code> parameter is set, <code>getString</code> returns the enabled state as a string (<code>"true"</code> or <code>"false"</code>).</p>
+<p>If no <code>"value"</code> parameter is set, an active feature serves <code>"true"</code>.</p>
+<p>A feature that is <strong>not active</strong> (<code>FeatureManager.isActive</code> is false) serves nothing: <code>getString</code> and the numeric getters return empty, even when a <code>"value"</code> parameter is set, and FlagZen applies the feature's fallback (default variant, else its <code>FallbackStrategy</code>). If you set a strategy ID on the state, it must name a strategy registered with Togglz. An unknown strategy makes the feature inactive.</p>
 <h3 id="6-use-numeric-values-optional">6. Use numeric values (optional)<a class="headerlink" href="#6-use-numeric-values-optional" title="Permanent link">&para;</a></h3>
-<p>Numeric types (<code>getInt</code>, <code>getLong</code>, <code>getDouble</code>) work by parsing the string value. Set a numeric <code>"value"</code> parameter:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">state</span><span class="p">.</span><span class="na">setParameter</span><span class="p">(</span><span class="s">"value"</span><span class="p">,</span><span class="w"> </span><span class="s">"42"</span><span class="p">);</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">featureManager</span><span class="p">.</span><span class="na">setFeatureState</span><span class="p">(</span><span class="n">state</span><span class="p">);</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">OptionalInt</span><span class="w"> </span><span class="n">retries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">provider</span><span class="p">.</span><span class="na">getInt</span><span class="p">(</span><span class="s">"CHECKOUT_FLOW"</span><span class="p">);</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1">// Returns OptionalInt.of(42)</span>
+<p>Numeric types (<code>getInt</code>, <code>getLong</code>, <code>getDouble</code>) work by parsing the string value, so they follow the same rule: a feature that is not active serves nothing. Set a numeric <code>"value"</code> parameter:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">state</span><span class="p">.</span><span class="na">setParameter</span><span class="p">(</span><span class="s">"value"</span><span class="p">,</span><span class="w"> </span><span class="s">"42"</span><span class="p">);</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">featureManager</span><span class="p">.</span><span class="na">setFeatureState</span><span class="p">(</span><span class="n">state</span><span class="p">);</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">OptionalInt</span><span class="w"> </span><span class="n">retries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">provider</span><span class="p">.</span><span class="na">getInt</span><span class="p">(</span><span class="s">"CHECKOUT_FLOW"</span><span class="p">);</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1">// Returns OptionalInt.of(42)</span>
 </code></pre></div>
 <h3 id="7-use-with-spring-boot-optional">7. Use with Spring Boot (optional)<a class="headerlink" href="#7-use-with-spring-boot-optional" title="Permanent link">&para;</a></h3>
 <p>Define the provider as a Spring bean:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nd">@Configuration</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">FlagsConfig</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nd">@Bean</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">FlagProvider</span><span class="w"> </span><span class="nf">flagProvider</span><span class="p">(</span><span class="n">FeatureManager</span><span class="w"> </span><span class="n">featureManager</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">TogglzFlagProvider</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">featureManager</span><span class="p">);</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nd">@Configuration</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">FlagsConfig</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nd">@Bean</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">FlagProvider</span><span class="w"> </span><span class="nf">flagProvider</span><span class="p">(</span><span class="n">FeatureManager</span><span class="w"> </span><span class="n">featureManager</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">TogglzFlagProvider</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">featureManager</span><span class="p">);</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="p">}</span>
 </code></pre></div>
 <p>Spring auto-configuration detects it and registers all <code>@Feature</code> proxies as beans.</p>
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
@@ -1912,7 +2045,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -1956,7 +2089,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

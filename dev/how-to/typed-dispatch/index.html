@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -730,10 +730,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-for-double-flags-use-closeto-for-approximate-matching" class="md-nav__link">
+  <a href="#4-for-double-flags-declare-the-value-with-closeto" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. For DOUBLE flags, use @CloseTo for approximate matching
+        4. For DOUBLE flags, declare the value with @CloseTo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-extend-a-typed-feature-from-another-module" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Extend a typed feature from another module
       
     </span>
   </a>
@@ -1015,6 +1026,118 @@
     
   
     Use Evaluation Context for Targeting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
   
 
     
@@ -1587,10 +1710,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#4-for-double-flags-use-closeto-for-approximate-matching" class="md-nav__link">
+  <a href="#4-for-double-flags-declare-the-value-with-closeto" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. For DOUBLE flags, use @CloseTo for approximate matching
+        4. For DOUBLE flags, declare the value with @CloseTo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-extend-a-typed-feature-from-another-module" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Extend a typed feature from another module
       
     </span>
   </a>
@@ -1676,32 +1810,79 @@
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="3-provide-the-flag-value-as-a-number">3. Provide the flag value as a number<a class="headerlink" href="#3-provide-the-flag-value-as-a-number" title="Permanent link">&para;</a></h3>
-<p>Set the flag in your provider as a string representation of the type:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">provider</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"max-retries"</span><span class="p">,</span><span class="w"> </span><span class="s">"10"</span><span class="p">);</span><span class="w">  </span><span class="c1">// String is parsed to int</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">provider</span><span class="p">);</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">RetryStrategy</span><span class="w"> </span><span class="n">strategy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">RetryStrategy</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">strategy</span><span class="p">.</span><span class="na">getMaxRetries</span><span class="p">();</span><span class="w"> </span><span class="c1">// 10 -&gt; AggressiveRetry variant</span>
+<p>Providers return flag values as strings, and FlagZen parses them to the feature type. This
+sketch uses a map-backed provider:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">flags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ConcurrentHashMap</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">ofNullable</span><span class="p">(</span><span class="n">flags</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="n">key</span><span class="p">));</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">flags</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"max-retries"</span><span class="p">,</span><span class="w"> </span><span class="s">"10"</span><span class="p">);</span><span class="w">  </span><span class="c1">// String is parsed to int</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">));</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">RetryStrategy</span><span class="w"> </span><span class="n">strategy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">RetryStrategy</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">strategy</span><span class="p">.</span><span class="na">getMaxRetries</span><span class="p">();</span><span class="w"> </span><span class="c1">// 10 -&gt; AggressiveRetry variant</span>
 </code></pre></div>
-<h3 id="4-for-double-flags-use-closeto-for-approximate-matching">4. For DOUBLE flags, use <code>@CloseTo</code> for approximate matching<a class="headerlink" href="#4-for-double-flags-use-closeto-for-approximate-matching" title="Permanent link">&para;</a></h3>
-<p>Define tolerance when numeric precision may vary:</p>
+<h3 id="4-for-double-flags-declare-the-value-with-closeto">4. For DOUBLE flags, declare the value with <code>@CloseTo</code><a class="headerlink" href="#4-for-double-flags-declare-the-value-with-closeto" title="Permanent link">&para;</a></h3>
+<p>A <code>DOUBLE</code> variant declares its value through <code>@CloseTo</code>, whose attributes are <code>value</code>
+and <code>delta</code> (default <code>1e-10</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@Feature</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"discount-rate"</span><span class="p">,</span><span class="w"> </span><span class="n">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureType</span><span class="p">.</span><span class="na">DOUBLE</span><span class="p">)</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">Discount</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="nf">rate</span><span class="p">();</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">}</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">doubleValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@CloseTo</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.15</span><span class="p">,</span><span class="w"> </span><span class="n">tolerance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.01</span><span class="p">),</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Discount</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">doubleValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@CloseTo</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.15</span><span class="p">),</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Discount</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">PremiumDiscount</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Discount</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nd">@Override</span>
 <a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">rate</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mf">0.15</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">}</span>
 </code></pre></div>
-<p>Flags within the tolerance range match the variant:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">provider</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"discount-rate"</span><span class="p">,</span><span class="w"> </span><span class="s">"0.14"</span><span class="p">);</span><span class="w">  </span><span class="c1">// Within 0.01 of 0.15</span>
+<p>Matching is EXACT by default. A feature whose variants declare no <code>order</code> gets a
+map-based proxy that looks the flag value up directly, so only <code>0.15</code> reaches
+<code>PremiumDiscount</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">flags</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"discount-rate"</span><span class="p">,</span><span class="w"> </span><span class="s">"0.15"</span><span class="p">);</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">Discount</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">Discount</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">d</span><span class="p">.</span><span class="na">rate</span><span class="p">();</span><span class="w"> </span><span class="c1">// PremiumDiscount variant (0.14 is close to 0.15)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">d</span><span class="p">.</span><span class="na">rate</span><span class="p">();</span><span class="w"> </span><span class="c1">// PremiumDiscount</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">flags</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"discount-rate"</span><span class="p">,</span><span class="w"> </span><span class="s">"0.14"</span><span class="p">);</span><span class="w">  </span><span class="c1">// does NOT match: lookup is exact</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">d</span><span class="p">.</span><span class="na">rate</span><span class="p">();</span><span class="w">                            </span><span class="c1">// throws UnmatchedVariantException (default fallback)</span>
 </code></pre></div>
+<p>To have <code>delta</code> honoured, declare an explicit <code>order</code> on the variants. That selects the
+ordered proxy, which evaluates the variants in order and compares within each <code>delta</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">doubleValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nd">@CloseTo</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.15</span><span class="p">,</span><span class="w"> </span><span class="n">delta</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.01</span><span class="p">),</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Discount</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">PremiumDiscount</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">Discount</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nd">@Override</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">rate</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mf">0.15</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">flags</span><span class="p">.</span><span class="na">put</span><span class="p">(</span><span class="s">"discount-rate"</span><span class="p">,</span><span class="w"> </span><span class="s">"0.14"</span><span class="p">);</span><span class="w">  </span><span class="c1">// within 0.01 of 0.15</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">Discount</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">rate</span><span class="p">();</span><span class="w"> </span><span class="c1">// PremiumDiscount</span>
+</code></pre></div>
+<p>Two more exact-match consequences worth knowing: <code>0.0</code> and <code>-0.0</code> are different keys, and
+a flag value differing from the declared value in its last bit does not match and falls
+back per the feature's declared strategy.</p>
+<h3 id="5-extend-a-typed-feature-from-another-module">5. Extend a typed feature from another module<a class="headerlink" href="#5-extend-a-typed-feature-from-another-module" title="Permanent link">&para;</a></h3>
+<p>A typed feature reaches a variant compiled elsewhere exactly as a string-valued one
+does. The module setup is in <a href="../cross-module-variants/">How to Implement a Feature's Variants in Another
+Module</a>. Put the <code>@Feature</code> interface in one module and the <code>@Variant</code> in another that
+depends on it; the annotation processor announces the variant from its own module and the
+feature's proxy picks it up at startup. This works for <code>INT</code>, <code>LONG</code>, <code>BOOLEAN</code> and
+<code>DOUBLE</code>, and for the <code>@WhenTrue</code> / <code>@WhenFalse</code> boolean sugar.</p>
+<p>A cross-module <code>DOUBLE</code> contribution carries only its value, never an <code>order</code>, so it
+always matches exactly — the ordered path above is available only inside the feature's own
+module.</p>
+<p>Two rules keep the composition honest:</p>
+<ul>
+<li>The contributing module's own build fails when a <code>@Variant</code> declares an attribute that
+  does not match the target feature's declared type — for example a string <code>value</code> for an
+  <code>INT</code> feature. The error names the variant and the attribute to use instead.</li>
+<li>Startup refuses a contributed key that is not the canonical form of a value of the
+  declared type: <code>"01"</code> or <code>"+1"</code> for an <code>INT</code> feature, <code>"yes"</code> for a <code>BOOLEAN</code> one. The
+  refusal names the feature, the flag, the contributing class, the key and its canonical
+  form. This is what an operator meets after leaving a module compiled against an earlier,
+  string-valued edition of the feature on the classpath. Use the typed <code>@Variant</code>
+  attribute and recompile, or, for a hand-written <code>VariantContribution</code>, build the key with
+  <code>com.flagzen.spi.VariantKey</code>.</li>
+</ul>
 <h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
-<p>The proxy dispatches to the correct variant based on numeric comparison, with no string matching logic needed.</p>
+<p>The proxy parses the flag value to the declared type and dispatches to the matching variant, with no string matching logic needed.</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../reference/annotations/#featuretype-enum">Reference: FeatureType</a> — all supported types</li>
@@ -1746,7 +1927,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -1790,7 +1971,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

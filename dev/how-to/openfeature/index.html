@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -880,6 +880,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-absence-detection-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How absence detection works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#result" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1037,6 +1048,118 @@
     
   
     Use Evaluation Context for Targeting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
   
 
     
@@ -1647,6 +1770,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-absence-detection-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How absence detection works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#result" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1701,7 +1835,7 @@
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <h3 id="1-add-the-dependency">1. Add the dependency<a class="headerlink" href="#1-add-the-dependency" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>dependencies {
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    implementation("com.flagzen:flagzen-openfeature:1.1.0")
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    implementation("com.flagzen:flagzen-openfeature:2.0.0")
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    implementation("dev.openfeature:sdk:1.12.0")
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    // Plus your OpenFeature provider:
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    implementation("dev.openfeature.contrib.providers:flagd:0.9.0")
@@ -1710,13 +1844,14 @@
 <h3 id="2-configure-openfeature-with-your-provider">2. Configure OpenFeature with your provider<a class="headerlink" href="#2-configure-openfeature-with-your-provider" title="Permanent link">&para;</a></h3>
 <p>Set up OpenFeature with your chosen backend (example uses Flagd):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">OpenFeatureAPI</span><span class="w"> </span><span class="n">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OpenFeatureAPI</span><span class="p">.</span><span class="na">getInstance</span><span class="p">();</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">api</span><span class="p">.</span><span class="na">setProviderAndWait</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">FlagdProvider</span><span class="p">(</span><span class="s">"http://localhost:8013"</span><span class="p">));</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">api</span><span class="p">.</span><span class="na">setProviderAndWait</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">FlagdProvider</span><span class="p">(</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="n">FlagdOptions</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">host</span><span class="p">(</span><span class="s">"localhost"</span><span class="p">).</span><span class="na">port</span><span class="p">(</span><span class="mi">8013</span><span class="p">).</span><span class="na">build</span><span class="p">()));</span>
 </code></pre></div>
 <h3 id="3-bridge-to-flagzen">3. Bridge to FlagZen<a class="headerlink" href="#3-bridge-to-flagzen" title="Permanent link">&para;</a></h3>
 <p>Get an OpenFeature <code>Client</code> and wrap it with <code>OpenFeatureFlagProvider</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">Client</span><span class="w"> </span><span class="n">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">api</span><span class="p">.</span><span class="na">getClient</span><span class="p">();</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">OpenFeatureFlagProvider</span><span class="p">(</span><span class="n">client</span><span class="p">);</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">provider</span><span class="p">);</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OpenFeatureFlagProvider</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">client</span><span class="p">);</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">));</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
 </code></pre></div>
 <h3 id="4-use-a-named-openfeature-client-optional">4. Use a named OpenFeature client (optional)<a class="headerlink" href="#4-use-a-named-openfeature-client-optional" title="Permanent link">&para;</a></h3>
@@ -1742,13 +1877,35 @@
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nd">@Bean</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">FlagProvider</span><span class="w"> </span><span class="nf">flagProvider</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">        </span><span class="n">OpenFeatureAPI</span><span class="w"> </span><span class="n">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OpenFeatureAPI</span><span class="p">.</span><span class="na">getInstance</span><span class="p">();</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">        </span><span class="n">api</span><span class="p">.</span><span class="na">setProviderAndWait</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">FlagdProvider</span><span class="p">(</span><span class="s">"http://localhost:8013"</span><span class="p">));</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">        </span><span class="n">Client</span><span class="w"> </span><span class="n">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">api</span><span class="p">.</span><span class="na">getClient</span><span class="p">();</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">OpenFeatureFlagProvider</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">client</span><span class="p">);</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">}</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">        </span><span class="n">api</span><span class="p">.</span><span class="na">setProviderAndWait</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">FlagdProvider</span><span class="p">(</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">            </span><span class="n">FlagdOptions</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">host</span><span class="p">(</span><span class="s">"localhost"</span><span class="p">).</span><span class="na">port</span><span class="p">(</span><span class="mi">8013</span><span class="p">).</span><span class="na">build</span><span class="p">()));</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">        </span><span class="n">Client</span><span class="w"> </span><span class="n">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">api</span><span class="p">.</span><span class="na">getClient</span><span class="p">();</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">OpenFeatureFlagProvider</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">client</span><span class="p">);</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
 </code></pre></div>
 <p>Spring auto-configuration detects it and registers all <code>@Feature</code> proxies as beans.</p>
+<h2 id="how-absence-detection-works">How absence detection works<a class="headerlink" href="#how-absence-detection-works" title="Permanent link">&para;</a></h2>
+<p>The adapter reads the OpenFeature evaluation details. The provider decides what is present:</p>
+<table>
+<thead>
+<tr>
+<th>Evaluation</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Value served (reason <code>STATIC</code>, <code>TARGETING_MATCH</code>, <code>SPLIT</code>, <code>DEFAULT</code>, ...)</td>
+<td>Value returned</td>
+</tr>
+<tr>
+<td>Error code (<code>FLAG_NOT_FOUND</code>, <code>TYPE_MISMATCH</code>, <code>PROVIDER_NOT_READY</code>, ...)</td>
+<td>Empty, so FlagZen applies its fallback</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>DEFAULT</code> reason counts as present: providers such as flagd use it when they serve the flag's configured default variant. FlagZen's fallback applies only when the provider has no value.</p>
 <h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>FlagZen dispatches to variants based on flags from your OpenFeature backend. Type-safe dispatch, dynamic flag updates, and no string comparisons.</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
@@ -1796,7 +1953,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -1840,7 +1997,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -873,6 +873,118 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1132,6 +1244,72 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#hooks-and-failure-handling-v200" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hooks and Failure Handling (v2.0.0)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#context-accessors-and-the-default-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context Accessors and the Default Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#startup-completeness-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup Completeness Report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#startup-refusals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup Refusals
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#startup-refusal-a-contributed-variant-whose-target-module-is-too-old" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup Refusal: a Contributed Variant Whose Target Module Is Too Old
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variant-contribution-spi-200" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Variant Contribution SPI (2.0.0)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1233,10 +1411,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#noproviderexception" class="md-nav__link">
+  <a href="#flagzenexception" class="md-nav__link">
     <span class="md-ellipsis">
       
-        NoProviderException
+        FlagZenException
       
     </span>
   </a>
@@ -1737,6 +1915,72 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#hooks-and-failure-handling-v200" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hooks and Failure Handling (v2.0.0)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#context-accessors-and-the-default-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context Accessors and the Default Context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#startup-completeness-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup Completeness Report
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#startup-refusals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup Refusals
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#startup-refusal-a-contributed-variant-whose-target-module-is-too-old" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Startup Refusal: a Contributed Variant Whose Target Module Is Too Old
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#variant-contribution-spi-200" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Variant Contribution SPI (2.0.0)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1838,10 +2082,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#noproviderexception" class="md-nav__link">
+  <a href="#flagzenexception" class="md-nav__link">
     <span class="md-ellipsis">
       
-        NoProviderException
+        FlagZenException
       
     </span>
   </a>
@@ -1969,12 +2213,11 @@
 </ul>
 <p><strong>Exceptions</strong></p>
 <ul>
-<li><code>IllegalArgumentException</code>: if <code>featureType</code> is null</li>
-<li><code>NoProviderException</code>: if no <code>FlagProvider</code> is available</li>
+<li><code>NullPointerException</code>: if <code>featureType</code> is null</li>
 <li><code>UnmatchedVariantException</code>: if no variant matches and <code>fallback = FallbackStrategy.EXCEPTION</code></li>
 </ul>
 <p><strong>Example</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">flagProvider</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">flagProvider</span><span class="p">));</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1">// First call: proxy created and cached</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
@@ -1989,7 +2232,7 @@
 <a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="n">String</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">flow1</span><span class="p">.</span><span class="na">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// reads checkout-flow flag, calls active variant</span>
 </code></pre></div>
 <h3 id="resolveclasst-featuretype-evaluationcontext-context"><code>resolve(Class&lt;T&gt; featureType, EvaluationContext context)</code><a class="headerlink" href="#resolveclasst-featuretype-evaluationcontext-context" title="Permanent link">&para;</a></h3>
-<p>Resolves a feature interface to a dispatch proxy using a provided evaluation context.</p>
+<p>Resolves a feature interface to a dispatch proxy bound to a provided evaluation context.</p>
 <p><strong>Signature</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="n">Class</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">featureType</span><span class="p">,</span><span class="w"> </span><span class="n">EvaluationContext</span><span class="w"> </span><span class="n">context</span><span class="p">)</span>
 </code></pre></div>
@@ -2000,21 +2243,22 @@
 <p><strong>Parameters</strong></p>
 <ul>
 <li><code>featureType</code> (<code>Class&lt;T&gt;</code>): The feature interface class. Non-null.</li>
-<li><code>context</code> (EvaluationContext): The evaluation context for targeted resolution. Non-null.</li>
+<li><code>context</code> (EvaluationContext): The evaluation context bound to the proxy. <code>null</code> means "no bound context".</li>
 </ul>
 <p><strong>Returns</strong></p>
 <ul>
-<li>A proxy that dispatches with access to the provided context.</li>
+<li>A new proxy bound to <code>context</code>. With a <code>null</code> context, the cached proxy that <code>resolve(Class&lt;T&gt;)</code> returns.</li>
 </ul>
 <p><strong>Behavior</strong></p>
 <ul>
-<li>The proxy is created once and cached (same caching as <code>resolve(Class&lt;T&gt;)</code>)</li>
-<li>The provided context is made available to the flag provider via <code>FlagProvider.getString(key, context)</code> and typed equivalents</li>
-<li>Each method call re-evaluates the flag using the context</li>
-<li>Context accessors (ambient context sources) are consulted only when no explicit context is passed here</li>
+<li>Every call on the returned proxy passes <code>context</code> to the flag provider via <code>FlagProvider.getString(key, context)</code> and the typed equivalents, on any thread</li>
+<li>The bound context beats every other source: context accessors, the scoped <code>FlagContext</code> and the default context are not consulted</li>
+<li>Each call returns a new proxy, so proxies bound to different contexts coexist; the proxy is not cached</li>
+<li>Each method call re-evaluates the flag</li>
+<li><code>resolve</code> never writes <code>FlagContext</code> (changed in 2.0.0; see the <a href="../../how-to/upgrade-to-2/">upgrade guide</a>)</li>
 </ul>
 <p><strong>Example</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">flagProvider</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">flagProvider</span><span class="p">));</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">EvaluationContext</span><span class="w"> </span><span class="n">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EvaluationContext</span><span class="p">.</span><span class="na">builder</span><span class="p">()</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="p">.</span><span class="na">targetingKey</span><span class="p">(</span><span class="s">"user-7291"</span><span class="p">)</span>
@@ -2028,62 +2272,318 @@
 </code></pre></div>
 <h2 id="creating-a-featuredispatcher">Creating a FeatureDispatcher<a class="headerlink" href="#creating-a-featuredispatcher" title="Permanent link">&para;</a></h2>
 <h3 id="factory-methods">Factory Methods<a class="headerlink" href="#factory-methods" title="Permanent link">&para;</a></h3>
-<p><strong><code>FeatureDispatcher.withProvider(FlagProvider provider)</code></strong></p>
-<p>Creates a dispatcher with an explicit flag provider.</p>
+<p><strong><code>FlagZen.dispatcher(Consumer&lt;FlagZenConfiguration&gt; configurer)</code></strong></p>
+<p>Creates a dispatcher with an explicit flag provider. This is the only way to create a dispatcher.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">InMemoryFlagProvider</span><span class="p">();</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">provider</span><span class="p">);</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">));</span>
 </code></pre></div>
-<p><strong><code>FeatureDispatcher.discover()</code></strong></p>
-<p>Creates a dispatcher using the first <code>FlagProvider</code> discovered via <code>ServiceLoader</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">discover</span><span class="p">();</span>
+<p>FlagZen does not discover a <code>FlagProvider</code> on its own. You always pass one with <code>provider(...)</code>. If the configuration sets no provider, <code>FlagZen.dispatcher</code> throws <code>FlagZenException</code> ("No FlagProvider configured. Call provider() on FlagZenConfiguration."). Generated <code>FeatureMetadata</code> is the only thing discovered via <code>ServiceLoader</code>.</p>
+<h3 id="hooks-and-failure-handling-v200">Hooks and Failure Handling (v2.0.0)<a class="headerlink" href="#hooks-and-failure-handling-v200" title="Permanent link">&para;</a></h3>
+<p><strong><code>FlagZen.dispatcher(Consumer&lt;FlagZenConfiguration&gt; configurer)</code></strong></p>
+<p>Creates a dispatcher from a configuration lambda. Besides the provider, the configuration registers dispatch hooks and a hook-failure handler.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>provider(FlagProvider)</code></td>
+<td>Sets the flag provider. Required</td>
+</tr>
+<tr>
+<td><code>hook(DispatchHook)</code></td>
+<td>Registers a hook. Throws <code>NullPointerException</code> for <code>null</code>. May be called repeatedly</td>
+</tr>
+<tr>
+<td><code>hookFailureHandler(HookFailureHandler)</code></td>
+<td>Replaces the default failure handler. Throws <code>NullPointerException</code> for <code>null</code></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">        </span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">        </span><span class="p">.</span><span class="na">hook</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">        </span><span class="p">.</span><span class="na">hook</span><span class="p">(</span><span class="n">second</span><span class="p">)</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">        </span><span class="p">.</span><span class="na">hookFailureHandler</span><span class="p">((</span><span class="n">hook</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">,</span><span class="w"> </span><span class="n">failure</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">failures</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">failure</span><span class="p">)));</span>
 </code></pre></div>
-<p>If no provider is found, throws <code>NoProviderException</code>.</p>
+<p><strong>Hook SPI types</strong> (package <code>com.flagzen.spi</code>, module <code>flagzen-core</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DispatchHook</code></td>
+<td>Functional interface: <code>void onDispatch(DispatchEvent event)</code></td>
+</tr>
+<tr>
+<td><code>DispatchEvent</code></td>
+<td>Record: <code>featureKey</code>, <code>outcome</code>, <code>variantValue</code> (non-null only for <code>RESOLVED</code>; the matched variant's canonical declared value, or its fully qualified class name if it declares none; bounded by the declared variants), <code>rawFlagValue</code> (nullable, unbounded cardinality)</td>
+</tr>
+<tr>
+<td><code>DispatchOutcome</code></td>
+<td>Enum: <code>RESOLVED</code>, <code>DEFAULT_VARIANT</code>, <code>NOOP_FALLBACK</code>, <code>UNMATCHED_VALUE</code>, <code>FLAG_MISSING</code>. May gain constants in minor releases</td>
+</tr>
+<tr>
+<td><code>HookFailureHandler</code></td>
+<td>Functional interface: <code>void onHookFailure(DispatchHook hook, DispatchEvent event, Throwable failure)</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Delivery contract</strong>:</p>
+<ul>
+<li>One event per proxy method call, delivered to every registered hook in registration order</li>
+<li>Synchronous, on the dispatching thread. The hook set is fixed once the dispatcher is built</li>
+<li>Hooks observe only. They cannot change the served variant</li>
+<li>A throwing hook never alters dispatch. The failure goes to the <code>HookFailureHandler</code>, and the remaining hooks still receive the event</li>
+<li>The default handler logs at <code>WARNING</code> through <code>System.Logger</code> named <code>com.flagzen.hooks</code></li>
+<li>A throwing handler is swallowed. A <code>VirtualMachineError</code> from a hook or a handler propagates to the caller</li>
+<li>A hook may dispatch a feature itself. A dispatch through the same dispatcher, made on the same thread while its hooks are being notified, is served normally but emits no event, so a hook never sees its own dispatches and cannot recurse. A dispatch through a different dispatcher still notifies that dispatcher's hooks</li>
+</ul>
+<p>See <a href="../../how-to/hooks/">How to Observe and Analyze Flag Usage with Hooks</a> and <a href="../modules/#flagzen-hooks"><code>flagzen-hooks</code></a> for ready-made statistics consumers.</p>
+<h3 id="context-accessors-and-the-default-context">Context Accessors and the Default Context<a class="headerlink" href="#context-accessors-and-the-default-context" title="Permanent link">&para;</a></h3>
+<p>The configuration also registers the ambient context sources that cached proxies consult on every call (see <a href="#context-resolution-order">Context Resolution Order</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contextAccessor(ContextAccessor)</code></td>
+<td>Registers a context accessor. Throws <code>NullPointerException</code> for <code>null</code>. May be called repeatedly</td>
+</tr>
+<tr>
+<td><code>defaultContext(EvaluationContext)</code></td>
+<td>Sets the default context, the last resort. Throws <code>NullPointerException</code> for <code>null</code>. A later call replaces an earlier one</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">        </span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">        </span><span class="p">.</span><span class="na">contextAccessor</span><span class="p">(</span><span class="n">requestContextAccessor</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">        </span><span class="p">.</span><span class="na">defaultContext</span><span class="p">(</span><span class="n">EvaluationContext</span><span class="p">.</span><span class="na">builder</span><span class="p">()</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">                </span><span class="p">.</span><span class="na">attribute</span><span class="p">(</span><span class="s">"region"</span><span class="p">,</span><span class="w"> </span><span class="s">"eu-west"</span><span class="p">)</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">                </span><span class="p">.</span><span class="na">build</span><span class="p">()));</span>
+</code></pre></div>
+<p>Accessors are consulted by ascending <code>priority()</code>. Accessors of equal priority keep their registration order.</p>
+<p><strong>Accessor failure policy</strong>: a misbehaving accessor is a programmer error, and the feature call surfaces it:</p>
+<ul>
+<li>An exception that <code>getContext()</code> throws propagates unchanged out of the feature method call. No lower-precedence context is tried</li>
+<li>A <code>getContext()</code> that returns <code>null</code> instead of <code>Optional.empty()</code> fails the call with a <code>NullPointerException</code> that names the accessor class</li>
+</ul>
+<p>An accessor that can run outside its source's scope (for example, off a request thread) returns <code>Optional.empty()</code> there.</p>
+<h3 id="startup-completeness-report">Startup Completeness Report<a class="headerlink" href="#startup-completeness-report" title="Permanent link">&para;</a></h3>
+<p>Constructing a dispatcher assembles the feature catalog: the generated metadata on the
+classpath plus the variants other modules contribute to it. While it does so, FlagZen
+checks every feature whose metadata reports its declared variant values against the
+assembled variant map, and logs <strong>one <code>WARNING</code> per incomplete feature</strong> through
+<code>System.Logger("com.flagzen")</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>WHAT: flag 'cross-module-checkout' (feature com.example.CrossModuleCheckout) declares the
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>variant value(s) CLASSIC, PREMIUM, which no module on this classpath implements;
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>implemented: STREAMLINED.
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>WHY: ...
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>HOW: write a @Variant in any module for each value listed above, or give the feature a
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>@DefaultVariant to answer for them, or remove the value from the Variant enum when nothing
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>is meant to serve it.
+</code></pre></div>
+<p>Both lists are in the order the feature's <code>Variant</code> enum declares them, and together they
+account for every declared value.</p>
+<p>The report is <strong>additive</strong>, with one exception. Startup is not refused, the variant map
+is unchanged, and a reported value still dispatches exactly as the feature's fallback
+strategy says — an <code>UnmatchedVariantException</code> when that value is active. It exists so the
+gap is visible at startup rather than at the first dispatch that selects it, which matters
+once a feature's variants may be compiled in another module.</p>
+<p>The exception: a <code>REQUIRED</code> feature that has
+<a href="../annotations/#cross-module-variants">declared itself cross-module</a> promised that every
+declared value is served, and its own build could no longer check that. Such a feature
+with no default is <strong>refused</strong> with <code>FlagZenException</code> instead of reported, in the same
+words. Several such features are reported in one refusal, sorted by feature type.</p>
+<p>The check reads each reported feature's own variant map when the catalog is built.
+Generated metadata answers with a constant map, so this is exact for it; hand-written
+metadata that fills its map in later can be reported, or refused, on the incomplete map.</p>
+<p>A feature is <strong>skipped without a record</strong> when:</p>
+<ul>
+<li>its metadata reports no declared variant values — metadata generated by FlagZen
+  &lt;= 1.1.x, or hand-written metadata. The runtime does not know what such a feature
+  declares, so it asserts nothing about it; or</li>
+<li>it has a <code>@DefaultVariant</code>, its own or contributed from another module, which answers
+  for any value no variant claims. This mirrors the compile-time coverage check, which is
+  silent for the same reason.</li>
+</ul>
+<p>The report is emitted once per catalog build and is not deduplicated across the process,
+so an application that constructs two dispatchers — Spring registering proxies and then
+building a dispatcher, for instance — sees it twice. The same holds for every refusal below:
+each catalog build evaluates all of them, and in a Spring application the first one is
+met while proxy bean definitions are registered, so it surfaces as a context startup
+failure. Visibility depends on the host's
+logging configuration: a configuration that routes <code>com.flagzen</code> below <code>WARNING</code>
+suppresses it, as it does FlagZen's other startup warnings.</p>
+<h3 id="startup-refusals">Startup Refusals<a class="headerlink" href="#startup-refusals" title="Permanent link">&para;</a></h3>
+<p>Building the catalog refuses a classpath that cannot dispatch correctly, before any proxy
+exists. Each refusal is one <code>FlagZenException</code> that lists every problem of its kind,
+sorted, so its text does not depend on classpath order:</p>
+<table>
+<thead>
+<tr>
+<th>Refused when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two differently named <code>FeatureMetadata</code> classes describe one feature</td>
+</tr>
+<tr>
+<td>A contribution targets a feature compiled by an older FlagZen (see below)</td>
+</tr>
+<tr>
+<td>A contribution targets a condition-ordered feature, or declares its own order</td>
+</tr>
+<tr>
+<td>A contributed key is not the canonical form of the feature's value type</td>
+</tr>
+<tr>
+<td>Two classes claim one variant value of a feature</td>
+</tr>
+<tr>
+<td>A contributed value is not in the feature's <code>Variant</code> enum, or is null</td>
+</tr>
+<tr>
+<td>More than one class claims a feature's default</td>
+</tr>
+<tr>
+<td>A <code>REQUIRED</code> feature declared cross-module still has an unimplemented value</td>
+</tr>
+</tbody>
+</table>
+<h3 id="startup-refusal-a-contributed-variant-whose-target-module-is-too-old">Startup Refusal: a Contributed Variant Whose Target Module Is Too Old<a class="headerlink" href="#startup-refusal-a-contributed-variant-whose-target-module-is-too-old" title="Permanent link">&para;</a></h3>
+<p><strong>Any module whose <code>@Feature</code> a variant in another module contributes to must be compiled
+with FlagZen 2.0.0 or later.</strong> This is the one requirement to check before you move a
+variant across a module boundary: the feature's module, not only the contributing one.</p>
+<p>Metadata generated before 2.0.0 cannot report its declared variant values, its value type,
+or whether it dispatches by condition order — the facts every cross-module check reads.
+Constructing a dispatcher over such a target plus a contribution aimed at it therefore
+throws <code>FlagZenException</code> instead of merging:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>WHAT: 1 variant(s) contributed from another module target a feature whose own module was
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>compiled by an older FlagZen:
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  1. com.example.LegacyCheckout (flag 'legacy-checkout') &lt;- impl.StreamlinedLegacyCheckout,
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>     value(s) STREAMLINED: the target's metadata reports version 2, below version 3
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>WHY: ...
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>HOW: recompile the module owning each feature listed above with FlagZen 2.0.0 or later ...
+</code></pre></div>
+<p>The refusal is raised while the catalog is assembled, before any proxy exists, so the
+application is never handed a dispatcher built on a contribution nothing could check.
+Every stale target on the classpath is reported in <strong>one</strong> numbered refusal, sorted by
+feature then contributing class, so a half-finished upgrade is one piece of work rather
+than one restart per module — and the text is byte-identical whatever order the classpath
+is read in.</p>
+<p>The check is evaluated <strong>per contribution, never per feature</strong>. A feature compiled by an
+older FlagZen that no other module contributes to keeps dispatching its own variants
+exactly as it did; nothing about upgrading FlagZen itself requires recompiling it.</p>
+<p>Hand-written <code>FeatureMetadata</code> states its own <code>metadataVersion()</code>. If it claims 3 without
+implementing the version-3 methods, contributions to it are admitted and the cross-module
+checks silently read empty answers — keeping that number truthful is the author's
+obligation.</p>
+<h3 id="variant-contribution-spi-200">Variant Contribution SPI (2.0.0)<a class="headerlink" href="#variant-contribution-spi-200" title="Permanent link">&para;</a></h3>
+<p>The annotation processor implements these interfaces for you: one
+<code>VariantContribution</code> per <code>@Variant</code> class and feature, and one
+<code>DefaultVariantContribution</code> per <code>@DefaultVariant</code> class and feature. Each is generated in
+the variant's own package and registered in <code>META-INF/services</code>. Write one by hand only
+when a variant cannot go through the processor.</p>
+<p><code>VariantContribution&lt;T&gt;</code> (<code>com.flagzen.spi</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>featureType()</code></td>
+<td>The feature interface the variant serves</td>
+</tr>
+<tr>
+<td><code>contributingClassName()</code></td>
+<td>The variant class's fully qualified name; refusals name it</td>
+</tr>
+<tr>
+<td><code>variantSuppliers()</code></td>
+<td>One supplier per variant value, keyed by the value's canonical form</td>
+</tr>
+<tr>
+<td><code>featureVisibleAtCompileTime()</code></td>
+<td><code>true</code> when the feature was compiled in the same processor round as the variant</td>
+</tr>
+<tr>
+<td><code>declaresConditionOrOrder()</code></td>
+<td><code>true</code> when the variant declares <code>when</code> or <code>order</code>; startup refuses it from another module</td>
+</tr>
+</tbody>
+</table>
+<p><code>DefaultVariantContribution&lt;T&gt;</code> has <code>featureType()</code>, <code>contributingClassName()</code> and
+<code>supplier()</code>. A feature admits at most one default class across the classpath.</p>
+<p>For a typed feature, build each <code>variantSuppliers()</code> key with <code>com.flagzen.spi.VariantKey</code>:
+<code>ofInt</code>, <code>ofLong</code>, <code>ofDouble</code>, <code>ofBoolean</code> or <code>ofString</code>. Startup refuses a key that is not
+canonical, such as <code>"01"</code> for an <code>INT</code> feature or <code>"yes"</code> for a <code>BOOLEAN</code> one.</p>
+<p>Startup reads both interfaces once, while it builds the catalog. The dispatch path never
+reads them. See <a href="../../how-to/cross-module-variants/">How to Implement a Feature's Variants in Another
+Module</a>.</p>
 <h2 id="proxy-behavior">Proxy Behavior<a class="headerlink" href="#proxy-behavior" title="Permanent link">&para;</a></h2>
 <h3 id="dynamic-dispatch-on-every-method-call">Dynamic Dispatch on Every Method Call<a class="headerlink" href="#dynamic-dispatch-on-every-method-call" title="Permanent link">&para;</a></h3>
 <p>Each method call on the proxy evaluates the flag value at that moment:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nd">@Feature</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">();</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">}</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"CLASSIC"</span><span class="p">,</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ClassicCheckout</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"classic"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">}</span>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"PREMIUM"</span><span class="p">,</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">PremiumCheckout</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"premium"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="p">}</span>
-<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>
-<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">InMemoryFlagProvider</span><span class="p">();</span>
-<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">provider</span><span class="p">);</span>
-<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>
-<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="n">provider</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="s">"CLASSIC"</span><span class="p">);</span>
-<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="n">String</span><span class="w"> </span><span class="n">result1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">flow</span><span class="p">.</span><span class="na">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// "classic"</span>
-<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>
-<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="n">provider</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="s">"PREMIUM"</span><span class="p">);</span>
-<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="n">String</span><span class="w"> </span><span class="n">result2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">flow</span><span class="p">.</span><span class="na">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// "premium" (no restart needed)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nd">@Feature</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">)</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">();</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">}</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"CLASSIC"</span><span class="p">,</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ClassicCheckout</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"classic"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="p">}</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"PREMIUM"</span><span class="p">,</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">PremiumCheckout</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"premium"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="p">}</span>
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>
+<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">InMemoryFlagProvider</span><span class="p">();</span>
+<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">));</span>
+<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>
+<a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="n">provider</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="s">"CLASSIC"</span><span class="p">);</span>
+<a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="n">String</span><span class="w"> </span><span class="n">result1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">flow</span><span class="p">.</span><span class="na">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// "classic"</span>
+<a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>
+<a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="n">provider</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="s">"PREMIUM"</span><span class="p">);</span>
+<a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a><span class="n">String</span><span class="w"> </span><span class="n">result2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">flow</span><span class="p">.</span><span class="na">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// "premium" (no restart needed)</span>
 </code></pre></div>
 <h3 id="singleton-caching-per-feature-per-dispatcher">Singleton Caching Per Feature Per Dispatcher<a class="headerlink" href="#singleton-caching-per-feature-per-dispatcher" title="Permanent link">&para;</a></h3>
-<p>The same proxy object is returned for multiple calls to <code>resolve()</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="k">assert</span><span class="w"> </span><span class="n">flow1</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">flow2</span><span class="p">;</span><span class="w"> </span><span class="c1">// true</span>
+<p>The same proxy object is returned for multiple calls to <code>resolve(Class&lt;T&gt;)</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="k">assert</span><span class="w"> </span><span class="n">flow1</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">flow2</span><span class="p">;</span><span class="w"> </span><span class="c1">// true</span>
 </code></pre></div>
-<p>This is safe because the proxy is stateless -- dispatch behavior depends only on the current flag value, not on proxy state.</p>
+<p>This is safe because the proxy is stateless -- dispatch behavior depends only on the current flag value and the context in force at call time, not on proxy state. A proxy from <code>resolve(Class&lt;T&gt;, EvaluationContext)</code> with a non-null context is not cached: it carries its bound context.</p>
 <h3 id="context-resolution-order">Context Resolution Order<a class="headerlink" href="#context-resolution-order" title="Permanent link">&para;</a></h3>
-<p>When no explicit context is passed to <code>resolve()</code>, the dispatcher consults <code>ContextAccessor</code> implementations:</p>
+<p>The context is chosen on every method call, on the calling thread, in this fixed order (ADR-011):</p>
 <ol>
-<li>Check if explicit context was passed to <code>resolve(Class&lt;T&gt;, EvaluationContext)</code></li>
-<li>If yes, use it and skip steps 2-3</li>
-<li>Load all <code>ContextAccessor</code> implementations via <code>ServiceLoader</code></li>
-<li>Sort by <code>priority()</code> (lower value = higher priority)</li>
-<li>Call each accessor in order until one returns a non-empty context</li>
-<li>Pass the first non-empty context to the flag provider, or pass none if all are empty</li>
+<li><strong>Bound</strong> -- the context passed to <code>resolve(Class&lt;T&gt;, EvaluationContext)</code>. If present, nothing else is consulted.</li>
+<li><strong>Accessor</strong> -- the <code>ContextAccessor</code> instances the dispatcher was built with, sorted by <code>priority()</code> (lower value = higher priority; equal priorities keep registration order). The first non-empty context wins.</li>
+<li><strong>Scoped</strong> -- the context set by <code>FlagContext.run(...)</code> on the calling thread.</li>
+<li><strong>Default</strong> -- the default context the dispatcher was built with.</li>
+<li><strong>None</strong> -- the flag provider gets a contextless lookup (<code>getString(key)</code> and the typed equivalents).</li>
 </ol>
-<p>This allows libraries like Reactor and Mutiny to provide implicit context from request-scoped or reactive contexts.</p>
+<p>Because the chain runs at call time, a proxy resolved once (for example a Spring singleton) still sees each request's accessor and scoped context. <code>resolve()</code> never writes <code>FlagContext</code>.</p>
+<p>A bound context applies only to its own proxy. A feature that a variant calls internally resolves its context from step 2 onward; scope it with <code>FlagContext.run(...)</code> to target both.</p>
+<p>Register accessors and the default context with <code>contextAccessor(...)</code> and <code>defaultContext(...)</code> on the configuration (see <a href="#context-accessors-and-the-default-context">Context Accessors and the Default Context</a>). In Spring Boot, <code>ContextAccessor</code> and <code>EvaluationContext</code> beans do the same (see <a href="../spring-auto-configuration/">Spring Auto-Configuration</a>).</p>
 <h2 id="fallback-strategies">Fallback Strategies<a class="headerlink" href="#fallback-strategies" title="Permanent link">&para;</a></h2>
 <p>The <code>FallbackStrategy</code> enum on <code>@Feature</code> determines what happens when no variant matches:</p>
 <table>
@@ -2099,6 +2599,10 @@
 <td>Throw <code>UnmatchedVariantException</code></td>
 </tr>
 <tr>
+<td><code>REQUIRED</code></td>
+<td>Throw <code>UnmatchedVariantException</code>; the build checks every value is covered</td>
+</tr>
+<tr>
 <td><code>NOOP</code></td>
 <td>Return default value (null for objects, 0 for primitives, false for boolean)</td>
 </tr>
@@ -2110,6 +2614,7 @@
 <li><code>FeatureDispatcher</code> is thread-safe</li>
 <li>Proxies are immutable after creation and are thread-safe</li>
 <li>Multiple threads can concurrently call <code>resolve()</code> and invoke methods on proxies</li>
+<li>Context never crosses threads: each call uses the bound context, or the accessor, scoped and default context of the calling thread</li>
 <li>Flag values can change between calls (proxies re-evaluate on each call)</li>
 </ul>
 <h2 id="exception-handling">Exception Handling<a class="headerlink" href="#exception-handling" title="Permanent link">&para;</a></h2>
@@ -2121,45 +2626,45 @@
 <li>Feature's <code>fallback = FallbackStrategy.EXCEPTION</code></li>
 </ul>
 <p>Example:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nd">@Feature</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">)</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">();</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="p">}</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"CLASSIC"</span><span class="p">,</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ClassicCheckout</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"classic"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="p">}</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
-<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">InMemoryFlagProvider</span><span class="p">();</span>
-<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FeatureDispatcher</span><span class="p">.</span><span class="na">withProvider</span><span class="p">(</span><span class="n">provider</span><span class="p">);</span>
-<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>
-<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="n">provider</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="s">"UNKNOWN"</span><span class="p">);</span>
-<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="n">flow</span><span class="p">.</span><span class="na">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// throws UnmatchedVariantException</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nd">@Feature</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">)</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">();</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="p">}</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="nd">@Variant</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"CLASSIC"</span><span class="p">,</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ClassicCheckout</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">execute</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"classic"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">}</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">InMemoryFlagProvider</span><span class="p">();</span>
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">));</span>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="n">provider</span><span class="p">.</span><span class="na">set</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="s">"UNKNOWN"</span><span class="p">);</span>
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="n">flow</span><span class="p">.</span><span class="na">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// throws UnmatchedVariantException</span>
 </code></pre></div>
-<h3 id="noproviderexception"><code>NoProviderException</code><a class="headerlink" href="#noproviderexception" title="Permanent link">&para;</a></h3>
-<p>Thrown when no <code>FlagProvider</code> is available (e.g., when using <code>discover()</code> with no providers on classpath).</p>
+<h3 id="flagzenexception"><code>FlagZenException</code><a class="headerlink" href="#flagzenexception" title="Permanent link">&para;</a></h3>
+<p>Thrown by <code>FlagZen.dispatcher(...)</code> when the configuration sets no <code>FlagProvider</code>.</p>
 <h2 id="integration">Integration<a class="headerlink" href="#integration" title="Permanent link">&para;</a></h2>
 <h3 id="spring-boot">Spring Boot<a class="headerlink" href="#spring-boot" title="Permanent link">&para;</a></h3>
 <p>Spring Boot auto-configuration (<code>flagzen-spring</code>) registers a <code>FeatureDispatcher</code> bean:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nd">@Service</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">OrderService</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nd">@Autowired</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">checkoutFlow</span><span class="p">;</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="c1">// dispatcher resolved automatically</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nd">@Service</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">OrderService</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">    </span><span class="nd">@Autowired</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">checkoutFlow</span><span class="p">;</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="c1">// dispatcher resolved automatically</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="junit-5">JUnit 5<a class="headerlink" href="#junit-5" title="Permanent link">&para;</a></h3>
 <p>The testing extension (<code>flagzen-test</code>) provides a test-scoped dispatcher:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nd">@ExtendWith</span><span class="p">(</span><span class="n">FlagZenExtension</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nd">@PinFlag</span><span class="p">(</span><span class="n">feature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="n">variant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"CLASSIC"</span><span class="p">)</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kd">class</span> <span class="nc">CheckoutTest</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="nd">@Test</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">testClassicFlow</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="s">"classic"</span><span class="p">,</span><span class="w"> </span><span class="n">flow</span><span class="p">.</span><span class="na">execute</span><span class="p">());</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nd">@ExtendWith</span><span class="p">(</span><span class="n">FlagZenExtension</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="kd">class</span> <span class="nc">CheckoutTest</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">    </span><span class="nd">@Test</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">    </span><span class="nd">@PinFlag</span><span class="p">(</span><span class="n">feature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="n">variant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"CLASSIC"</span><span class="p">)</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">testClassicFlow</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">flow</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="s">"classic"</span><span class="p">,</span><span class="w"> </span><span class="n">flow</span><span class="p">.</span><span class="na">execute</span><span class="p">());</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="p">}</span>
 </code></pre></div>
 <h2 id="best-practices">Best Practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2175,6 +2680,7 @@
 <li><code>FlagProvider</code> — pluggable flag value source</li>
 <li><code>EvaluationContext</code> — context for targeted resolution</li>
 <li><code>ContextAccessor</code> — ambient context source SPI</li>
+<li><code>DispatchHook</code> — dispatch observation SPI (<a href="../../how-to/hooks/">how-to</a>)</li>
 </ul>
 
 
@@ -2214,7 +2720,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -2258,7 +2764,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

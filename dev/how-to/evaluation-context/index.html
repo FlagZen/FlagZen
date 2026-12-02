@@ -18,14 +18,14 @@
         <link rel="prev" href="../custom-provider/">
       
       
-        <link rel="next" href="../../reference/annotations/">
+        <link rel="next" href="../hooks/">
       
       
         
       
       
       <link rel="icon" href="../../assets/logo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -960,10 +960,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-resolve-flags-using-the-context" class="md-nav__link">
+  <a href="#2-bind-the-context-to-a-proxy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Resolve flags using the context
+        2. Bind the context to a proxy
       
     </span>
   </a>
@@ -1014,6 +1014,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#7-know-which-context-wins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Know which context wins
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-optional-supply-context-from-an-ambient-source-or-a-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. (Optional) Supply context from an ambient source or a default
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1045,6 +1067,118 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observe Flag Usage with Hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cross-module-variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implement Variants in Another Module
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feature-composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a Feature Inside a Variant
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade-to-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1587,10 +1721,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-resolve-flags-using-the-context" class="md-nav__link">
+  <a href="#2-bind-the-context-to-a-proxy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Resolve flags using the context
+        2. Bind the context to a proxy
       
     </span>
   </a>
@@ -1635,6 +1769,28 @@
     <span class="md-ellipsis">
       
         6. (Optional) Use with nested context blocks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-know-which-context-wins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Know which context wins
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-optional-supply-context-from-an-ambient-source-or-a-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. (Optional) Supply context from an ambient source or a default
       
     </span>
   </a>
@@ -1711,12 +1867,12 @@
 <li><code>targetingKey</code>: Primary identifier (user ID, account ID, etc.)</li>
 <li><code>attribute</code>: Arbitrary targeting metadata</li>
 </ul>
-<h3 id="2-resolve-flags-using-the-context">2. Resolve flags using the context<a class="headerlink" href="#2-resolve-flags-using-the-context" title="Permanent link">&para;</a></h3>
-<p>Pass the context to your flag provider:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">FlagProvider</span><span class="w"> </span><span class="n">provider</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">OpenFeatureFlagProvider</span><span class="p">(</span><span class="n">client</span><span class="p">);</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">Optional</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">provider</span><span class="p">.</span><span class="na">getString</span><span class="p">(</span><span class="s">"checkout-flow"</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="p">);</span>
+<h3 id="2-bind-the-context-to-a-proxy">2. Bind the context to a proxy<a class="headerlink" href="#2-bind-the-context-to-a-proxy" title="Permanent link">&para;</a></h3>
+<p>Pass the context to <code>resolve()</code>. The returned proxy is bound to it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">CheckoutFlow</span><span class="w"> </span><span class="n">checkout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dispatcher</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="n">CheckoutFlow</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="p">);</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">checkout</span><span class="p">.</span><span class="na">execute</span><span class="p">();</span><span class="w"> </span><span class="c1">// the provider receives getString("checkout-flow", context)</span>
 </code></pre></div>
-<p>The provider can now use the context to decide which variant to activate based on user attributes.</p>
+<p>Every call on <code>checkout</code> passes <code>context</code> to the flag provider, on any thread. Each call to <code>resolve(type, context)</code> returns a new proxy, so proxies for different users coexist safely. <code>resolve()</code> never sets <code>FlagContext</code>: the context applies to that proxy only.</p>
 <h3 id="3-use-flagcontext-for-thread-scoped-context-optional">3. Use FlagContext for thread-scoped context (optional)<a class="headerlink" href="#3-use-flagcontext-for-thread-scoped-context-optional" title="Permanent link">&para;</a></h3>
 <p>For request-scoped targeting in web applications, use <code>FlagContext.run()</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@RestController</span>
@@ -1738,22 +1894,28 @@
 <a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">    </span><span class="p">}</span>
 <a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="p">}</span>
 </code></pre></div>
-<p><code>FlagContext.run()</code> sets the context in thread-local storage for the duration of the block.</p>
+<p><code>FlagContext.run()</code> sets the context in thread-local storage for the duration of the block. The injected <code>checkoutFlow</code> proxy reads it on every call, so one singleton proxy serves every request. The context does not follow work handed to another thread or executor: call <code>FlagContext.run()</code> again on that thread, or bind the context with <code>resolve(type, context)</code>.</p>
+<p><code>FlagContext.set()</code> and <code>FlagContext.clear()</code> are deprecated for removal in 3.0.0. An unscoped context stays on a pooled thread and leaks into the next request that thread serves. Use <code>FlagContext.run()</code>.</p>
 <h3 id="4-access-context-from-within-your-flag-provider">4. Access context from within your flag provider<a class="headerlink" href="#4-access-context-from-within-your-flag-provider" title="Permanent link">&para;</a></h3>
 <p>If you implement a custom provider, retrieve the context:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MyFlagProvider</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">FlagProvider</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="nd">@Override</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Optional</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">getString</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">EvaluationContext</span><span class="w"> </span><span class="n">context</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">userId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="na">targetingKey</span><span class="p">();</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">plan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="na">attributes</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">"plan"</span><span class="p">);</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Optional</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">getString</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"STANDARD"</span><span class="p">);</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="p">}</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">        </span><span class="c1">// Use userId and plan to decide variant</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="s">"enterprise"</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">plan</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"PREMIUM"</span><span class="p">);</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">        </span><span class="p">}</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"STANDARD"</span><span class="p">);</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">}</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nd">@Override</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Optional</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">getString</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">EvaluationContext</span><span class="w"> </span><span class="n">context</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">userId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="na">targetingKey</span><span class="p">();</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">plan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="na">attributes</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">"plan"</span><span class="p">);</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">        </span><span class="c1">// Use userId and plan to decide variant</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="s">"enterprise"</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">plan</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"PREMIUM"</span><span class="p">);</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"STANDARD"</span><span class="p">);</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="5-optional-use-with-spring-boot">5. (Optional) Use with Spring Boot<a class="headerlink" href="#5-optional-use-with-spring-boot" title="Permanent link">&para;</a></h3>
 <p>Combine with Spring auto-configuration for dependency injection:</p>
@@ -1781,7 +1943,7 @@
 <a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="6-optional-use-with-nested-context-blocks">6. (Optional) Use with nested context blocks<a class="headerlink" href="#6-optional-use-with-nested-context-blocks" title="Permanent link">&para;</a></h3>
-<p>Stack contexts for hierarchical resolution:</p>
+<p>A nested block replaces the outer context for its duration and restores it afterwards. The contexts are not merged:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">EvaluationContext</span><span class="w"> </span><span class="n">userContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EvaluationContext</span><span class="p">.</span><span class="na">builder</span><span class="p">()</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="p">.</span><span class="na">targetingKey</span><span class="p">(</span><span class="s">"user-123"</span><span class="p">)</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="p">.</span><span class="na">attribute</span><span class="p">(</span><span class="s">"plan"</span><span class="p">,</span><span class="w"> </span><span class="s">"enterprise"</span><span class="p">)</span>
@@ -1796,13 +1958,54 @@
 <a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">    </span><span class="c1">// user-123, enterprise plan applies here</span>
 <a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
 <a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="n">FlagContext</span><span class="p">.</span><span class="na">run</span><span class="p">(</span><span class="n">requestContext</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">        </span><span class="c1">// requestContext overwrites userContext</span>
-<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">        </span><span class="c1">// This block sees request-456, eu region</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">        </span><span class="c1">// requestContext replaces userContext (no merge)</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">        </span><span class="c1">// This block sees request-456, eu region, and no "plan" attribute</span>
 <a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">    </span><span class="p">});</span>
 <a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>
 <a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">    </span><span class="c1">// Back to userContext (user-123, enterprise)</span>
 <a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="p">});</span>
 </code></pre></div>
+<h3 id="7-know-which-context-wins">7. Know which context wins<a class="headerlink" href="#7-know-which-context-wins" title="Permanent link">&para;</a></h3>
+<p>When several sources are active, each call picks one context in this fixed order:</p>
+<ol>
+<li>The context bound with <code>resolve(type, context)</code></li>
+<li>A <code>ContextAccessor</code> the dispatcher was built with (lowest <code>priority()</code> first)</li>
+<li>The scoped context from <code>FlagContext.run()</code></li>
+<li>The dispatcher's default context</li>
+</ol>
+<p>The chain runs at call time, on the calling thread. Contexts are never merged.</p>
+<p>A bound context applies only to the proxy that <code>resolve(type, context)</code> returned. A feature
+that a variant calls internally starts again at step 2. To target both flags, wrap the call
+in <code>FlagContext.run(context, ...)</code>.</p>
+<h3 id="8-optional-supply-context-from-an-ambient-source-or-a-default">8. (Optional) Supply context from an ambient source or a default<a class="headerlink" href="#8-optional-supply-context-from-an-ambient-source-or-a-default" title="Permanent link">&para;</a></h3>
+<p>Register a <code>ContextAccessor</code> when the context lives in an ambient source, such as the
+current HTTP request. Set a default context for attributes that apply to every call, such
+as the region:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">ThreadLocal</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">currentUser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ThreadLocal</span><span class="o">&lt;&gt;</span><span class="p">();</span><span class="w"> </span><span class="c1">// set by your request filter</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">FeatureDispatcher</span><span class="w"> </span><span class="n">dispatcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FlagZen</span><span class="p">.</span><span class="na">dispatcher</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">c</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="p">.</span><span class="na">provider</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="p">.</span><span class="na">contextAccessor</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">ContextAccessor</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">        </span><span class="nd">@Override</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="n">Optional</span><span class="o">&lt;</span><span class="n">EvaluationContext</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">getContext</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Optional</span><span class="p">.</span><span class="na">ofNullable</span><span class="p">(</span><span class="n">currentUser</span><span class="p">.</span><span class="na">get</span><span class="p">())</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">                </span><span class="p">.</span><span class="na">map</span><span class="p">(</span><span class="n">user</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">EvaluationContext</span><span class="p">.</span><span class="na">builder</span><span class="p">().</span><span class="na">targetingKey</span><span class="p">(</span><span class="n">user</span><span class="p">).</span><span class="na">build</span><span class="p">());</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">        </span><span class="nd">@Override</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">        </span><span class="kd">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">priority</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">        </span><span class="p">}</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">    </span><span class="p">})</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="w">    </span><span class="p">.</span><span class="na">defaultContext</span><span class="p">(</span><span class="n">EvaluationContext</span><span class="p">.</span><span class="na">builder</span><span class="p">()</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">        </span><span class="p">.</span><span class="na">attribute</span><span class="p">(</span><span class="s">"region"</span><span class="p">,</span><span class="w"> </span><span class="s">"eu-west"</span><span class="p">)</span>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="w">        </span><span class="p">.</span><span class="na">build</span><span class="p">()));</span>
+</code></pre></div>
+<p>The accessor runs on every call, on the calling thread, so a proxy resolved once still sees
+each request's user. Return <code>Optional.empty()</code> when the source has no context. An accessor
+that throws, or returns <code>null</code>, fails the feature call.</p>
+<p>In Spring Boot, declare <code>ContextAccessor</code> beans and one <code>EvaluationContext</code> bean instead. See
+<a href="../../reference/spring-auto-configuration/#evaluation-context">Spring Auto-Configuration</a>.</p>
 <h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>Flag resolution respects user attributes and context, enabling personalized feature rollouts, A/B testing, and segment-based feature control.</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
@@ -1850,7 +2053,7 @@
   
   <div class="md-copyright__highlight">
     Maintained by
-    <a href="https://craftosphere.com" title="Craftosphere">
+    <a href="https://craftosphere.com" title="Craftosphere" target="_blank" rel="noopener">
       <img src="../../assets/craftosphere-logo-tOW.svg" alt="Craftosphere" height="20" style="height: 1.6em; vertical-align: middle;">
     </a>
   </div>
@@ -1894,7 +2097,7 @@
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
