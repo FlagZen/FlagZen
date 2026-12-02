@@ -813,6 +813,10 @@ Add a non-publishable `flagzen-benchmarks` module that uses JMH. Commit a baseli
 
 The hot-path claim is measured instead of trusted. CI runs get longer, so the job can run on a schedule. The baseline is hardware-specific and must be regenerated against a v1.1.x checkout on new hardware.
 
+#### Amendment (2026-12-02)
+
+The 2.0.0 check measured a real hook-free overhead of about 0.6 ns per proxy call (+12% to +15%), and the overhead was accepted. The gate now compares against the v1.1.x baseline commit re-run in the same environment. It allows at most 1 ns/op of hook-free overhead per proxy call.
+
 ---
 
 ## Cross-Module Variants (ADR-031 through ADR-032)

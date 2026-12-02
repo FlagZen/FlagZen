@@ -57,3 +57,13 @@ Regenerating the *v1.1.x baseline* on new reference hardware requires running
 the harness against a v1.1.x checkout (the benchmark module and this procedure
 can be copied onto a `v1.1.0` worktree), per ADR-030. Post-hook results must
 never overwrite `baseline-v1.1.x.json`.
+
+## 2.0.0 release check (2026-12-02)
+
+`results-v2.0.0.json` holds the 2.0.0 candidate's results. `baseline-v1.1.x-2026-12-02.json` holds the v1.1.x baseline commit (949515b), re-run on the same machine and JDK the same day. Hook-free dispatch adds about 0.6 ns per proxy call, within the 1 ns/op tolerance of the ADR-030 amendment. Re-run the baseline commit for each comparison:
+
+```bash
+git worktree add --detach ../flagzen-v1-bench 949515b
+(cd ../flagzen-v1-bench && ./gradlew :flagzen-benchmarks:jmh)
+./gradlew :flagzen-benchmarks:jmh --rerun
+```

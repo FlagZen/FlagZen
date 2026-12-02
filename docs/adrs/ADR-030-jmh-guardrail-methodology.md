@@ -61,3 +61,22 @@ KPI-2 (guardrail): hook-free applications must dispatch with no statistically si
 
 - Benchmark runs lengthen CI (mitigable: scheduled/manual job rather than per-PR).
 - The committed baseline is hardware-specific; regenerating it on new reference hardware requires re-running against a v1.1.x checkout (procedure documented in the module README).
+
+## Amendment (2026-12-02): Accept a Measured Sub-Nanosecond Hook-Free Overhead
+
+The 2.0.0 release check failed the gate as written. Both runs were on one machine (Apple M4 Max, macOS 27.0.1, Temurin 25.0.5) with the same benchmark source. The v1.1.x baseline commit (949515b) was re-run next to the 2.0.0 candidate (ns/op, 99.9% CI):
+
+| Benchmark | v1.1.x | 2.0.0 | Delta |
+| --- | --- | --- | --- |
+| `stringMapDispatch` | 3.737 ± 0.138 | 4.309 ± 0.109 | +0.57 ns (+15%) |
+| `conditionOrderedIntDispatch` | 4.898 ± 0.023 | 5.491 ± 0.054 | +0.59 ns (+12%) |
+| `dispatcherResolve` | 3.887 ± 0.020 | 3.039 ± 0.015 | −0.85 ns (−22%) |
+
+The confidence intervals don't overlap, and a second 2.0.0 run reproduced the figures, so the difference is a real effect, not noise. Both per-call paths gain the same fixed amount. The source isn't investigated; the dispatch-hook notification on the hot path is the likely candidate.
+
+**Decision (user, 2026-12-02):** accept the overhead for 2.0.0. The gate changes in two ways:
+
+1. **Same-environment comparison.** The committed July baseline drifted by about 2% across an OS and JDK update, so it isn't hardware-robust in practice. The gate compares the candidate against the v1.1.x baseline commit re-run on the same machine, JDK and day. The committed baseline files stay as records.
+2. **Absolute tolerance.** Hook-free dispatch may add at most **1 ns/op** per proxy call over v1.1.x. A statistically significant difference within that tolerance passes. The tolerance applies to `stringMapDispatch` and `conditionOrderedIntDispatch`; `dispatcherResolve` must not get slower.
+
+The 2.0.0 results are in `dev/benchmarks/results-v2.0.0.json`. The same-day v1.1.x re-run is in `dev/benchmarks/baseline-v1.1.x-2026-12-02.json`.

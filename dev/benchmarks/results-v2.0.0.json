@@ -1,0 +1,193 @@
+[
+    {
+        "jmhVersion" : "1.36",
+        "benchmark" : "com.flagzen.benchmarks.DispatchBenchmark.conditionOrderedIntDispatch",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 2,
+        "jvm" : "/Users/attila/.asdf/installs/java/temurin-25.0.5+8.0.LTS/bin/java",
+        "jvmArgs" : [
+            "-Dfile.encoding=UTF-8",
+            "-Djava.io.tmpdir=/Users/attila/project/flagzen/flagzen-benchmarks/build/tmp/jmh",
+            "-Duser.country=US",
+            "-Duser.language=en",
+            "-Duser.variant"
+        ],
+        "jdkVersion" : "25.0.5",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5+8-LTS",
+        "warmupIterations" : 5,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 5.491280180551197,
+            "scoreError" : 0.0539418616251139,
+            "scoreConfidence" : [
+                5.437338318926083,
+                5.54522204217631
+            ],
+            "scorePercentiles" : {
+                "0.0" : 5.446025853251337,
+                "50.0" : 5.487938112108562,
+                "90.0" : 5.5649758468363375,
+                "95.0" : 5.570286402049547,
+                "99.0" : 5.570286402049547,
+                "99.9" : 5.570286402049547,
+                "99.99" : 5.570286402049547,
+                "99.999" : 5.570286402049547,
+                "99.9999" : 5.570286402049547,
+                "100.0" : 5.570286402049547
+            },
+            "scoreUnit" : "ns/op",
+            "rawData" : [
+                [
+                    5.4983987794761395,
+                    5.505746815662021,
+                    5.51718084991745,
+                    5.4899169917307455,
+                    5.570286402049547
+                ],
+                [
+                    5.485959232486379,
+                    5.446025853251337,
+                    5.480425285224917,
+                    5.453974465415767,
+                    5.464887130297671
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.36",
+        "benchmark" : "com.flagzen.benchmarks.DispatchBenchmark.dispatcherResolve",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 2,
+        "jvm" : "/Users/attila/.asdf/installs/java/temurin-25.0.5+8.0.LTS/bin/java",
+        "jvmArgs" : [
+            "-Dfile.encoding=UTF-8",
+            "-Djava.io.tmpdir=/Users/attila/project/flagzen/flagzen-benchmarks/build/tmp/jmh",
+            "-Duser.country=US",
+            "-Duser.language=en",
+            "-Duser.variant"
+        ],
+        "jdkVersion" : "25.0.5",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5+8-LTS",
+        "warmupIterations" : 5,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 3.0390184031524567,
+            "scoreError" : 0.0150243901076052,
+            "scoreConfidence" : [
+                3.0239940130448515,
+                3.054042793260062
+            ],
+            "scorePercentiles" : {
+                "0.0" : 3.0258716411753137,
+                "50.0" : 3.0391143175123627,
+                "90.0" : 3.0610863977072453,
+                "95.0" : 3.0631614902577136,
+                "99.0" : 3.0631614902577136,
+                "99.9" : 3.0631614902577136,
+                "99.99" : 3.0631614902577136,
+                "99.999" : 3.0631614902577136,
+                "99.9999" : 3.0631614902577136,
+                "100.0" : 3.0631614902577136
+            },
+            "scoreUnit" : "ns/op",
+            "rawData" : [
+                [
+                    3.0301793154898182,
+                    3.0404855774801582,
+                    3.034510769235601,
+                    3.0631614902577136,
+                    3.0404769293479528
+                ],
+                [
+                    3.0382360851898453,
+                    3.042410564753031,
+                    3.03999254983488,
+                    3.0258716411753137,
+                    3.034859108760253
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.36",
+        "benchmark" : "com.flagzen.benchmarks.DispatchBenchmark.stringMapDispatch",
+        "mode" : "avgt",
+        "threads" : 1,
+        "forks" : 2,
+        "jvm" : "/Users/attila/.asdf/installs/java/temurin-25.0.5+8.0.LTS/bin/java",
+        "jvmArgs" : [
+            "-Dfile.encoding=UTF-8",
+            "-Djava.io.tmpdir=/Users/attila/project/flagzen/flagzen-benchmarks/build/tmp/jmh",
+            "-Duser.country=US",
+            "-Duser.language=en",
+            "-Duser.variant"
+        ],
+        "jdkVersion" : "25.0.5",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "25.0.5+8-LTS",
+        "warmupIterations" : 5,
+        "warmupTime" : "1 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "1 s",
+        "measurementBatchSize" : 1,
+        "primaryMetric" : {
+            "score" : 4.309090717642762,
+            "scoreError" : 0.10882631937863164,
+            "scoreConfidence" : [
+                4.200264398264131,
+                4.417917037021394
+            ],
+            "scorePercentiles" : {
+                "0.0" : 4.2410152148829745,
+                "50.0" : 4.293081918936899,
+                "90.0" : 4.449332873878503,
+                "95.0" : 4.456522192128629,
+                "99.0" : 4.456522192128629,
+                "99.9" : 4.456522192128629,
+                "99.99" : 4.456522192128629,
+                "99.999" : 4.456522192128629,
+                "99.9999" : 4.456522192128629,
+                "100.0" : 4.456522192128629
+            },
+            "scoreUnit" : "ns/op",
+            "rawData" : [
+                [
+                    4.384629009627364,
+                    4.336169658306329,
+                    4.456522192128629,
+                    4.335295932185005,
+                    4.326831973843572
+                ],
+                [
+                    4.250512906663979,
+                    4.2495112134509,
+                    4.2410152148829745,
+                    4.259331864030226,
+                    4.251087211308651
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    }
+]
+
+
